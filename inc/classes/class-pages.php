@@ -11,6 +11,7 @@ defined( 'ABSPATH' ) || exit;
 
 use RTGODAM\Inc\Traits\Singleton;
 use WP_REST_Request;
+use RTGODAM\Inc\Layers\Layer_Type_Registry;
 
 /**
  * Class Assets
@@ -150,6 +151,7 @@ class Pages {
 		add_action( 'admin_enqueue_scripts', array( $this, 'admin_enqueue_scripts' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_media_library_tour' ) );
 		add_action( 'admin_head', array( $this, 'handle_admin_head' ) );
+		add_filter( 'admin_body_class', array( $this, 'fold_admin_menu_in_media_editor' ) );
 		// The old slug is no longer a registered menu page, so WordPress' menu
 		// access check (wp-admin/menu.php) wp_die()s before `admin_init` fires.
 		// `admin_page_access_denied` runs at that exact point, so redirect there.
@@ -330,6 +332,29 @@ class Pages {
 			// Remove the WordPress version number.
 			add_filter( 'update_footer', '__return_empty_string', 11 );
 		}
+	}
+
+	/**
+	 * Fold the admin menu when the Media Editor opens with a file.
+	 *
+	 * The editor also folds it from React, but that runs after the page has painted, so the
+	 * menu showed at full width and then collapsed.
+	 *
+	 * @since 2.5.0
+	 *
+	 * @param string $classes Space-separated admin body classes.
+	 *
+	 * @return string
+	 */
+	public function fold_admin_menu_in_media_editor( $classes ) {
+		$screen = get_current_screen();
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only check of which file the page opens.
+		if ( $screen && $this->video_editor_page_id === $screen->id && ! empty( $_GET['id'] ) ) {
+			$classes .= ' folded';
+		}
+
+		return $classes;
 	}
 
 	/**
@@ -518,7 +543,22 @@ class Pages {
 	 * @return bool
 	 */
 	private function should_overlay_onboarding() {
-		return ! rtgodam_is_api_key_valid() && current_user_can( 'manage_options' );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return false;
+		}
+
+		$status = \RTGODAM\Inc\Helpers\Connection::get_status();
+
+		// No key: the connect screens.
+		if ( \RTGODAM\Inc\Enums\Connection_Status::NONE === $status ) {
+			return true;
+		}
+
+		// A lapsed plan: the renewal screen, not signup. Only once the key stops working:
+		// a cancelled subscription on a still-active licence keeps Pro features on, so it gets
+		// a renewal notice instead of a screen over the dashboard. While Central can't be
+		// reached the site keeps working, so nothing covers the page.
+		return \RTGODAM\Inc\Enums\Connection_Status::EXPIRED === $status && ! rtgodam_is_api_key_valid();
 	}
 
 	/**
@@ -608,17 +648,20 @@ class Pages {
 				'godam-page-script-onboarding',
 				'godamOnboarding',
 				array(
-					'restUrl'      => esc_url_raw( rest_url() ),
-					'nonce'        => wp_create_nonce( 'wp_rest' ),
-					'siteUrl'      => home_url(),
-					'adminUrl'     => admin_url(),
-					'dashboardUrl' => admin_url( 'admin.php?page=' . $this->menu_slug ),
-					'isConnected'  => rtgodam_is_api_key_valid(),
-					'displayName'  => $current_user->display_name,
-					'appOrigin'    => $app_origin,
-					'isE2E'        => ( defined( 'GODAM_E2E' ) && GODAM_E2E ),
+					'restUrl'          => esc_url_raw( rest_url() ),
+					'nonce'            => wp_create_nonce( 'wp_rest' ),
+					'siteUrl'          => home_url(),
+					'adminUrl'         => admin_url(),
+					'dashboardUrl'     => admin_url( 'admin.php?page=' . $this->menu_slug ),
+					'isConnected'      => rtgodam_is_api_key_valid(),
+					// `expired` opens the renewal screen instead of the connect screens.
+					'connectionStatus' => \RTGODAM\Inc\Helpers\Connection::get_status(),
+					'renewalUrl'       => \RTGODAM\Inc\Helpers\Connection::get_renewal_url(),
+					'displayName'      => $current_user->display_name,
+					'appOrigin'        => $app_origin,
+					'isE2E'            => ( defined( 'GODAM_E2E' ) && GODAM_E2E ),
 					// O9: WooCommerce active → the entry screen shows the Woo signup variant.
-					'isWoo'        => class_exists( 'WooCommerce' ),
+					'isWoo'            => class_exists( 'WooCommerce' ),
 				)
 			);
 
@@ -631,6 +674,8 @@ class Pages {
 
 		// Check if this is your custom admin page.
 		if ( $screen && $this->video_editor_page_id === $screen->id ) {
+			$this->register_layer_api_script();
+
 			wp_register_script(
 				'transcoder-page-script-video-editor',
 				RTGODAM_URL . 'assets/build/pages/video-editor.min.js',
@@ -638,54 +683,88 @@ class Pages {
 				// but depends on the WP-provided builds of these packages being
 				// present. `wp-private-apis` in particular must load so the
 				// bundled DataViews can unlock `@wordpress/components` private APIs.
-				array( 'wp-element', 'wp-components', 'wp-primitives', 'wp-api-fetch', 'wp-data', 'wp-notices', 'wp-private-apis', 'wp-i18n' ),
+				// `godam-layers` is the layer type registry the editor reads.
+				array( 'wp-element', 'wp-components', 'wp-primitives', 'wp-api-fetch', 'wp-data', 'wp-notices', 'wp-private-apis', 'wp-i18n', 'godam-layers' ),
 				filemtime( RTGODAM_PATH . 'assets/build/pages/video-editor.min.js' ),
 				true
 			);
 
-			$is_gf_active           = is_plugin_active( 'gravityforms/gravityforms.php' );
-			$is_cf7_active          = is_plugin_active( 'contact-form-7/wp-contact-form-7.php' );
-			$is_wpforms_active      = is_plugin_active( 'wpforms-lite/wpforms.php' ) || is_plugin_active( 'wpforms/wpforms.php' );
-			$is_jetpack_active      = is_plugin_active( 'jetpack/jetpack.php' );
-			$is_sure_form_active    = is_plugin_active( 'sureforms/sureforms.php' );
-			$is_forminator_active   = is_plugin_active( 'forminator/forminator.php' );
-			$is_fluent_forms_active = is_plugin_active( 'fluentform/fluentform.php' );
-			$is_met_form_active     = is_plugin_active( 'metform/metform.php' );
+			// Whether each form provider can run here, from the Layer API registry
+			// (each provider's `is_available`). The `*Active` flags in `videoData`
+			// below are kept for code that still reads them.
+			$layer_registry       = Layer_Type_Registry::get_instance();
+			$layer_editor_config  = $layer_registry->get_editor_settings();
+			$form_provider_active = function ( $name ) use ( $layer_editor_config ) {
+				$form = $layer_editor_config['layerAvailability']->form ?? null;
+				return ! empty( $form['variations']->$name );
+			};
 
-			// TODO Handle Everest Forms pro versions as well in future.
-			$is_everest_forms_active = is_plugin_active( 'everest-forms/everest-forms.php' );
-
-			$is_ninja_forms_active = is_plugin_active( 'ninja-forms/ninja-forms.php' );
-
+			$is_gf_active            = $form_provider_active( 'gravity' );
+			$is_cf7_active           = $form_provider_active( 'cf7' );
+			$is_wpforms_active       = $form_provider_active( 'wpforms' );
+			$is_jetpack_active       = $form_provider_active( 'jetpack' );
+			$is_sure_form_active     = $form_provider_active( 'sureforms' );
+			$is_forminator_active    = $form_provider_active( 'forminator' );
+			$is_fluent_forms_active  = $form_provider_active( 'fluentforms' );
+			$is_met_form_active      = $form_provider_active( 'metform' );
+			$is_everest_forms_active = $form_provider_active( 'everestforms' );
+			$is_ninja_forms_active   = $form_provider_active( 'ninjaforms' );
 
 			// Pass dynamic data to React using wp_localize_script.
 			wp_localize_script(
 				'transcoder-page-script-video-editor',
 				'videoData',
 				array(
-					'nonce'              => wp_create_nonce( 'wp_rest' ),   // WordPress nonce for API requests.
-					'currentUserId'      => get_current_user_id(),          // Current user ID.
-					'currentUserRoles'   => wp_get_current_user()->roles,   // Current user roles.
-					'validApiKey'        => rtgodam_is_api_key_valid(),
-					'productGuideState'  => \RTGODAM\Inc\REST_API\Onboarding::get_product_guide_state(),
-					'adminUrl'           => admin_url(),
-					'godamBaseUrl'       => RTGODAM_IO_API_BASE,
-					'gfActive'           => $is_gf_active,
-					'cf7Active'          => $is_cf7_active,
-					'wpformsActive'      => $is_wpforms_active,
-					'jetpackActive'      => $is_jetpack_active,
-					'sureformsActive'    => $is_sure_form_active,
-					'forminatorActive'   => $is_forminator_active,
-					'fluentformsActive'  => $is_fluent_forms_active,
-					'everestFormsActive' => $is_everest_forms_active,
-					'ninjaFormsActive'   => $is_ninja_forms_active,
-					'metformActive'      => $is_met_form_active,
+					'nonce'               => wp_create_nonce( 'wp_rest' ),   // WordPress nonce for API requests.
+					'currentUserId'       => get_current_user_id(),          // Current user ID.
+					'currentUserRoles'    => wp_get_current_user()->roles,   // Current user roles.
+					'validApiKey'         => rtgodam_is_api_key_valid(),
+					'productGuideState'   => \RTGODAM\Inc\REST_API\Onboarding::get_product_guide_state(),
+					'adminUrl'            => admin_url(),
+					'godamBaseUrl'        => RTGODAM_IO_API_BASE,
+					'gfActive'            => $is_gf_active,
+					'cf7Active'           => $is_cf7_active,
+					'wpformsActive'       => $is_wpforms_active,
+					'jetpackActive'       => $is_jetpack_active,
+					'sureformsActive'     => $is_sure_form_active,
+					'forminatorActive'    => $is_forminator_active,
+					'fluentformsActive'   => $is_fluent_forms_active,
+					'everestFormsActive'  => $is_everest_forms_active,
+					'ninjaFormsActive'    => $is_ninja_forms_active,
+					'metformActive'       => $is_met_form_active,
+					// Marketo is a SaaS (no plugin): "active" means enabled and
+					// connected on GoDAM Central.
+					'marketoActive'       => \RTGODAM\Inc\Marketo::is_configured(),
+					// Account details for the in-editor Marketo form preview, read from
+					// the GoDAM Central connection. `instanceHost` is the normalized
+					// forms2 base URL (the account's forms host or mktoweb domain).
+					// These account IDs are not secret — the frontend embed exposes
+					// them too.
+					'marketoConfig'       => array(
+						'instanceHost' => \RTGODAM\Inc\Marketo::get_instance_host(),
+						'munchkinId'   => \RTGODAM\Inc\Marketo::get_munchkin_id(),
+					),
+					// HubSpot form layer. "Active" means enabled and the admin's
+					// chosen source (GoDAM Central or the HubSpot/leadin plugin) is
+					// actually connected. Portal ID + region drive the in-editor live
+					// preview and come from whichever source is active; they are not
+					// secret (the frontend embed exposes them too). `hubspotSource`
+					// lets the editor tailor its copy (central / leadin / empty).
+					'hubspotActive'       => \RTGODAM\Inc\Hubspot::is_configured(),
+					'hubspotEnabled'      => \RTGODAM\Inc\Hubspot::is_enabled(),
+					'hubspotPortalId'     => \RTGODAM\Inc\Hubspot::get_effective_portal_id(),
+					'hubspotHublet'       => \RTGODAM\Inc\Hubspot::get_effective_region(),
+					// Active source is '' when nothing is connected; the chosen source
+					// (what the admin picked) is what the editor copy needs to tell them
+					// how to connect.
+					'hubspotSource'       => \RTGODAM\Inc\Hubspot::get_active_source(),
+					'hubspotChosenSource' => \RTGODAM\Inc\Hubspot::get_chosen_source(),
 					// O9: Woo empty-state copy on the connected Video Editor.
-					'wooActive'          => class_exists( 'WooCommerce' ),
+					'wooActive'           => class_exists( 'WooCommerce' ),
 					// Woo product-guide entry: only when GoDAM-for-Woo ships the
 					// Shoppable Video tour (capability gate, not just plugin-active),
 					// so the Woo card never leads to a missing block or dead-end page.
-					'wooGuideActive'     => \RTGODAM\Inc\REST_API\Onboarding::is_woo_guide_available(),
+					'wooGuideActive'      => \RTGODAM\Inc\REST_API\Onboarding::is_woo_guide_available(),
 				)
 			);
 
@@ -769,20 +848,33 @@ class Pages {
 			);
 
 			// Localize video editor layer options and components via PHP filters.
-			$layer_options    = apply_filters( 'godam_video_editor_layer_options', array() );
-			$layer_components = apply_filters( 'godam_video_editor_layer_components', array() );
+			// Deprecated (#2296): add-ons register layer types with godam_register_layer_type().
+			$layer_options    = apply_filters_deprecated( 'godam_video_editor_layer_options', array( array() ), Layer_Type_Registry::HOOKS_DEPRECATED_SINCE, 'godam_register_layer_type()' );
+			$layer_components = apply_filters_deprecated( 'godam_video_editor_layer_components', array( array() ), Layer_Type_Registry::HOOKS_DEPRECATED_SINCE, 'godam_register_layer_type() with an editorScript' );
 
 			wp_localize_script(
 				'transcoder-page-script-video-editor',
 				'godamVideoEditorConfig',
 				array(
-					'layerOptions'    => $layer_options,
-					'layerComponents' => $layer_components,
+					'layerOptions'      => $layer_options,
+					'layerComponents'   => $layer_components,
+					// Layer types registered in PHP: their metadata, merged into
+					// `registerLayerType()`, and whether each type and variation can run here.
+					'layerTypes'        => $layer_editor_config['layerTypes'],
+					'layerAvailability' => $layer_editor_config['layerAvailability'],
 				)
 			);
 
+			// Each layer type's `editorScript` from its layer.json.
+			$layer_registry->enqueue_editor_scripts();
+
 			wp_set_script_translations( 'transcoder-page-script-video-editor', 'godam', RTGODAM_PATH . 'languages' );
 			wp_enqueue_script( 'transcoder-page-script-video-editor' );
+
+			// The editor bundle provides `window.godam.layerEditor` (hooks and controls
+			// for layer settings panels). This handle lets an add-on's editor script
+			// depend on it by name, as `@godam/layer-editor`.
+			wp_register_script( 'godam-layer-editor', false, array( 'transcoder-page-script-video-editor' ), RTGODAM_VERSION, true );
 
 			// The "Edit metadata" action reuses the native two-column attachment
 			// details modal (wp.media.view.MediaFrame.EditAttachments), which is
@@ -930,7 +1022,7 @@ class Pages {
 			wp_register_script(
 				'transcoder-page-script-analytics',
 				RTGODAM_URL . 'assets/build/pages/analytics.min.js',
-				array( 'wp-element', 'wp-i18n' ),
+				array( 'wp-element', 'wp-i18n', 'wp-api-fetch' ),
 				filemtime( RTGODAM_PATH . 'assets/build/pages/analytics.min.js' ),
 				true
 			);
@@ -987,7 +1079,20 @@ class Pages {
 			// surface. Built-in types (cta/form/hotspot/poll) have icons
 			// hardcoded in the React bundle; this exposes only the URL-based
 			// icons that come from PHP land.
-			$addon_layer_options = apply_filters( 'godam_video_editor_layer_options', array() );
+			$addon_layer_options = apply_filters_deprecated( 'godam_video_editor_layer_options', array( array() ), Layer_Type_Registry::HOOKS_DEPRECATED_SINCE, 'godam_register_layer_type()' );
+			$addon_layer_options = is_array( $addon_layer_options ) ? $addon_layer_options : array();
+
+			// Layer types registered through the Layer API name their icon in layer.json.
+			$addon_layer_types = array_column( $addon_layer_options, 'type' );
+			foreach ( Layer_Type_Registry::get_instance()->get_all() as $layer_type_name => $layer_type ) {
+				if ( ! empty( $layer_type['iconUrl'] ) && ! in_array( $layer_type_name, $addon_layer_types, true ) ) {
+					$addon_layer_options[] = array(
+						'type'    => $layer_type_name,
+						'title'   => $layer_type['title'],
+						'iconUrl' => $layer_type['iconUrl'],
+					);
+				}
+			}
 
 			// Published layer config for the analytics page's "active vs
 			// removed" rendering. The analytics service stores events
@@ -1195,6 +1300,18 @@ class Pages {
 				'transcoder-page-script-godam',
 				'godamAddonStatuses',
 				$addon_statuses
+			);
+
+			// Video sitemap details for the SEO settings tab.
+			wp_localize_script(
+				'transcoder-page-script-godam',
+				'godamVideoSitemap',
+				array(
+					'sitemapUrl'          => Video_Sitemap::get_sitemap_url( 1 ),
+					'activeSeoPlugin'     => Video_Sitemap::get_active_seo_sitemap(),
+					'coreSitemapsEnabled' => Video_Sitemap::are_core_sitemaps_enabled(),
+					'coreIndexUrl'        => home_url( '/wp-sitemap.xml' ),
+				)
 			);
 
 			wp_enqueue_script( 'transcoder-page-script-godam' );
@@ -1474,6 +1591,38 @@ class Pages {
 		}
 
 		return admin_url( str_replace( '{id}', (string) $form_id, $template ) );
+	}
+
+	/**
+	 * Register `godam-layers`, the Layer API's layer type registry
+	 * (`window.godam.layers`). The video editor depends on it, and so can an
+	 * add-on's editor script that registers its own layer types.
+	 *
+	 * @since 2.9.0
+	 *
+	 * @return void
+	 */
+	private function register_layer_api_script() {
+		if ( wp_script_is( 'godam-layers', 'registered' ) ) {
+			return;
+		}
+
+		$asset_path = RTGODAM_PATH . 'assets/build/js/godam-layers.min.asset.php';
+		$asset      = file_exists( $asset_path )
+			// phpcs:ignore WordPressVIPMinimum.Files.IncludingFile.UsingVariable -- file path is a plugin constant + hardcoded build filename.
+			? include $asset_path
+			: array(
+				'dependencies' => array( 'wp-data', 'wp-hooks' ),
+				'version'      => RTGODAM_VERSION,
+			);
+
+		wp_register_script(
+			'godam-layers',
+			RTGODAM_URL . 'assets/build/js/godam-layers.min.js',
+			$asset['dependencies'],
+			$asset['version'],
+			true
+		);
 	}
 
 	/**

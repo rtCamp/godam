@@ -24,6 +24,8 @@ class GoDAM_Player {
 	 */
 	final protected function __construct() {
 		add_shortcode( 'godam_video', array( $this, 'render' ) );
+		// Player styles register early, so the block editor canvas can resolve them.
+		add_action( 'init', array( __CLASS__, 'register_player_styles' ) );
 		add_action( 'wp_enqueue_scripts', array( $this, 'register_scripts' ) );
 		// Priority 20: must run after register_scripts() above has registered the handles.
 		add_action( 'wp_enqueue_scripts', array( $this, 'maybe_enqueue_lightbox_runtime' ), 20 );
@@ -39,6 +41,50 @@ class GoDAM_Player {
 		// Fallback: invalidate on attachment save/delete.
 		add_action( 'edit_attachment', array( $this, 'invalidate_video_cache_for_post' ) );
 		add_action( 'delete_attachment', array( $this, 'invalidate_video_cache_for_post' ) );
+	}
+
+	/**
+	 * Register the player stylesheets: `godam-player-style` and its
+	 * `godam-player-wrapper-style` dependency.
+	 *
+	 * Runs on `init`, not only with the player scripts: the block editor builds
+	 * its canvas styles before `admin_enqueue_scripts`, and a style whose
+	 * dependency isn't registered yet is silently dropped there. That took the
+	 * `godam/image` block's `godam-player-style` out of the canvas, and every
+	 * add-on stylesheet that depends on it, such as the Woo product hotspot's.
+	 *
+	 * @since 2.9.0
+	 *
+	 * @return void
+	 */
+	public static function register_player_styles() {
+		/**
+		 * Player wrapper styles (placeholder / poster / loading states).
+		 *
+		 * Shipped as a real stylesheet rather than an inline <style> emitted by
+		 * inc/templates/godam-player.php: the style tag rendered as a sibling of
+		 * the player markup, so in a flow-layout container (core/column, core/group)
+		 * the player became the second child and picked up the container's
+		 * `margin-block-start` blockGap rule, adding phantom spacing above the video.
+		 * The CSS is static — nothing per-video — so there is nothing to inline.
+		 *
+		 * Registered as a dependency of `godam-player-style` so every existing
+		 * enqueue point (block.json `style`, shortcodes, Elementor `depended_styles`,
+		 * gallery) pulls it in with no further changes.
+		 */
+		wp_register_style(
+			'godam-player-wrapper-style',
+			RTGODAM_URL . 'assets/build/css/godam-player-wrapper.css',
+			array(),
+			filemtime( RTGODAM_PATH . 'assets/build/css/godam-player-wrapper.css' )
+		);
+
+		wp_register_style(
+			'godam-player-style',
+			RTGODAM_URL . 'assets/build/css/godam-player.css',
+			array( 'godam-player-wrapper-style' ),
+			filemtime( RTGODAM_PATH . 'assets/build/css/godam-player.css' )
+		);
 	}
 
 	/**
@@ -77,6 +123,7 @@ class GoDAM_Player {
 			'rtgodam_media_placeholder_thumbnails',
 			'rtgodam_transcript_path',
 			'rtgodam_transcript_deleted',
+			'rtgodam_transcript_source',
 		);
 
 		if ( ! in_array( $meta_key, $watched_keys, true ) ) {
@@ -157,33 +204,7 @@ class GoDAM_Player {
 			);
 		}
 
-		/**
-		 * Player wrapper styles (placeholder / poster / loading states).
-		 *
-		 * Shipped as a real stylesheet rather than an inline <style> emitted by
-		 * inc/templates/godam-player.php: the style tag rendered as a sibling of
-		 * the player markup, so in a flow-layout container (core/column, core/group)
-		 * the player became the second child and picked up the container's
-		 * `margin-block-start` blockGap rule, adding phantom spacing above the video.
-		 * The CSS is static — nothing per-video — so there is nothing to inline.
-		 *
-		 * Registered as a dependency of `godam-player-style` so every existing
-		 * enqueue point (block.json `style`, shortcodes, Elementor `depended_styles`,
-		 * gallery) pulls it in with no further changes.
-		 */
-		wp_register_style(
-			'godam-player-wrapper-style',
-			RTGODAM_URL . 'assets/build/css/godam-player-wrapper.css',
-			array(),
-			filemtime( RTGODAM_PATH . 'assets/build/css/godam-player-wrapper.css' )
-		);
-
-		wp_register_style(
-			'godam-player-style',
-			RTGODAM_URL . 'assets/build/css/godam-player.css',
-			array( 'godam-player-wrapper-style' ),
-			filemtime( RTGODAM_PATH . 'assets/build/css/godam-player.css' )
-		);
+		self::register_player_styles();
 
 		wp_register_style(
 			'godam-player-minimal-skin',
@@ -222,11 +243,10 @@ class GoDAM_Player {
 				// the requested video is not rendered on the page.
 				'embedBaseUrl'            => home_url( '/' ),
 				'hostPostId'              => get_the_ID() ? get_the_ID() : '',
-				'currentLoggedInUserData' => rtgodam_get_current_logged_in_user_data(),
+				'currentLoggedInUserData' => rtgodam_get_current_user_data_for_page(),
 				'loginUrl'                => apply_filters( 'rtgodam_site_login_url', wp_login_url() . '?redirect_to=' . rawurlencode( get_permalink() ) ),
 				'registrationUrl'         => apply_filters( 'rtgodam_site_registration_url', wp_registration_url() . '&redirect_to=' . rawurlencode( get_permalink() ) ),
 				'defaultAvatar'           => get_avatar_url( 0 ),
-				'nonce'                   => wp_create_nonce( 'wp_rest' ),
 			)
 		);
 	}
@@ -359,6 +379,8 @@ class GoDAM_Player {
 				'godam_context'      => '',
 				'block_source'       => '', // Analytics placement slug; overrides the godam_context-derived mapping (embed iframes).
 				'host_post_id'       => 0, // Post ID of the page hosting an embed iframe, for analytics attribution.
+				'outOfViewBehavior'  => '', // off|autoplay|pause|mute; empty inherits the global setting.
+				'out_of_view'        => '', // Same, shortcode-friendly name, e.g. [godam_video id="1" out_of_view="mute"].
 			),
 			$atts,
 			'godam_video'
@@ -379,6 +401,11 @@ class GoDAM_Player {
 			$attributes['engagements'] = 'show' === $attributes['engagements']
 				? true
 				: filter_var( $attributes['engagements'], FILTER_VALIDATE_BOOLEAN );
+		}
+
+		// `out_of_view` is the shortcode-friendly spelling of `outOfViewBehavior`.
+		if ( '' !== $attributes['out_of_view'] && '' === $attributes['outOfViewBehavior'] ) {
+			$attributes['outOfViewBehavior'] = $attributes['out_of_view'];
 		}
 
 		// Map WPBakery format (lowercase_underscore) to camelCase for backward compatibility.

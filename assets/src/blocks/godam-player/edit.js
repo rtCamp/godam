@@ -36,6 +36,8 @@ import {
 	MediaReplaceFlow,
 	useBlockProps,
 	InnerBlocks,
+	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis -- Same hook core/image uses to draw block border supports on an inner element.
+	__experimentalUseBorderProps as useBorderProps,
 	// eslint-disable-next-line import/no-unresolved -- resolver false positive: package resolves fine at build time, eslint-plugin-import can't parse @wordpress/block-editor's exports map.
 } from '@wordpress/block-editor';
 import { useRef, useEffect, useState, useMemo } from '@wordpress/element';
@@ -416,7 +418,7 @@ function VideoEdit( {
 						const response = await apiFetch( { path: `/wp/v2/media/${ id }` } );
 
 						const enhancedSEOData = {
-							contentUrl: response.meta?.rtgodam_transcoded_url || response.source_url || src || '',
+							contentUrl: response.meta?.rtgodam_hls_transcoded_url || response.source_url || src || '',
 							headline: response.title?.rendered || '',
 							description: stripHtmlTags( response.description?.rendered || '' ),
 							uploadDate: appendTimezoneOffsetToUTC( response.date_gmt || '' ),
@@ -548,8 +550,9 @@ function VideoEdit( {
 			}
 
 			// Create new SEO data from GoDAM media
+			// Prefer the HLS stream: Google indexes .m3u8 but not DASH .mpd.
 			const newSEOData = {
-				contentUrl: media?.url,
+				contentUrl: media?.hls_url || media?.url,
 				headline: media?.title || '',
 				description: stripHtmlTags( media?.description || '' ),
 				uploadDate: appendTimezoneOffsetToUTC( media?.date || '' ),
@@ -610,7 +613,7 @@ function VideoEdit( {
 
 					// Create new SEO data from WordPress media
 					const newSEOData = {
-						contentUrl: response.meta?.rtgodam_transcoded_url || response.source_url,
+						contentUrl: response.meta?.rtgodam_hls_transcoded_url || response.source_url,
 						headline: response.title?.rendered || '',
 						description: stripHtmlTags( response.description?.rendered || '' ),
 						uploadDate: appendTimezoneOffsetToUTC( response.date_gmt ),
@@ -738,6 +741,20 @@ function VideoEdit( {
 		className: classes,
 		...( computedMaxWidth ? { style: { maxWidth: computedMaxWidth } } : {} ),
 	} );
+
+	// The border skips the block wrapper (see block.json) and is drawn on the
+	// video itself, so it does not run around the caption. A radius also clips
+	// the video's corners.
+	const borderProps = useBorderProps( attributes );
+	const hasBorder = !! borderProps.className || Object.keys( borderProps.style || {} ).length > 0;
+	const videoWrapperClassName = clsx( 'godam-video-wrapper', borderProps.className );
+	const videoWrapperStyle = hasBorder
+		? {
+			...borderProps.style,
+			boxSizing: 'border-box',
+			...( attributes?.style?.border?.radius ? { overflow: 'hidden' } : {} ),
+		}
+		: undefined;
 
 	function onSelectPoster( image ) {
 		const nextAttributes = {
@@ -1170,7 +1187,7 @@ function VideoEdit( {
 
 					<figure { ...blockProps } data-test-id="godam-video-canvas">
 						<div className="godam-video-canvas-frame">
-							<div className="godam-video-wrapper">
+							<div className={ videoWrapperClassName } style={ videoWrapperStyle }>
 								{ showOverlay && (
 									<div
 										className={ `godam-video-overlay-container godam-overlay-alignment-${ verticalAlignment }` }

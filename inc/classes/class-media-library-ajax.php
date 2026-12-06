@@ -10,6 +10,7 @@ namespace RTGODAM\Inc;
 defined( 'ABSPATH' ) || exit;
 
 use RTGODAM\Inc\Traits\Singleton;
+use RTGODAM\Inc\Media_Library\Media_Folder_Utils;
 
 /**
  * Class Media_Library
@@ -40,6 +41,8 @@ class Media_Library_Ajax {
 			add_action( 'restrict_manage_posts', array( $this, 'restrict_manage_media_filter' ) );
 		}
 
+		// Before the attachment exists, so its type, and the transcoding request sent on add_attachment, say audio.
+		add_filter( 'wp_handle_upload', array( $this, 'store_audio_only_upload_as_audio' ), 10, 1 );
 		add_action( 'add_attachment', array( $this, 'add_media_library_taxonomy_on_media_upload' ), 10, 1 );
 		add_action( 'add_attachment', array( $this, 'upload_media_to_frappe_backend' ), 10, 1 );
 		add_filter( 'wp_prepare_attachment_for_js', array( $this, 'add_media_transcoding_status_js' ), 10, 2 );
@@ -48,6 +51,7 @@ class Media_Library_Ajax {
 
 		add_action( 'admin_notices', array( $this, 'media_library_offer_banner' ) );
 		add_action( 'wp_ajax_godam_dismiss_offer_banner', array( $this, 'dismiss_offer_banner' ) );
+		add_action( 'wp_ajax_godam_dismiss_offer_notice', array( Offer_Notice::class, 'dismiss' ) );
 
 		add_action( 'rtgodam_handle_callback_finished', array( $this, 'download_transcoded_mp4_source' ), 10, 4 );
 
@@ -193,7 +197,8 @@ class Media_Library_Ajax {
 
 	/**
 	 * Video container types that form recorders save audio in, mapped to the audio type the
-	 * GoDAM tab reports for an audio job stored in them.
+	 * GoDAM tab reports for an audio job stored in them, and that an audio-only upload in
+	 * them is stored as (see store_audio_only_upload_as_audio()).
 	 *
 	 * @since 2.4.0
 	 *
@@ -230,6 +235,97 @@ class Media_Library_Ajax {
 		$audio_containers = self::get_audio_container_mimes();
 
 		return isset( $audio_containers[ $current_mime ] ) && $audio_containers[ $current_mime ] === $picked_mime;
+	}
+
+	/**
+	 * Store an uploaded WebM or MP4 file that holds only audio as audio/webm or audio/mp4.
+	 *
+	 * WordPress types an upload by its extension, so every .webm is video/webm and every .mp4
+	 * is video/mp4, even a voice recording with no picture. Typed as video, such a file is
+	 * listed under the Media Library's Video filter, left out of the GoDAM Audio block's
+	 * library (an MP4 is refused by the block outright), opened in the video editor, and sent
+	 * to GoDAM Central as a video job. This reads the file the way WordPress itself does when
+	 * it builds the attachment metadata, and switches the type when the file has no video.
+	 *
+	 * Hooked to `wp_handle_upload`, which media uploads, sideloads and REST uploads all pass
+	 * through before the attachment is created, after WordPress has checked the file type.
+	 *
+	 * @since 2.4.0
+	 *
+	 * @param array $upload The uploaded file: 'file' (path), 'url' and 'type' (MIME type).
+	 * @return array The upload, with 'type' switched to audio when the file holds only audio.
+	 */
+	public function store_audio_only_upload_as_audio( $upload ) {
+		if ( ! is_array( $upload ) || ! empty( $upload['error'] ) || empty( $upload['file'] ) || empty( $upload['type'] ) ) {
+			return $upload;
+		}
+
+		// Only the container types; reading every upload would slow down image uploads for nothing.
+		if ( ! isset( self::get_audio_container_mimes()[ $upload['type'] ] ) ) {
+			return $upload;
+		}
+
+		// Only for someone who can add media, or WP-CLI. Visitor uploads through forms never become
+		// attachments, and reading them would let anyone make the site parse a file.
+		if ( ! ( ( defined( 'WP_CLI' ) && WP_CLI ) || current_user_can( 'upload_files' ) ) ) {
+			return $upload;
+		}
+
+		$audio_type = self::get_audio_type_for_upload( $upload['type'], self::read_media_mime_type( $upload['file'] ) );
+		if ( '' !== $audio_type ) {
+			$upload['type'] = $audio_type;
+		}
+
+		return $upload;
+	}
+
+	/**
+	 * The audio type an upload should be stored as, given the type WordPress gave it and the
+	 * type read from the file's content.
+	 *
+	 * @since 2.4.0
+	 *
+	 * @param string $type          MIME type WordPress gave the upload (from its extension).
+	 * @param string $content_mime  MIME type read from the file's content, or '' if unread.
+	 * @return string audio/webm or audio/mp4 for an audio-only WebM or MP4, otherwise ''.
+	 */
+	public static function get_audio_type_for_upload( $type, $content_mime ) {
+		$audio_containers = self::get_audio_container_mimes();
+
+		if ( ! isset( $audio_containers[ $type ] ) || 0 !== strpos( (string) $content_mime, 'audio/' ) ) {
+			return '';
+		}
+
+		return $audio_containers[ $type ];
+	}
+
+	/**
+	 * The MIME type WordPress reads from a media file's content, the same reading
+	 * wp_generate_attachment_metadata() stores as the attachment's `mime_type`.
+	 *
+	 * @since 2.4.0
+	 *
+	 * @param string $file Absolute path to the file.
+	 * @return string The MIME type, or '' when the file cannot be read.
+	 */
+	private static function read_media_mime_type( $file ) {
+		if ( ! is_readable( $file ) ) {
+			return '';
+		}
+
+		// wp_read_video_metadata() lives in an admin include that front-end and REST uploads may not have loaded.
+		if ( ! function_exists( 'wp_read_video_metadata' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/media.php';
+		}
+
+		// getID3 can throw an Error (not only an Exception) on a damaged file; keep the upload's type then.
+		try {
+			$metadata = wp_read_video_metadata( $file );
+		} catch ( \Throwable $e ) {
+			return '';
+		}
+
+		return is_array( $metadata ) && ! empty( $metadata['mime_type'] ) ? (string) $metadata['mime_type'] : '';
 	}
 
 	/**
@@ -507,6 +603,7 @@ class Media_Library_Ajax {
 			delete_post_meta( $attachment_id, 'rtgodam_transcoding_error_msg' );
 			delete_post_meta( $attachment_id, 'rtgodam_transcoding_error_code' );
 			delete_post_meta( $attachment_id, 'rtgodam_transcoding_error_detail' );
+			delete_post_meta( $attachment_id, 'rtgodam_transcoding_failure_reason' );
 			rtgodam_remove_from_retry_queue( $attachment_id );
 		}
 		// Central refused the job on purpose (4xx): record why, so the file says so.
@@ -540,6 +637,12 @@ class Media_Library_Ajax {
 		$term = get_term( $media_folder, 'media-folder' );
 
 		if ( is_wp_error( $term ) || ! $term || $term->term_id !== $media_folder ) {
+			return;
+		}
+
+		// A locked folder, or one inside a locked folder, takes no new files. Leave the
+		// upload unfiled, as the assign-folder route refuses the same move.
+		if ( Media_Folder_Utils::get_instance()->is_folder_locked( $media_folder ) ) {
 			return;
 		}
 
@@ -732,7 +835,16 @@ class Media_Library_Ajax {
 			// For the attachment details panel: offer the plan page when that's the fix, and a
 			// retranscode button to whoever the retranscode route lets in.
 			$response['transcoding_error_needs_plan'] = rtgodam_refusal_needs_plan( get_post_meta( $attachment->ID, 'rtgodam_transcoding_error_detail', true ) );
-			$response['transcoding_can_retranscode']  = current_user_can( 'edit_others_posts' );
+			$response['transcoding_can_retranscode']  = current_user_can( 'edit_others_posts' ) || $can_edit;
+		}
+
+		// Why any failed or stuck file is in that state and what to do next, for the grid
+		// item and the attachment details panel. Always the plugin's own wording.
+		$transcoding_failure = rtgodam_get_transcoding_failure_for_display( $attachment->ID );
+
+		if ( ! empty( $transcoding_failure ) ) {
+			$response['transcoding_failure']         = $transcoding_failure;
+			$response['transcoding_can_retranscode'] = current_user_can( 'edit_others_posts' );
 		}
 
 		$godam_original_id = get_post_meta( $attachment->ID, '_godam_original_id', true );
@@ -999,6 +1111,10 @@ class Media_Library_Ajax {
 	public function dismiss_offer_banner() {
 		check_ajax_referer( 'godam-dismiss-offer-banner-nonce', 'nonce' );
 
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( array( 'message' => __( 'Insufficient permissions.', 'godam' ) ), 403 );
+		}
+
 		if ( get_option( 'rtgodam-offer-banner' ) === false ) {
 			add_option( 'rtgodam-offer-banner', 0 );
 		} else {
@@ -1009,86 +1125,24 @@ class Media_Library_Ajax {
 	}
 
 	/**
-	 * Renders an offer banner on the media library page for non-premium users.
+	 * Renders the seasonal offer notice on the Media Library page.
 	 *
 	 * @return void
 	 */
 	public function media_library_offer_banner() {
 		$screen = get_current_screen();
 
-		$show_offer_banner = get_option( 'rtgodam-offer-banner', 1 );
-
-		$timezone     = wp_timezone();
-		$current_time = new \DateTime( 'now', $timezone );
-		$end_time     = new \DateTime( '2026-01-20 23:59:59', $timezone );
-
-		// Only show on the Media Library page.
-		if ( $current_time <= $end_time && $screen && 'upload' === $screen->base && $show_offer_banner ) {
-			$host = wp_parse_url( home_url(), PHP_URL_HOST );
-
-			$banner_image = RTGODAM_URL . 'assets/src/images/new-year-sale-2026.webp';
-
-			$banner_html = sprintf(
-				'<div class="notice annual-plan-offer-banner">
-					<a
-						href="%1$s"
-						class="annual-plan-offer-banner__link"
-						target="_blank"
-						rel="noopener noreferrer"
-						aria-label="%2$s"
-					>
-						<img
-							src="%3$s"
-							class="annual-plan-offer-banner__image"
-							alt="%4$s"
-							loading="lazy"
-						/>
-					</a>
-					<button
-						type="button"
-						class="annual-plan-offer-banner__dismiss"
-						aria-label="%5$s"
-					>
-						&times;
-					</button>
-				</div>',
-				esc_url( RTGODAM_IO_API_BASE . '/pricing?utm_campaign=new-year-sale-2026&utm_source=' . $host . '&utm_medium=plugin&utm_content=media-library-banner' ),
-				esc_attr__( 'Claim the GoDAM New Year Sale 2026 offer', 'godam' ),
-				esc_url( $banner_image ),
-				esc_attr__( 'New Year Sale 2026 offer from GoDAM', 'godam' ),
-				esc_html__( 'Dismiss banner', 'godam' )
-			);
-
-			echo wp_kses(
-				$banner_html,
-				array(
-					'div'    => array( 'class' => array() ),
-					'a'      => array(
-						'href'       => array(),
-						'class'      => array(),
-						'target'     => array(),
-						'rel'        => array(),
-						'aria-label' => array(),
-					),
-					'img'    => array(
-						'src'     => array(),
-						'alt'     => array(),
-						'class'   => array(),
-						'loading' => array(),
-					),
-					'button' => array(
-						'type'       => array(),
-						'class'      => array(),
-						'aria-label' => array(),
-					),
-				)
-			);
+		if ( $screen && 'upload' === $screen->base ) {
+			Offer_Notice::render( 'media-library' );
 		}
 	}
 
 	/**
-	 * Replace an existing WordPress media attachment with a file from an external URL,
-	 * using the WordPress Filesystem API.
+	 * Replace an existing WordPress media attachment with an MP4 file from a GoDAM
+	 * Central host, using the WordPress Filesystem API.
+	 *
+	 * The file is stored under a name made here, and an existing file is only
+	 * overwritten when it is this attachment's own.
 	 *
 	 * @since 1.4.2
 	 *
@@ -1100,6 +1154,10 @@ class Media_Library_Ajax {
 	private function godam_replace_attachment_with_external_file( $attachment_id, $file_url = '' ) {
 		if ( ! $attachment_id || ! $this->is_valid_url( $file_url ) ) {
 			return new \WP_Error( 'invalid_input', __( 'Invalid attachment ID or URL.', 'godam' ) );
+		}
+
+		if ( ! rtgodam_is_transcoder_file_url( $file_url ) ) {
+			return new \WP_Error( 'invalid_host', __( 'The file is not on a host GoDAM serves files from.', 'godam' ) );
 		}
 
 		/**
@@ -1143,13 +1201,31 @@ class Media_Library_Ajax {
 				return $temp_file;
 			}
 
-			// Prepare new file path in uploads.
+			// Prepare new file path in uploads. The name comes from the attachment's current file, or the URL when it has none, with an .mp4 extension.
 			$upload_dir   = wp_upload_dir();
-			$new_filename = wp_basename( wp_parse_url( $file_url, PHP_URL_PATH ) );
+			$current_file = get_attached_file( $attachment_id );
+			$name_source  = $current_file ? $current_file : rawurldecode( wp_basename( (string) wp_parse_url( $file_url, PHP_URL_PATH ) ) );
+			$new_filename = sanitize_file_name( pathinfo( wp_basename( $name_source ), PATHINFO_FILENAME ) . '.mp4' );
 			$new_filepath = trailingslashit( $upload_dir['path'] ) . $new_filename;
 
+			// Only the attachment's own file is overwritten; any other file keeps its name and the new one gets a free one.
+			$replaces_own_file = $current_file && wp_normalize_path( $current_file ) === wp_normalize_path( $new_filepath );
+
+			if ( ! $replaces_own_file ) {
+				$new_filename = wp_unique_filename( $upload_dir['path'], $new_filename );
+				$new_filepath = trailingslashit( $upload_dir['path'] ) . $new_filename;
+			}
+
+			// Only an MP4 replaces the attachment's file.
+			$filetype = wp_check_filetype_and_ext( $temp_file, $new_filename );
+
+			if ( 'video/mp4' !== $filetype['type'] ) {
+				$wp_filesystem->delete( $temp_file );
+				return new \WP_Error( 'invalid_file_type', __( 'The downloaded file is not an MP4 video.', 'godam' ) );
+			}
+
 			// Move temp file into uploads with WP_Filesystem.
-			$moved = $wp_filesystem->move( $temp_file, $new_filepath, true );
+			$moved = $wp_filesystem->move( $temp_file, $new_filepath, $replaces_own_file );
 
 			if ( ! $moved ) {
 				$wp_filesystem->delete( $temp_file );
@@ -1160,15 +1236,12 @@ class Media_Library_Ajax {
 			update_attached_file( $attachment_id, $new_filepath );
 
 			// update mime type.
-			$filetype = wp_check_filetype( $new_filename, null );
-			if ( $filetype['type'] ) {
-				wp_update_post(
-					array(
-						'ID'             => $attachment_id,
-						'post_mime_type' => $filetype['type'],
-					)
-				);
-			}
+			wp_update_post(
+				array(
+					'ID'             => $attachment_id,
+					'post_mime_type' => $filetype['type'],
+				)
+			);
 
 			// Regenerate metadata.
 			$metadata = wp_generate_attachment_metadata( $attachment_id, $new_filepath );
@@ -1541,6 +1614,82 @@ class Media_Library_Ajax {
 	}
 
 	/**
+	 * Build an image's srcset from its GoDAM CDN sizes, with WordPress core's rules.
+	 *
+	 * Like core's `wp_calculate_image_srcset()`, a size is listed only when it has the
+	 * shape of the image being shown (`wp_image_matches_ratio()`), so a square crop is
+	 * never offered for a landscape or portrait image and stretched to fit. Sizes wider
+	 * than `max_srcset_image_width` are left out. The full-size CDN file is added too:
+	 * the CDN's sizes can stop at 768px, and without the full file a large or high-DPI
+	 * screen could only get the 768px copy.
+	 *
+	 * @since 2.11.0
+	 *
+	 * @param array $rtgodam_image_sizes CDN size map keyed by size name.
+	 * @param array $size_array          The displayed size as [width, height].
+	 * @param array $image_meta          The image meta data.
+	 * @param int   $attachment_id       The image attachment ID.
+	 *
+	 * @return array|false Sources keyed by width, or false when fewer than two fit.
+	 */
+	private function build_cdn_srcset_sources( $rtgodam_image_sizes, $size_array, $image_meta, $attachment_id ) {
+		$shown_width  = isset( $size_array[0] ) ? absint( $size_array[0] ) : 0;
+		$shown_height = isset( $size_array[1] ) ? absint( $size_array[1] ) : 0;
+		if ( ! $shown_width || ! $shown_height ) {
+			return false;
+		}
+
+		/** This filter is documented in wp-includes/media.php */
+		$max_width = apply_filters( 'max_srcset_image_width', 2048, $size_array );
+
+		$candidates = array_values( $rtgodam_image_sizes );
+
+		// The full-size file on the CDN.
+		$full_url = get_post_meta( $attachment_id, 'rtgodam_transcoded_url', true );
+		if ( ! empty( $full_url ) && ! empty( $image_meta['width'] ) && ! empty( $image_meta['height'] ) ) {
+			$candidates[] = array(
+				'url'    => $full_url,
+				'width'  => $image_meta['width'],
+				'height' => $image_meta['height'],
+			);
+		}
+
+		// Keyed by width to deduplicate, as core does.
+		$sources = array();
+		foreach ( $candidates as $candidate ) {
+			if ( ! is_array( $candidate ) || empty( $candidate['url'] ) ) {
+				continue;
+			}
+
+			$width  = absint( $candidate['width'] ?? 0 );
+			$height = absint( $candidate['height'] ?? 0 );
+
+			// A size of unknown shape could be a crop, so it is left out.
+			if ( ! $width || ! $height || isset( $sources[ $width ] ) ) {
+				continue;
+			}
+
+			// Core keeps the size being shown even when it is wider than the limit.
+			if ( $max_width && $width > $max_width && $width !== $shown_width ) {
+				continue;
+			}
+
+			if ( ! wp_image_matches_ratio( $shown_width, $shown_height, $width, $height ) ) {
+				continue;
+			}
+
+			$sources[ $width ] = array(
+				'url'        => esc_url( $candidate['url'] ),
+				'descriptor' => 'w',
+				'value'      => $width,
+			);
+		}
+
+		// Core prints a srcset only when there is more than one source.
+		return count( $sources ) > 1 ? $sources : false;
+	}
+
+	/**
 	 * Filter srcset calculation for virtual media to use full URLs.
 	 *
 	 * @since 1.5.0
@@ -1586,25 +1735,7 @@ class Media_Library_Ajax {
 			// If rtgodam_image_sizes meta exists, use it to build the srcset.
 			// This is the case for GoDAM-managed images which may not be virtual but still need correct srcset URLs.
 			if ( ! empty( $rtgodam_image_sizes ) ) {
-
-				// Prepare new sources array based on rtgodam_image_sizes meta.
-				// Keyed by width to deduplicate and match WordPress's expected format.
-				$new_sources = array();
-				foreach ( $rtgodam_image_sizes as $image_size ) {
-					// Skip entries that do not have a valid URL or width to avoid invalid srcset entries.
-					if ( empty( $image_size['url'] ) || empty( $image_size['width'] ) ) {
-						continue;
-					}
-
-					$width                 = intval( $image_size['width'] );
-					$new_sources[ $width ] = array(
-						'url'        => esc_url( $image_size['url'] ),
-						'descriptor' => 'w',
-						'value'      => $width,
-					);
-				}
-
-				$sources = $new_sources;
+				$sources = $this->build_cdn_srcset_sources( $rtgodam_image_sizes, $size_array, $image_meta, $attachment_id );
 			} elseif ( ! empty( $godam_original_id ) ) {
 				// Compatibility handling for virtual media created before GoDAM image sizes meta was implemented.
 				// In this case, we will reconstruct the URLs based on the original image URL and the file names in the sources array.

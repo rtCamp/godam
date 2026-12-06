@@ -11,6 +11,7 @@ defined( 'ABSPATH' ) || exit;
 
 use RTGODAM\Inc\Traits\Singleton;
 use RTGODAM\Inc\REST_API\Media_Library;
+use RTGODAM\Inc\Layers\Layer_Type_Registry;
 
 /**
  * Class Assets
@@ -70,15 +71,11 @@ class Assets {
 			true
 		);
 
-		wp_localize_script(
-			'rtgodam-script',
-			'nonceData',
-			array(
-				'nonce' => wp_create_nonce( 'wp_rest' ),
-			)
-		);
-
 		$localize_array = rtgodam_get_localize_array();
+
+		// Whether front-end analytics waits for the visitor's consent (WP Consent API)
+		// or is turned off; read by assets/src/js/godam-player/utils/consent.js.
+		$localize_array['consent'] = Visitor_Consent::get_script_config();
 
 		wp_localize_script(
 			'rtgodam-script',
@@ -95,34 +92,9 @@ class Assets {
 			)
 		);
 
-		include_once ABSPATH . 'wp-admin/includes/plugin.php';
-		$is_gf_active       = is_plugin_active( 'gravityforms/gravityforms.php' );
-		$is_wp_polls_active = is_plugin_active( 'wp-polls/wp-polls.php' );
-
-		$is_cf7_active     = is_plugin_active( 'contact-form-7/wp-contact-form-7.php' );
-		$is_wpforms_active = is_plugin_active( 'wpforms-lite/wpforms.php' ) || is_plugin_active( 'wpforms/wpforms.php' );
-
-		$is_jetpack_active         = is_plugin_active( 'jetpack/jetpack.php' );
-		$is_sure_form_active       = is_plugin_active( 'sureforms/sureforms.php' );
-		$is_forminator_form_active = is_plugin_active( 'forminator/forminator.php' );
-		$is_fluent_forms_active    = is_plugin_active( 'fluentform/fluentform.php' );
-		$is_everest_forms_active   = is_plugin_active( 'everest-forms/everest-forms.php' );
-		$is_ninja_forms_active     = is_plugin_active( 'ninja-forms/ninja-forms.php' );
-		$is_met_form_active        = is_plugin_active( 'metform/metform.php' );
-
-		$plugin_dependencies = array(
-			'gravityforms' => $is_gf_active,
-			'wpPolls'      => $is_wp_polls_active,
-			'cf7'          => $is_cf7_active,
-			'wpforms'      => $is_wpforms_active,
-			'jetpack'      => $is_jetpack_active,
-			'sureforms'    => $is_sure_form_active,
-			'forminator'   => $is_forminator_form_active,
-			'fluentForms'  => $is_fluent_forms_active,
-			'everestForms' => $is_everest_forms_active,
-			'ninjaForms'   => $is_ninja_forms_active,
-			'metform'      => $is_met_form_active,
-		);
+		// Whether each layer type and form provider can run here, from their
+		// `is_available` (`dependency_key` names the flag the player reads).
+		$plugin_dependencies = Layer_Type_Registry::get_instance()->get_dependency_flags();
 
 		/**
 		 * Filter the plugin dependencies data exposed to the frontend player.
@@ -473,11 +445,29 @@ class Assets {
 		$current_time = new \DateTime( 'now', $timezone );
 		$end_time     = new \DateTime( '2026-01-20 23:59:59', $timezone );
 
-		$godam_settings_obj['showOfferBanner']      = ( $current_time <= $end_time ) && ( '0' !== get_option( 'rtgodam-offer-banner', '1' ) );
-		$godam_settings_obj['showOfferBannerNonce'] = wp_create_nonce( 'godam-dismiss-offer-banner-nonce' );
+		$godam_settings_obj['showOfferBanner'] = ( $current_time <= $end_time ) && ( '0' !== get_option( 'rtgodam-offer-banner', '1' ) );
+
+		// Only an administrator can dismiss the banner, and a cached front-end page must not carry the nonce.
+		if ( current_user_can( 'manage_options' ) ) {
+			$godam_settings_obj['showOfferBannerNonce'] = wp_create_nonce( 'godam-dismiss-offer-banner-nonce' );
+		}
 
 		if ( ! rtgodam_is_api_key_valid() ) {
 			$godam_settings_obj['enableGlobalVideoEngagement'] = false;
+		}
+
+		// AI agents (MCP) panel in GoDAM > Settings > General. Administrators only.
+		if ( is_admin() && current_user_can( 'manage_options' ) ) {
+			$godam_settings_obj['aiAgents'] = array(
+				'enabled'            => \RTGODAM\Inc\Abilities\Abilities::mcp_enabled(),
+				'available'          => function_exists( 'wp_register_ability' ),
+				'adapterSupported'   => \RTGODAM\Inc\Abilities\Mcp_Server::adapter_is_supported(),
+				'serverUrl'          => rest_url( 'godam/mcp' ),
+				'writesEnabled'      => \RTGODAM\Inc\Abilities\Abilities::writes_enabled(),
+				'writingSettingsUrl' => admin_url( 'options-writing.php' ),
+				'installAdapterUrl'  => admin_url( 'plugin-install.php?s=mcp-adapter&tab=search&type=term' ),
+				'appPasswordsUrl'    => admin_url( 'profile.php#application-passwords-section' ),
+			);
 		}
 
 		wp_localize_script(

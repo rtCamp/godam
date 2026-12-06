@@ -8,7 +8,6 @@ import 'video.js/dist/video-js.css';
  * Internal dependencies
  */
 import '../video-editor/style.scss';
-import axios from 'axios';
 import GodamHeader from '../godam/components/GoDAMHeader.jsx';
 import { getAPIKeyErrorInfo, hasAPIKey } from '../godam/utils';
 import {
@@ -24,6 +23,7 @@ import DateRangePicker, { triggerLabelFor } from './components/DateRangePicker';
  * WordPress dependencies
  */
 import { __, sprintf, _n } from '@wordpress/i18n';
+import apiFetch from '@wordpress/api-fetch';
 import { Button, Spinner, Icon } from '@wordpress/components';
 import SingleMetrics from './SingleMetrics.js';
 import VideoToCartCard from './VideoToCartCard.js';
@@ -39,12 +39,11 @@ import videojs from 'video.js';
 import { arrowLeft, info } from '@wordpress/icons';
 import AnalyticsUnavailableNotice from '../shared/AnalyticsUnavailableNotice';
 import useAnalyticsOutage from '../shared/useAnalyticsOutage';
+import AnalyticsForbiddenNotice, { isAnalyticsForbidden } from './AnalyticsForbiddenNotice';
 import { canViewStoreData } from '../shared/canViewStoreData';
 import { formatWatchTime } from '../utils/formatters';
 import UpgradePlanAnalyticsBg from '../../assets/src/images/upgrade-plan-analytics-bg.webp';
 import DefaultThumbnail from '../../assets/src/images/video-thumbnail-default.png';
-
-const restURL = window.godamRestRoute?.url || window.wpApiSettings?.root || '/wp-json/';
 
 const RenderVideo = ( { attachmentID, attachmentData, className, videoId } ) => {
 	const getMimiType = ( mime ) => {
@@ -207,8 +206,10 @@ const Analytics = ( { attachmentID } ) => {
 	// a microservice error. Gated on a valid key so it never shows for a
 	// disconnected site — that case is handled by the onboarding overlay. Held
 	// steady while "Try again" is in flight, so the page doesn't flash empty.
+	// The route refused this video for this user (an Author opening someone else's video), not an outage.
+	const analyticsForbidden = isAnalyticsDataError && isAnalyticsForbidden( analyticsDataError );
 	const analyticsOutage = useAnalyticsOutage( {
-		enabled: !! window.userData?.validApiKey && !! attachmentID && ! shouldSkipAnalytics,
+		enabled: !! window.userData?.validApiKey && !! attachmentID && ! shouldSkipAnalytics && ! analyticsForbidden,
 		isError: isAnalyticsDataError,
 		isFetching: isAnalyticsDataFetching,
 		data: analyticsDataFetched,
@@ -295,18 +296,15 @@ const Analytics = ( { attachmentID } ) => {
 
 	useEffect( () => {
 		if ( attachmentID ) {
-			const url = window.pathJoin( [ restURL, `/wp/v2/media/${ attachmentID }` ] );
 			const loadingEl = document.getElementById( 'loading-analytics-animation' );
 
-			axios
-				.get( url )
-				.then( ( response ) => {
-					const data = response.data;
+			apiFetch( { path: `/wp/v2/media/${ attachmentID }` } )
+				.then( ( data ) => {
 					setAttachmentData( data );
 					setMediaNotFound( false );
 				} )
 				.catch( ( error ) => {
-					if ( error.response?.data?.code === 'rest_post_invalid_id' ) {
+					if ( error?.code === 'rest_post_invalid_id' ) {
 						setMediaNotFound( true );
 						if ( loadingEl ) {
 							loadingEl.style.display = 'none';
@@ -501,10 +499,7 @@ const Analytics = ( { attachmentID } ) => {
 
 			setAbComparisonUrl( attachment.url );
 
-			const url = window.pathJoin( [ restURL, `/wp/v2/media/${ attachment?.id }` ] );
-
-			axios.get( url ).then( ( response ) => {
-				const data = response.data;
+			apiFetch( { path: `/wp/v2/media/${ attachment?.id }` } ).then( ( data ) => {
 				setMediaLibraryAttachment( data );
 			} );
 		} );
@@ -593,6 +588,7 @@ const Analytics = ( { attachmentID } ) => {
 					errorCode={ analyticsOutage.errorCode }
 				/>
 			) }
+			{ analyticsForbidden && <AnalyticsForbiddenNotice /> }
 
 			<div
 				id="media-not-found-overlay"
@@ -846,7 +842,6 @@ const Analytics = ( { attachmentID } ) => {
 					<VideoLayerTimeline
 						attachmentID={ attachmentID }
 						videoDuration={ analyticsData?.video_length || 0 }
-						recoveryKey={ analyticsOutage.recoveries }
 					/>
 
 					<div className="grid grid-cols-[4fr_2fr_2fr] gap-4 px-10 metrics-container">

@@ -4,6 +4,8 @@
 const fs = require( 'fs' );
 const path = require( 'path' );
 const CssMinimizerPlugin = require( 'css-minimizer-webpack-plugin' );
+const CopyWebpackPlugin = require( 'copy-webpack-plugin' );
+const DependencyExtractionWebpackPlugin = require( '@wordpress/dependency-extraction-webpack-plugin' );
 const RemoveEmptyScriptsPlugin = require( 'webpack-remove-empty-scripts' );
 
 /**
@@ -158,6 +160,13 @@ const godamPlayerAnalytics = {
 	},
 };
 
+const godamMapTracking = {
+	...sharedConfig,
+	entry: {
+		'godam-map-tracking': path.resolve( process.cwd(), 'assets', 'src', 'js', 'godam-player', 'map-tracking.js' ),
+	},
+};
+
 const deactivationJS = {
 	...sharedConfig,
 	entry: {
@@ -221,6 +230,20 @@ const jetpackFormJS = {
 	},
 };
 
+const marketoFormJS = {
+	...sharedConfig,
+	entry: {
+		'marketo-form': path.resolve( process.cwd(), 'assets', 'src', 'js', 'marketo-form.js' ),
+	},
+};
+
+const hubspotFormJS = {
+	...sharedConfig,
+	entry: {
+		'hubspot-form': path.resolve( process.cwd(), 'assets', 'src', 'js', 'hubspot-form.js' ),
+	},
+};
+
 const elementorWidgetJS = {
 	...sharedConfig,
 	entry: {
@@ -281,6 +304,14 @@ const lifterLMSEmbed = {
 	},
 };
 
+const learnDash = {
+	...sharedConfig,
+	entry: {
+		'godam-learndash': path.resolve( process.cwd(), 'assets', 'src', 'js', 'learndash', 'frontend.js' ),
+		'godam-learndash-admin': path.resolve( process.cwd(), 'assets', 'src', 'js', 'learndash', 'admin.js' ),
+	},
+};
+
 const ninjaForms = {
 	...sharedConfig,
 	entry: {
@@ -333,6 +364,68 @@ const ninjaFormsSubmissionsList = {
 	...sharedConfig,
 	entry: {
 		'ninja-forms-submissions-list': path.resolve( process.cwd(), 'assets', 'src', 'js', 'ninja-forms', 'ninja-forms-submissions-list.js' ),
+	},
+};
+
+// Core layer types (`assets/src/layers/<type>/`), built like core blocks: each
+// `layer.json` names its view script as `file:./view.js`; that script is built
+// to `assets/build/layers/<type>/view.js` with its `view.asset.php`, and the
+// `layer.json` and PHP files are copied beside it. PHP loads the layer from there.
+const LAYERS_SRC = path.resolve( process.cwd(), 'assets', 'src', 'layers' );
+const coreLayers = {
+	...sharedConfig,
+	entry: () => {
+		const entries = {};
+		fs.readdirSync( LAYERS_SRC ).forEach( ( type ) => {
+			const metadataFile = path.join( LAYERS_SRC, type, 'layer.json' );
+			if ( ! fs.existsSync( metadataFile ) ) {
+				return;
+			}
+			const { viewScript } = JSON.parse( fs.readFileSync( metadataFile, 'utf8' ) );
+			[].concat( viewScript || [] )
+				.filter( ( script ) => typeof script === 'string' && script.startsWith( 'file:' ) )
+				.forEach( ( script ) => {
+					const file = path.join( LAYERS_SRC, type, script.slice( 5 ) );
+					entries[ path.join( type, path.basename( file, '.js' ) ) ] = file;
+				} );
+		} );
+		return entries;
+	},
+	output: {
+		path: path.resolve( process.cwd(), 'assets', 'build', 'layers' ),
+		filename: '[name].js',
+		chunkFilename: '[name].[contenthash].js',
+		uniqueName: 'godamLayerViews',
+	},
+	plugins: [
+		...sharedConfig.plugins.filter( ( plugin ) => plugin.constructor.name !== 'DependencyExtractionWebpackPlugin' ),
+		new DependencyExtractionWebpackPlugin( {
+			// The runtime registry is its own script, shared with add-on view scripts.
+			requestToExternal: ( request ) => ( '@godam/layer-runtime' === request ? [ 'godam', 'layers' ] : undefined ),
+			requestToHandle: ( request ) => ( '@godam/layer-runtime' === request ? 'godam-layer-runtime' : undefined ),
+		} ),
+		new CopyWebpackPlugin( {
+			patterns: [
+				{ from: '*/layer.json', context: LAYERS_SRC },
+				{ from: '*/*.php', context: LAYERS_SRC },
+			],
+		} ),
+	],
+};
+
+// Layer API front-end runtime registry (`godam-layer-runtime`), for add-on view scripts.
+const godamLayerRuntime = {
+	...sharedConfig,
+	entry: {
+		'godam-layer-runtime': path.resolve( process.cwd(), 'assets', 'src', 'js', 'godam-layers', 'runtime', 'index.js' ),
+	},
+};
+
+// Layer API registry (`window.godam.layers`, imported elsewhere as `@godam/layers`).
+const godamLayers = {
+	...sharedConfig,
+	entry: {
+		'godam-layers': path.resolve( process.cwd(), 'assets', 'src', 'js', 'godam-layers', 'index.js' ),
 	},
 };
 
@@ -432,9 +525,19 @@ const pages = {
 		// instance core registered. DataViews itself is still bundled because
 		// core ships no `wp-dataviews` script handle.
 		'@wordpress/private-apis': [ 'wp', 'privateApis' ],
+		// The layer type registry is its own script (`godam-layers`), shared with add-ons.
+		'@godam/layers': [ 'godam', 'layers' ],
 	},
 	resolve: {
 		extensions: [ '.js', '.jsx' ], // Automatically resolve these extensions
+		// Packages bundled from node_modules import `react/jsx-runtime`. Resolve
+		// it to a module built on the externalized `React`, so no copy of React's
+		// element factory is inlined (Plugin Check `inlined_react_jsx_runtime`).
+		// See pages/jsx-runtime.js.
+		alias: {
+			'react/jsx-runtime$': path.resolve( __dirname, 'pages/jsx-runtime.js' ),
+			'react/jsx-dev-runtime$': path.resolve( __dirname, 'pages/jsx-runtime.js' ),
+		},
 	},
 	// Only generate source maps in development mode
 	devtool: isProduction ? false : 'source-map',
@@ -447,6 +550,7 @@ module.exports = [
 	godamPlayerFrontend,
 	godamImageLayersFrontend,
 	godamPlayerAnalytics,
+	godamMapTracking,
 	deactivationJS,
 	dashboardWidgetJS,
 	httpAuthDetector,
@@ -456,6 +560,8 @@ module.exports = [
 	gfGodamRecorderEditorJS,
 	wpFormsGodamRecorderEditorJS,
 	jetpackFormJS,
+	marketoFormJS,
+	hubspotFormJS,
 	styles, // Do not remove this.
 	pages,
 	elementorWidgetJS,
@@ -466,6 +572,7 @@ module.exports = [
 	godamPlayerSDK,
 	lifterLMSBlock,
 	lifterLMSEmbed,
+	learnDash,
 	ninjaForms,
 	wpBakeryVideoSelectorParam,
 	wpBakeryAudioSelectorParam,
@@ -475,4 +582,7 @@ module.exports = [
 	wpBakeryDocumentCoverSelectorParam,
 	ninjaFormsSubmissionsList,
 	blockExtensions,
+	godamLayers,
+	godamLayerRuntime,
+	coreLayers,
 ];

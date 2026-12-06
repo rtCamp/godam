@@ -21,6 +21,7 @@ import ShareManager from './managers/shareManager.js';
 import MenuButtonHoverManager from './managers/menuButtonHover.js';
 import TranscriptManager from './managers/transcriptManager.js';
 import TranscriptPanelManager from './managers/transcriptPanelManager.js';
+import { getVisibilityManager, resolveOutOfViewMode, resolvePauseOnTabHidden } from './managers/visibilityManager.js';
 import { loadFlvPlugin, requiresFlvPlugin, loadAdsPlugins } from './utils/pluginLoader.js';
 
 /**
@@ -304,6 +305,7 @@ export default class GodamVideoPlayer {
 			// Now that managers are initialized, we can safely access them
 			this.setupEventListeners();
 			new MenuButtonHoverManager( this.player );
+			this.setupVisibilityHandling();
 
 			// Emit custom event for external developers
 			const playerReadyEvent = new CustomEvent( 'godamPlayerReady', {
@@ -315,6 +317,24 @@ export default class GodamVideoPlayer {
 			} );
 			document.dispatchEvent( playerReadyEvent );
 		} );
+	}
+
+	/**
+	 * Pause or mute the player when it leaves the visitor's view, per the
+	 * out-of-view settings rendered as `data-out-of-view` and
+	 * `data-out-of-view-tab-hidden` (see visibilityManager.js).
+	 */
+	setupVisibilityHandling() {
+		const visibilityManager = getVisibilityManager();
+		const entry = visibilityManager.register( this.player, {
+			mode: resolveOutOfViewMode( this.video ),
+			pauseOnTabHidden: resolvePauseOnTabHidden( this.video ),
+			isPreview: () => !! this.hoverManager?.isPreviewActive?.(),
+		} );
+
+		if ( entry ) {
+			this.player.one( 'dispose', () => visibilityManager.unregister( this.player ) );
+		}
 	}
 
 	/**
@@ -393,17 +413,27 @@ export default class GodamVideoPlayer {
 			onControlsReset: () => this.controlsManager.resetVideoControls(),
 		} );
 
-		// Suppress layers while an uncommitted hover preview ("Start Preview")
-		// is playing – the preview is meant to show playback, not layers.
+		const previewWatcher = this.previewManager.getPreviewWatcher();
+
+		// Suppress layers while an uncommitted hover preview ("Start Preview",
+		// or the muted preview of a `preview="true"` video) is playing – the
+		// preview is meant to show playback, not layers.
 		this.layersManager.setSuppressionCheck(
-			() => this.hoverManager?.isPreviewActive() === true,
+			() => this.hoverManager?.isPreviewActive() === true || previewWatcher?.value === true,
 		);
 
-		// Set up preview state change callback
-		if ( this.previewManager.getPreviewWatcher() ) {
+		// A `preview="true"` video mounts its layers when real playback starts.
+		if ( previewWatcher ) {
 			this.previewManager.setPreviewStateChangeCallback(
-				( newValue ) => this.layersManager.handlePreviewStateChange( newValue ),
+				( isPreviewing ) => this.layersManager.handlePreviewStateChange( isPreviewing ),
 			);
+			// Playback started without clicking the video (the big play button,
+			// the keyboard, GoDAMAPI) never ends a preview, but is real playback too.
+			this.player.on( 'play', () => {
+				if ( previewWatcher.value !== true ) {
+					this.layersManager.handlePreviewStateChange( false );
+				}
+			} );
 		}
 	}
 
@@ -520,14 +550,8 @@ export default class GodamVideoPlayer {
 	 * @param {number} currentTime - Current video time in seconds
 	 */
 	handleTimeUpdate( currentTime ) {
-		// Handle form layers
-		this.layersManager.handleFormLayersTimeUpdate( currentTime );
-
-		// Handle hotspot layers
-		this.layersManager.handleHotspotLayersTimeUpdate( currentTime );
-
-		// Handle custom add-on layers (WooCommerce, etc.)
-		this.layersManager.handleCustomLayersTimeUpdate( currentTime );
+		// Every mounted layer: core, add-on (WooCommerce, etc.) and GoDAMAPI layers.
+		this.layersManager.handleTimeUpdate( currentTime );
 	}
 
 	/**

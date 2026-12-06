@@ -3,6 +3,7 @@
  */
 import React, { useCallback, useEffect, useState, useRef } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
+import { getLayerType } from '@godam/layers';
 
 /**
  * WordPress dependencies
@@ -39,6 +40,8 @@ import {
 	setEverestForms,
 	setNinjaForms,
 	setMetforms,
+	setHubspotForms,
+	setMarketoForms,
 } from './redux/slice/videoSlice';
 
 import './video-editor.scss';
@@ -51,7 +54,6 @@ import ContactSupportLink from '../shared/ContactSupportLink';
 import Timeline from './components/timeline/Timeline';
 import { copyGoDAMVideoBlock, prefetchMediaDataForCopy } from './utils/index';
 import { openAttachmentDetailsModal } from './utils/openAttachmentDetails';
-import { getFormIdFromLayer } from './utils/formUtils';
 import { canManageAttachment } from '../../assets/src/js/media-library/utility.js';
 import { ensureAddonLayersRegistered } from './utils/loadAddonLayers';
 
@@ -132,7 +134,7 @@ const VideoEditor = ( { attachmentID, onBackToAttachmentPicker } ) => {
 		} );
 	}, [ attachmentID, capability.copyBlockName, capability.mediaType ] );
 
-	const { gravityForms, wpForms, cf7Forms, sureforms, forminatorForms, fluentForms, everestForms, ninjaForms, metforms, isFetching } = useFetchForms();
+	const { gravityForms, wpForms, cf7Forms, sureforms, forminatorForms, fluentForms, everestForms, ninjaForms, metforms, hubspotForms, marketoForms, isFetching } = useFetchForms();
 
 	useEffect( () => {
 		const handleBeforeUnload = ( event ) => {
@@ -205,7 +207,6 @@ const VideoEditor = ( { attachmentID, onBackToAttachmentPicker } ) => {
 			mediaType: mediaCapability.mediaType,
 			tabs: mediaCapability.tabs,
 			defaultTab: mediaCapability.defaultTab,
-			allowedLayerTypes: mediaCapability.allowedLayerTypes,
 		} ) );
 
 		// Initialize the store if meta exists
@@ -342,8 +343,16 @@ const VideoEditor = ( { attachmentID, onBackToAttachmentPicker } ) => {
 			if ( metforms && metforms.length > 0 ) {
 				dispatch( setMetforms( metforms ) );
 			}
+
+			if ( hubspotForms && hubspotForms.length > 0 ) {
+				dispatch( setHubspotForms( hubspotForms ) );
+			}
+
+			if ( marketoForms && marketoForms.length > 0 ) {
+				dispatch( setMarketoForms( marketoForms ) );
+			}
 		}
-	}, [ gravityForms, cf7Forms, wpForms, everestForms, isFetching, dispatch, sureforms, forminatorForms, fluentForms, ninjaForms, metforms ] );
+	}, [ gravityForms, cf7Forms, wpForms, everestForms, isFetching, dispatch, sureforms, forminatorForms, fluentForms, ninjaForms, metforms, hubspotForms, marketoForms ] );
 
 	// Size the video preview so it fits the stage in BOTH dimensions.
 	//
@@ -478,19 +487,14 @@ const VideoEditor = ( { attachmentID, onBackToAttachmentPicker } ) => {
 	};
 	const pauseVideo = () => playerRef.current?.pause();
 
-	const validateLayers = ( videoLayers ) => {
-		const invalidFormLayers = [];
-		for ( const layer of videoLayers ) {
-			if ( layer.type === 'form' ) {
-				const formType = layer.form_type;
-				const formId = getFormIdFromLayer( layer, formType );
-				if ( ! formId ) {
-					invalidFormLayers.push( layer.displayTime );
-				}
-			}
-		}
-		return invalidFormLayers;
-	};
+	// Each layer type can refuse to save an incomplete layer (e.g. a form layer
+	// with no form picked) through its registered `validate( layer )`.
+	const validateLayers = ( videoLayers ) => videoLayers
+		.filter( ( layer ) => {
+			const validate = getLayerType( layer.type )?.validate;
+			return typeof validate === 'function' && ! validate( layer );
+		} )
+		.map( ( layer ) => layer.displayTime );
 
 	const handleSaveAttachmentMeta = async () => {
 		const invalidLayers = validateLayers( layers );

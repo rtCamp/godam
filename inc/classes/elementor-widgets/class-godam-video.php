@@ -176,7 +176,7 @@ class GoDAM_Video extends Base {
 				'label'       => esc_html__( 'Content URL', 'godam' ),
 				'type'        => Controls_Manager::TEXT,
 				'label_block' => true,
-				'description' => esc_html__( 'URL of the video content can be MOV, MP4, MPD. Example: https://www.example.com/video.mp4', 'godam' ),
+				'description' => esc_html__( 'URL of the video file or HLS (.m3u8) stream that search engines index. Example: https://www.example.com/video.mp4', 'godam' ),
 				'classes'     => 'godam-readonly-field',
 				'attributes'  => array(
 					'readonly' => 'readonly',
@@ -190,7 +190,8 @@ class GoDAM_Video extends Base {
 				'label'       => esc_html__( 'Headline', 'godam' ),
 				'type'        => Controls_Manager::TEXT,
 				'label_block' => true,
-				'description' => esc_html__( 'Title of the video', 'godam' ),
+				// Filled in by the editor script, which warns when the title looks like a file name.
+				'description' => '<span class="godam-seo-headline-help">' . esc_html__( 'Title of the video', 'godam' ) . '</span>',
 				'classes'     => 'godam-seo-field',
 			)
 		);
@@ -257,6 +258,16 @@ class GoDAM_Video extends Base {
 				'description' => esc_html__( 'Is the video suitable for all audiences?', 'godam' ),
 				'default'     => 'yes',
 				'classes'     => 'godam-seo-field',
+			)
+		);
+
+		$this->add_control(
+			'seo_exclude_from_sitemap',
+			array(
+				'label'       => esc_html__( 'Exclude from video sitemap', 'godam' ),
+				'type'        => Controls_Manager::SWITCHER,
+				'description' => esc_html__( 'Leave this video out of the GoDAM video sitemap. The video schema on this page is not affected.', 'godam' ),
+				'default'     => '',
 			)
 		);
 
@@ -360,6 +371,26 @@ class GoDAM_Video extends Base {
 				// different inputs: autoplay also locks Muted, while Show in lightbox
 				// locks only this control.
 				'classes'     => 'godam-elementor-autoplay-locked godam-elementor-lightbox-locked',
+				'condition'   => array(
+					'video-file[url]!' => '',
+				),
+			)
+		);
+
+		$this->add_control(
+			'out_of_view',
+			array(
+				'label'       => esc_html__( 'When Out of View', 'godam' ),
+				'type'        => Controls_Manager::SELECT,
+				'default'     => '',
+				'options'     => array(
+					''         => esc_html__( 'Use global setting', 'godam' ),
+					'off'      => esc_html__( 'Do nothing', 'godam' ),
+					'autoplay' => esc_html__( 'Pause autoplaying videos only', 'godam' ),
+					'pause'    => esc_html__( 'Pause all videos', 'godam' ),
+					'mute'     => esc_html__( 'Keep playing, muted', 'godam' ),
+				),
+				'description' => esc_html__( 'Scrolled past, on another slide, or in a closed tab or accordion. Autoplaying videos resume when visible again.', 'godam' ),
 				'condition'   => array(
 					'video-file[url]!' => '',
 				),
@@ -514,6 +545,7 @@ class GoDAM_Video extends Base {
 		$widget_performance_mode   = $this->get_settings_for_display( 'performance_mode' ) ?? 'balanced';
 		$widget_hover_select       = $this->get_settings_for_display( 'hover_select' ) ?? 'none';
 		$widget_show_share_button  = 'yes' === $this->get_settings_for_display( 'show_share_button' );
+		$widget_out_of_view        = rtgodam_sanitize_out_of_view_behavior( $this->get_settings_for_display( 'out_of_view' ), '' );
 		$widget_show_transcription = 'yes' === $this->get_settings_for_display( 'show_transcription' );
 		$widget_show_in_lightbox   = 'yes' === $this->get_settings_for_display( 'show_in_lightbox' );
 		$widget_engagements        = rtgodam_is_engagement_feature_enabled() && 'yes' === $this->get_settings_for_display( 'engagements' );
@@ -585,6 +617,7 @@ class GoDAM_Video extends Base {
 			'performanceMode'   => $widget_performance_mode,
 			'hoverSelect'       => $widget_hover_select,
 			'showShareButton'   => $widget_show_share_button,
+			'outOfViewBehavior' => $widget_out_of_view,
 			'showTranscription' => $widget_show_transcription,
 			'showInLightbox'    => $widget_show_in_lightbox,
 			'engagements'       => $widget_engagements,

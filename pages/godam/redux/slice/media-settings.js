@@ -31,6 +31,7 @@ const initialState = {
 		enable_gtm_tracking: false,
 		enable_posthog_tracking: false,
 		posthog_initialized: false,
+		enable_visitor_tracking: true,
 	},
 	video_player: {
 		brand_image: '',
@@ -38,14 +39,28 @@ const initialState = {
 		brand_image_id: null,
 		custom_css: VideoCustomCSSTemplate,
 		player_skin: 'Default',
+		out_of_view_behavior: 'off',
+		out_of_view_tab_hidden: false,
 	},
 	ads_settings: {
 		enable_global_video_ads: false,
 		adTagUrl: '',
 	},
+	seo: {
+		enable_video_sitemap: false,
+	},
 	integrations: {
 		woocommerce: {
 			enable: true,
+		},
+		marketo: {
+			enable: true,
+			track_views: true,
+		},
+		hubspot: {
+			enable: true,
+			source: 'central',
+			track_views: true,
 		},
 	},
 	isChanged: false,

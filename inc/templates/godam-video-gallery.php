@@ -167,17 +167,20 @@ if ( ! function_exists( 'rtgodam_gallery_v2_build_query_args' ) ) {
 		}
 
 		$query_args = array(
-			'post_type'              => 'attachment',
-			'post_status'            => 'inherit',
-			'post_mime_type'         => 'video',
-			'posts_per_page'         => $count,
-			'paged'                  => max( 1, absint( $page ) ),
-			'orderby'                => in_array( $orderby, array( 'date', 'title' ), true ) ? $orderby : 'date',
-			'order'                  => in_array( $order, array( 'ASC', 'DESC' ), true ) ? $order : 'DESC',
-			'ignore_sticky_posts'    => true,
-			'no_found_rows'          => false,
-			'update_post_meta_cache' => true,
-			'update_post_term_cache' => true,
+			'post_type'                 => 'attachment',
+			'post_status'               => 'inherit',
+			'post_mime_type'            => 'video',
+			'posts_per_page'            => $count,
+			'paged'                     => max( 1, absint( $page ) ),
+			'orderby'                   => in_array( $orderby, array( 'date', 'title' ), true ) ? $orderby : 'date',
+			'order'                     => in_array( $order, array( 'ASC', 'DESC' ), true ) ? $order : 'DESC',
+			'ignore_sticky_posts'       => true,
+			'no_found_rows'             => false,
+			'update_post_meta_cache'    => true,
+			'update_post_term_cache'    => true,
+			// Leave out media of draft, private, scheduled and trashed posts
+			// (see rtgodam_public_media_query_clauses()).
+			'rtgodam_public_media_only' => true,
 		);
 
 		if ( 'duration' === $orderby ) {
@@ -326,6 +329,17 @@ $godam_inline_styles = sprintf(
 	$godam_item_width,
 	esc_attr( $godam_block_gap )
 );
+
+// Styles → Border → Radius rounds each card, not the wrapper (see block.json).
+// One variable per corner, so an unset corner keeps the 0.5rem default.
+$godam_radius_corners = rtgodam_get_border_radius_corners( $attributes['style']['border']['radius'] ?? null );
+if ( $godam_radius_corners ) {
+	foreach ( $godam_radius_corners as $godam_corner => $godam_corner_radius ) {
+		if ( '' !== $godam_corner_radius ) {
+			$godam_inline_styles .= sprintf( ' --godam-gallery-radius-%s: %s;', $godam_corner, esc_attr( $godam_corner_radius ) );
+		}
+	}
+}
 
 $godam_autoplay         = ! empty( $attributes['autoplay'] );
 $godam_play_on_hover    = isset( $attributes['playOnHover'] ) ? (bool) $attributes['playOnHover'] : true;

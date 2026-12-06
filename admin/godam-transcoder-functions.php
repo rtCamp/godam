@@ -251,7 +251,32 @@ function rtgodam_delete_related_transcoded_files( $post_id ) {
 add_action( 'delete_attachment', 'rtgodam_delete_related_transcoded_files', 99, 1 );
 
 /**
+ * Marks the media file lists as protected meta.
+ *
+ * Protected meta cannot be written through XML-RPC or the custom fields box. GoDAM
+ * writes these keys itself with update_post_meta(), which protection does not affect.
+ *
+ * @since 2.5.1
+ *
+ * @param bool   $is_protected Whether the meta key is protected.
+ * @param string $meta_key     Meta key.
+ *
+ * @return bool
+ */
+function rtgodam_protect_media_file_meta( $is_protected, $meta_key ) {
+	if ( in_array( $meta_key, array( 'rtgodam_media_thumbnails', 'rtgodam_media_transcoded_files' ), true ) ) {
+		return true;
+	}
+
+	return $is_protected;
+}
+
+add_filter( 'is_protected_meta', 'rtgodam_protect_media_file_meta', 10, 2 );
+
+/**
  * Deletes/Unlinks the files given in the array
+ *
+ * Only files inside the uploads folder are deleted; any other path is skipped.
  *
  * @since 1.0.5
  *
@@ -269,14 +294,66 @@ function rtgodam_delete_transcoded_files( $files ) {
 		$files = array( $files );
 	}
 
-	$uploadpath = rtgodam_get_upload_dir();
-
 	foreach ( $files as $file ) {
-		if ( ! empty( $file ) ) {
-			$file_path = path_join( $uploadpath['basedir'], $file );
+		$file_path = rtgodam_get_uploads_file_path( $file );
+
+		if ( $file_path ) {
 			\RTGODAM\Inc\FileSystem::delete_file( $file_path );
 		}
 	}
+}
+
+/**
+ * Resolves a media file path to the real path of a file inside the uploads folder.
+ *
+ * Paths stored on a media item can point anywhere on the server, so code that deletes
+ * or copies media files resolves them here first and skips anything that is not a file
+ * inside the uploads folder.
+ *
+ * @since 2.5.1
+ *
+ * @param mixed $file File path, absolute or relative to the uploads folder.
+ *
+ * @return string|false Real path of the file, or false when it is not a file inside the uploads folder.
+ */
+function rtgodam_get_uploads_file_path( $file ) {
+	if ( ! is_string( $file ) || '' === $file || false !== strpos( $file, "\0" ) ) {
+		return false;
+	}
+
+	$uploads = rtgodam_get_upload_dir();
+
+	if ( empty( $uploads['basedir'] ) ) {
+		return false;
+	}
+
+	$path = path_join( $uploads['basedir'], $file );
+
+	if ( wp_is_stream( $uploads['basedir'] ) ) {
+		// A stream wrapper (offloaded uploads) has no real path to resolve, so compare the paths and refuse dot segments.
+		$real_path = wp_normalize_path( $path );
+		$basedir   = trailingslashit( wp_normalize_path( $uploads['basedir'] ) );
+
+		if ( preg_match( '#(^|/)\.\.(/|$)#', $real_path ) ) {
+			return false;
+		}
+	} else {
+		$real_path = realpath( $path );
+		$basedir   = realpath( $uploads['basedir'] );
+
+		if ( false === $real_path || false === $basedir ) {
+			return false;
+		}
+
+		$real_path = wp_normalize_path( $real_path );
+		$basedir   = trailingslashit( wp_normalize_path( $basedir ) );
+	}
+
+	if ( 0 !== strpos( $real_path, $basedir ) || ! is_file( $real_path ) ) {
+		return false;
+	}
+
+	return $real_path;
 }
 
 /**
@@ -388,9 +465,7 @@ function rtgodam_add_status_columns_content( $column_name, $post_id ) {
 
 		// only display the check status button for media that are transcoding.
 		$transcoding_status = get_post_meta( $post_id, 'rtgodam_transcoding_status', true );
-		$preflight_reason   = rtgodam_is_job_refusal( get_post_meta( $post_id, 'rtgodam_transcoding_error_code', true ) )
-			? get_post_meta( $post_id, 'rtgodam_transcoding_error_msg', true )
-			: '';
+		$failure            = rtgodam_get_transcoding_failure_for_display( $post_id );
 	} finally {
 		do_action( 'rtgodam_after_attachment_lookup' );
 	}
@@ -399,7 +474,9 @@ function rtgodam_add_status_columns_content( $column_name, $post_id ) {
 		return;
 	}
 
-	if ( empty( $transcoded_files ) && in_array( strtolower( (string) $transcoding_status ), array( 'failed', 'blocked' ), true ) ) {
+	$is_stalled = ! empty( $failure ) && 'stalled' === $failure['kind'];
+
+	if ( empty( $transcoded_files ) && ( $is_stalled || in_array( strtolower( (string) $transcoding_status ), array( 'failed', 'blocked' ), true ) ) ) {
 		// Show error indicator for both: items where Central rejected the job (no job_id)
 		// and items where the job was accepted but later failed. JS polling will update
 		// this element if a subsequent retry succeeds.
@@ -410,12 +487,12 @@ function rtgodam_add_status_columns_content( $column_name, $post_id ) {
 					<path fill-rule="evenodd" d="M9.401 3.003c1.155-2 4.043-2 5.197 0l7.355 12.748c1.154 2-.29 4.5-2.599 4.5H4.645c-2.309 0-3.752-2.5-2.598-4.5L9.4 3.003ZM12 8.25a.75.75 0 0 1 .75.75v3.75a.75.75 0 0 1-1.5 0V9a.75.75 0 0 1 .75-.75Zm0 8.25a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Z" clip-rule="evenodd" />
 				</svg>
 			</div>
-			<?php if ( '' !== $preflight_reason ) : ?>
-				<span class="status-text"><?php echo esc_html( $preflight_reason ); ?></span>
+			<?php if ( ! empty( $failure ) ) : ?>
+				<span class="status-text" data-test-id="godam-transcode-failure-reason"><?php echo esc_html( $failure['message'] ); ?></span>
+				<?php rtgodam_render_transcoding_next_step( $failure ); ?>
 			<?php else : ?>
-				<span class="status-text"><?php esc_html_e( 'Transcoding failed, please try again.', 'godam' ); ?></span>
+				<span class="status-text" data-test-id="godam-transcode-failure-reason"><?php esc_html_e( 'Transcoding failed, please try again.', 'godam' ); ?></span>
 			<?php endif; ?>
-			<?php echo wp_kses_post( rtgodam_get_contact_support_link( 'godam-contact-support--link' ) ); ?>
 		</div>
 		<?php
 	} elseif ( empty( $transcoded_files ) && rtgodam_is_file_being_transcoded( $post_id ) ) {
@@ -442,6 +519,34 @@ function rtgodam_add_status_columns_content( $column_name, $post_id ) {
 		</div>
 		<?php
 	}
+}
+
+/**
+ * Print what to do about a failed transcode under its reason in the media list table.
+ *
+ * Mirrors renderNextStep() in assets/src/js/media-library/transcoding-status/failure.js,
+ * which redraws it while the page polls.
+ *
+ * @since 2.11.0
+ *
+ * @param array $failure From rtgodam_get_transcoding_failure_for_display().
+ */
+function rtgodam_render_transcoding_next_step( $failure ) {
+	if ( empty( $failure['next_step'] ) && empty( $failure['support_url'] ) ) {
+		return;
+	}
+	?>
+	<span class="status-next-step" data-test-id="godam-transcode-next-step">
+		<?php if ( ! empty( $failure['next_step'] ) && ! empty( $failure['next_step_url'] ) ) : ?>
+			<a href="<?php echo esc_url( $failure['next_step_url'] ); ?>" target="_blank" rel="noopener noreferrer" data-test-id="godam-transcode-next-step-link"><?php echo esc_html( $failure['next_step'] ); ?></a>
+		<?php elseif ( ! empty( $failure['next_step'] ) ) : ?>
+			<?php echo esc_html( $failure['next_step'] ); ?>
+		<?php endif; ?>
+		<?php if ( ! empty( $failure['support_url'] ) ) : ?>
+			<a href="<?php echo esc_url( $failure['support_url'] ); ?>" target="_blank" rel="noopener noreferrer" data-test-id="godam-transcode-support-link"><?php esc_html_e( 'Contact support', 'godam' ); ?></a>
+		<?php endif; ?>
+	</span>
+	<?php
 }
 
 /**
@@ -604,6 +709,12 @@ function rtgodam_verify_api_key( $api_key, $save = false, $timeout = Api_Key::VE
 		$previous_status  = rtgodam_get_api_key_status();
 		$has_existing_key = ! empty( $existing_api_key ) && $existing_api_key === $api_key;
 
+		// Central says why with `connection_status` (expired, or none for a key it doesn't
+		// know). Only the stored key's answer is kept: a mistyped new key changes nothing.
+		if ( $has_existing_key ) {
+			\RTGODAM\Inc\Helpers\Connection::record( $body['message'], false, (int) $status_code );
+		}
+
 		if ( $has_existing_key && ( Api_Key_Status::VALID === $previous_status ) ) {
 			// Previously saved key is expired - preserve it and mark as expired. This function will also check if it is already expired.
 			rtgodam_mark_api_key_expired();
@@ -623,6 +734,18 @@ function rtgodam_verify_api_key( $api_key, $save = false, $timeout = Api_Key::VE
 		// Mark API key as valid and clear any invalid timestamp.
 		rtgodam_set_api_key_status( Api_Key_Status::VALID );
 		rtgodam_clear_api_key_invalid_timestamp();
+
+		// Connected or on a trial, and when the trial ends. Kept for the stored key, or for
+		// a new key being saved now.
+		if ( $save || $existing_api_key === $api_key ) {
+			// A different key: forget the previous key's answer first, so its organization
+			// doesn't carry over to this key's renewal link.
+			if ( $existing_api_key !== $api_key ) {
+				\RTGODAM\Inc\Helpers\Connection::clear();
+			}
+
+			\RTGODAM\Inc\Helpers\Connection::record( $body['message'], true, (int) $status_code );
+		}
 
 		if ( $save ) {
 			// Save the API key in the site options only if it is verified.
@@ -726,26 +849,20 @@ function rtgodam_get_localize_array() {
 
 	$localize_array = array();
 
-	$localize_array['endpoint']   = RTGODAM_ANALYTICS_BASE;
-	$localize_array['isPost']     = empty( is_single() ) ? 0 : is_single();
-	$localize_array['isPage']     = empty( is_page() ) ? 0 : is_page();
-	$localize_array['isArchive']  = empty( is_archive() ) ? 0 : is_archive();
-	$localize_array['postTitle']  = get_the_title(); // godam-coverage-ignore -- No argument: reads the title of whatever post/page the current front-end request is viewing (this fn runs unconditionally on every page load via Assets::enqueue_scripts()), not an explicit attachment lookup.
-	$localize_array['locationIP'] = rtgodam_get_user_ip();
+	$localize_array['endpoint']  = RTGODAM_ANALYTICS_BASE;
+	$localize_array['isPost']    = empty( is_single() ) ? 0 : is_single();
+	$localize_array['isPage']    = empty( is_page() ) ? 0 : is_page();
+	$localize_array['isArchive'] = empty( is_archive() ) ? 0 : is_archive();
+	$localize_array['postTitle'] = get_the_title(); // godam-coverage-ignore -- No argument: reads the title of whatever post/page the current front-end request is viewing (this fn runs unconditionally on every page load via Assets::enqueue_scripts()), not an explicit attachment lookup.
 
 	/**
-	 * Get Current User.
+	 * The signed-in viewer's WordPress user ID is not sent to analytics.
+	 *
+	 * No analytics report reads it, so it is kept at 0 instead of identifying
+	 * the viewer. The key stays because the player and the GoDAM for Woo
+	 * senders read it to fill `wp_user_id`, so they all send 0 without a change.
 	 */
-	$current_user = wp_get_current_user();
-	$email_id     = '';
-
-	$localize_array['userId'] = $current_user->ID;
-
-	if ( ! empty( (array) $current_user->data ) ) {
-
-		$email_id                  = $current_user->data->user_email;
-		$localize_array['emailId'] = $email_id;
-	}
+	$localize_array['userId'] = 0;
 
 	$localize_array['siteId'] = get_current_blog_id();
 
@@ -779,6 +896,10 @@ function rtgodam_get_localize_array() {
 
 /**
  * Get the user's IP address.
+ *
+ * GoDAM no longer calls this: the analytics service reads the visitor's IP
+ * from the request itself, so the page does not print it. It is kept because
+ * it is a public helper that other plugins may call.
  *
  * @return string The user's IP address.
  */

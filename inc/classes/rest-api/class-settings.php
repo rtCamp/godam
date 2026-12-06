@@ -51,17 +51,23 @@ class Settings extends Base {
 				'enable_gtm_tracking'        => false,
 				'enable_posthog_tracking'    => false,
 				'posthog_initialized'        => false,
+				'enable_visitor_tracking'    => true,
 			),
 			'video_player' => array(
-				'brand_image'    => '',
-				'brand_color'    => '#2B333FB3',
-				'brand_image_id' => null,
-				'custom_css'     => '',
-				'player_skin'    => 'Default',
+				'brand_image'            => '',
+				'brand_color'            => '#2B333FB3',
+				'brand_image_id'         => null,
+				'custom_css'             => '',
+				'player_skin'            => 'Default',
+				'out_of_view_behavior'   => 'off',
+				'out_of_view_tab_hidden' => false,
 			),
 			'ads_settings' => array(
 				'enable_global_video_ads' => false,
 				'adTagUrl'                => '',
+			),
+			'seo'          => array(
+				'enable_video_sitemap' => false,
 			),
 			'integrations' => apply_filters( 'godam_default_integration_settings', array() ),
 		);
@@ -252,12 +258,13 @@ class Settings extends Base {
 		// Clear API key status and grace period timestamp.
 		delete_option( 'rtgodam-api-key-status' );
 		delete_option( 'rtgodam-api-key-error-since' );
+		\RTGODAM\Inc\Helpers\Connection::clear();
 
 		if ( $deleted_key || $deleted_token ) {
 			return new \WP_REST_Response(
 				array(
 					'status'  => 'success',
-					'message' => __( 'API key deactivated successfully.', 'godam' ),
+					'message' => __( 'API key removed. This site is now disconnected from GoDAM.', 'godam' ),
 				),
 				200
 			);
@@ -266,7 +273,7 @@ class Settings extends Base {
 		return new \WP_REST_Response(
 			array(
 				'status'  => 'error',
-				'message' => __( 'Failed to deactivate the API key. It might not exist.', 'godam' ),
+				'message' => __( 'Failed to remove the API key. It might not exist.', 'godam' ),
 			),
 			400
 		);
@@ -387,17 +394,23 @@ class Settings extends Base {
 				'enable_gtm_tracking'        => rest_sanitize_boolean( $settings['general']['enable_gtm_tracking'] ?? $default['general']['enable_gtm_tracking'] ),
 				'enable_posthog_tracking'    => rest_sanitize_boolean( $settings['general']['enable_posthog_tracking'] ?? $default['general']['enable_posthog_tracking'] ),
 				'posthog_initialized'        => rest_sanitize_boolean( $settings['general']['posthog_initialized'] ?? $default['general']['posthog_initialized'] ),
+				'enable_visitor_tracking'    => rest_sanitize_boolean( $settings['general']['enable_visitor_tracking'] ?? $default['general']['enable_visitor_tracking'] ),
 			),
 			'video_player' => array(
-				'brand_image'    => sanitize_text_field( $settings['video_player']['brand_image'] ?? $default['video_player']['brand_image'] ),
-				'brand_color'    => $this->sanitize_color_value( $settings['video_player']['brand_color'] ?? $default['video_player']['brand_color'] ),
-				'brand_image_id' => absint( $settings['video_player']['brand_image_id'] ?? $default['video_player']['brand_image_id'] ),
-				'custom_css'     => sanitize_textarea_field( $settings['video_player']['custom_css'] ?? $default['video_player']['custom_css'] ),
-				'player_skin'    => sanitize_text_field( $settings['video_player']['player_skin'] ?? $default['video_player']['player_skin'] ),
+				'brand_image'            => sanitize_text_field( $settings['video_player']['brand_image'] ?? $default['video_player']['brand_image'] ),
+				'brand_color'            => $this->sanitize_color_value( $settings['video_player']['brand_color'] ?? $default['video_player']['brand_color'] ),
+				'brand_image_id'         => absint( $settings['video_player']['brand_image_id'] ?? $default['video_player']['brand_image_id'] ),
+				'custom_css'             => sanitize_textarea_field( $settings['video_player']['custom_css'] ?? $default['video_player']['custom_css'] ),
+				'player_skin'            => sanitize_text_field( $settings['video_player']['player_skin'] ?? $default['video_player']['player_skin'] ),
+				'out_of_view_behavior'   => rtgodam_sanitize_out_of_view_behavior( $settings['video_player']['out_of_view_behavior'] ?? $default['video_player']['out_of_view_behavior'] ),
+				'out_of_view_tab_hidden' => rest_sanitize_boolean( $settings['video_player']['out_of_view_tab_hidden'] ?? $default['video_player']['out_of_view_tab_hidden'] ),
 			),
 			'ads_settings' => array(
 				'enable_global_video_ads' => rest_sanitize_boolean( $settings['ads_settings']['enable_global_video_ads'] ?? $default['ads_settings']['enable_global_video_ads'] ),
 				'adTagUrl'                => esc_url_raw( $settings['ads_settings']['adTagUrl'] ?? $default['ads_settings']['adTagUrl'] ),
+			),
+			'seo'          => array(
+				'enable_video_sitemap' => rest_sanitize_boolean( $settings['seo']['enable_video_sitemap'] ?? $default['seo']['enable_video_sitemap'] ),
 			),
 			'integrations' => apply_filters( 'godam_sanitize_integration_settings', array(), $settings, $default ),
 		);

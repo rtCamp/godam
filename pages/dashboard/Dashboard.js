@@ -15,6 +15,7 @@ import { info } from '@wordpress/icons';
  * Internal dependencies
  */
 import AnalyticsUnavailableNotice from '../shared/AnalyticsUnavailableNotice';
+import TrialDaysNotice from '../shared/TrialDaysNotice';
 import AnalyticsSectionError from '../shared/AnalyticsSectionError';
 import useAnalyticsOutage from '../shared/useAnalyticsOutage';
 import { generateCountryHeatmap } from '../analytics/helper';
@@ -464,6 +465,9 @@ const Dashboard = () => {
 					errorCode={ analyticsOutage.errorCode }
 				/>
 			) }
+
+			{ /* On a GoDAM trial: how many days are left, with a link to upgrade (#114). */ }
+			<TrialDaysNotice area="dashboard" />
 
 			<div id="dashboard-container" className="dashboard-container hidden">
 				<div className="godam-dashboard-head">

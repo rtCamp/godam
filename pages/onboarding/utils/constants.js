@@ -14,6 +14,18 @@ export const STEPS = {
 	LICENSE: 'license',
 	WORKSPACE: 'workspace',
 	WELCOME: 'welcome',
+	RENEW: 'renew',
+};
+
+/**
+ * The site's GoDAM connection status, mirrored from RTGODAM\Inc\Enums\Connection_Status.
+ */
+export const CONNECTION_STATUS = {
+	CONNECTED: 'connected',
+	TRIAL: 'trial',
+	EXPIRED: 'expired',
+	UNREACHABLE: 'unreachable',
+	NONE: 'none',
 };
 
 /**
@@ -24,6 +36,11 @@ export const AUTH_METHOD = {
 	GOOGLE: 'google',
 	LICENSE: 'license',
 };
+
+/**
+ * Where "Contact support" links go (the same helpdesk the admin pages use).
+ */
+export const SUPPORT_URL = 'https://app.godam.io/helpdesk/my-tickets';
 
 /**
  * Runtime config localized from PHP (see class-pages.php → `godamOnboarding`).

@@ -34,6 +34,25 @@ const setParams = ( overrides = {} ) => {
 
 const build = ( opts ) => buildAnalyticsRequestBody( { type: 1, ...opts } );
 
+describe( 'buildAnalyticsRequestBody — viewer identity', () => {
+	beforeEach( () => {
+		setParams();
+	} );
+
+	it( 'does not send the viewer email, even when the page still carries one', () => {
+		// setParams() leaves emailId on the page, as a page cached by an older
+		// plugin version would.
+		const { body } = build( {} );
+		expect( body ).not.toHaveProperty( 'email' );
+		expect( JSON.stringify( body ) ).not.toContain( 'a@b.test' );
+	} );
+
+	it( 'still sends the WordPress user id', () => {
+		const { body } = build( {} );
+		expect( body.wp_user_id ).toBe( 1 );
+	} );
+} );
+
 describe( 'buildAnalyticsRequestBody — placement attribution', () => {
 	beforeEach( () => {
 		setParams();
@@ -172,5 +191,24 @@ describe( 'groupBatchByHostPostId', () => {
 	it( 'returns an empty map for an empty or invalid batch', () => {
 		expect( groupBatchByHostPostId( [] ).size ).toBe( 0 );
 		expect( groupBatchByHostPostId( null ).size ).toBe( 0 );
+	} );
+} );
+
+describe( 'buildAnalyticsRequestBody — location', () => {
+	beforeEach( () => {
+		setParams();
+	} );
+
+	it( 'sends no location field, even when the page still carries one', () => {
+		// setParams() leaves locationIP on the page, as a page cached by an older
+		// plugin version would.
+		const { body } = build( {} );
+		expect( body ).not.toHaveProperty( 'location_ip' );
+		expect( JSON.stringify( body ) ).not.toContain( '10.0.0.1' );
+	} );
+
+	it( 'still sends the browser language', () => {
+		const { body } = build( {} );
+		expect( body.location_browser_lang ).toBe( window.navigator.language );
 	} );
 } );

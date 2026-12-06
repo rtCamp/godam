@@ -264,6 +264,11 @@ $godam-unavailable-accent-hover: color-mix(in srgb, var(--wp-components-color-ac
 	}
 }
 
+/* Also the "you can't view analytics for this video" notice (AnalyticsForbiddenNotice). */
+.godam-analytics-forbidden {
+	margin: 16px 0;
+}
+
 /* Scoped, inline error for a single analytics section (gauge / Insights KPIs /
    WooCommerce cards) via AnalyticsSectionError, when only that section's request
    failed. Sits in place of the section's content, so the rest of the dashboard

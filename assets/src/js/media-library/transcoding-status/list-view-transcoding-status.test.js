@@ -1,6 +1,6 @@
 /**
- * Unit tests for the list-view status poller's failed state: a job Central refused
- * keeps its reason instead of being overwritten by the generic retry hint.
+ * Unit tests for the list-view status poller's failed and stuck states: the reason the
+ * server sends is shown, with what to do next, instead of a generic retry hint.
  */
 
 /**
@@ -42,44 +42,117 @@ describe( 'ListViewTranscodingStatus — failed state', () => {
 		expect( statusText.textContent ).toBe( 'Your GoDAM storage is full. Upgrade your plan or delete unused files.' );
 	} );
 
-	it( 'shows the retry hint for other failures', () => {
-		const statusText = render();
+	it( 'shows the plugin\'s own reason and next step for a failure Central reported', () => {
+		render();
 
 		new ListViewTranscodingStatus().updateAttachmentStatus( '55', {
 			status: 'failed',
 			progress: 0,
-			error_code: 'transcoder_error',
-			error_msg: 'ffmpeg exited with code 1',
+			error_code: 'oom',
+			error_msg: 'The file needed more memory than processing allows. Try a smaller or lower-resolution file.',
+			failure: { kind: 'failed', code: 'oom', next_step: 'Upload a smaller file.', next_step_url: '', support_url: '' },
 		} );
+
+		const element = document.querySelector( '#list-transcoder-status-55' );
+		expect( element.querySelector( '.status-text' ).textContent ).toBe( 'The file needed more memory than processing allows. Try a smaller or lower-resolution file.' );
+		expect( element.querySelector( '.status-next-step' ).textContent ).toBe( 'Upload a smaller file.' );
+		expect( element.querySelector( '.status-next-step a' ) ).toBeNull();
+	} );
+
+	it( 'links to support when every retry failed', () => {
+		render();
+
+		new ListViewTranscodingStatus().updateAttachmentStatus( '55', {
+			status: 'failed',
+			progress: 0,
+			error_code: 'retries_exhausted',
+			error_msg: 'Failed after 3 retries.',
+			failure: {
+				kind: 'retries_exhausted',
+				next_step: 'Retranscode to try again.',
+				next_step_url: '',
+				support_url: 'https://app.godam.io/helpdesk/my-tickets',
+			},
+		} );
+
+		const link = document.querySelector( '#list-transcoder-status-55 .status-next-step a' );
+		expect( link.textContent ).toBe( 'Contact support' );
+		expect( link.href ).toBe( 'https://app.godam.io/helpdesk/my-tickets' );
+	} );
+
+	it( 'shows a stuck job as failed, with its message', () => {
+		render();
+
+		new ListViewTranscodingStatus().updateAttachmentStatus( '55', {
+			status: 'stalled',
+			progress: 0,
+			message: 'This is taking longer than expected.',
+			failure: { kind: 'stalled', next_step: 'Retranscode to try again.', next_step_url: '', support_url: '' },
+		} );
+
+		const element = document.querySelector( '#list-transcoder-status-55' );
+		expect( element.classList.contains( 'transcoding-status--failed' ) ).toBe( true );
+		expect( element.querySelector( '.status-text' ).textContent ).toBe( 'This is taking longer than expected.' );
+	} );
+
+	it( 'never links to anything but http(s)', () => {
+		render();
+
+		new ListViewTranscodingStatus().updateAttachmentStatus( '55', {
+			status: 'failed',
+			error_msg: 'Something went wrong while processing the file.',
+			// eslint-disable-next-line no-script-url
+			failure: { next_step: 'Upgrade plan', next_step_url: 'javascript:alert(1)', support_url: 'javascript:alert(1)' },
+		} );
+
+		expect( document.querySelector( '#list-transcoder-status-55 a' ) ).toBeNull();
+	} );
+
+	it( 'falls back to the retry hint when the server sends no reason', () => {
+		const statusText = render();
+
+		new ListViewTranscodingStatus().updateAttachmentStatus( '55', { status: 'failed', progress: 0 } );
 
 		expect( statusText.textContent ).toBe( 'Transcoding failed, please try again.' );
 	} );
 
-	it( 'adds one Contact Support link to a failure, however many times it is polled', () => {
+	it( 'drops the next step once the file transcodes', () => {
 		render();
 		const status = new ListViewTranscodingStatus();
-		const failed = { status: 'failed', progress: 0, error_code: 'transcoder_error' };
 
-		status.updateAttachmentStatus( '55', failed );
-		status.updateAttachmentStatus( '55', failed );
+		status.updateAttachmentStatus( '55', { status: 'failed', error_msg: 'x', failure: { next_step: 'Upload a different file.' } } );
+		status.updateAttachmentStatus( '55', { status: 'transcoded', progress: 100 } );
 
-		const links = document.querySelectorAll( '#list-transcoder-status-55 .godam-contact-support' );
-		expect( links ).toHaveLength( 1 );
-		expect( links[ 0 ].getAttribute( 'data-test-id' ) ).toBe( 'godam-media-library-link-contact-support' );
+		expect( document.querySelector( '#list-transcoder-status-55 .status-next-step' ) ).toBeNull();
 	} );
 
-	it( 'drops the link, including a server-rendered one, once the file is transcoding or done', () => {
+	it( 'marks the reason, next step and links for the E2E tests', () => {
 		render();
-		document.querySelector( '#list-transcoder-status-55' ).insertAdjacentHTML( 'beforeend', '<a class="godam-contact-support" href="#">Contact Support</a>' );
+
+		new ListViewTranscodingStatus().updateAttachmentStatus( '55', {
+			status: 'failed',
+			error_msg: 'Your GoDAM storage is full.',
+			failure: {
+				next_step: 'Upgrade plan',
+				next_step_url: 'https://app.godam.io/plans',
+				support_url: 'https://app.godam.io/helpdesk/my-tickets',
+			},
+		} );
+
+		const element = document.querySelector( '#list-transcoder-status-55' );
+		expect( element.querySelector( '[data-test-id="godam-transcode-failure-reason"]' ).textContent ).toBe( 'Your GoDAM storage is full.' );
+		expect( element.querySelector( '[data-test-id="godam-transcode-next-step"]' ) ).not.toBeNull();
+		expect( element.querySelector( '[data-test-id="godam-transcode-next-step-link"]' ).href ).toBe( 'https://app.godam.io/plans' );
+		expect( element.querySelector( '[data-test-id="godam-transcode-support-link"]' ).href ).toBe( 'https://app.godam.io/helpdesk/my-tickets' );
+	} );
+
+	it( 'drops the reason\'s test ID once the file transcodes', () => {
+		render();
 		const status = new ListViewTranscodingStatus();
 
-		status.updateAttachmentStatus( '55', { status: 'in_progress', progress: 40, message: 'Transcoding…' } );
-		expect( document.querySelector( '.godam-contact-support' ) ).toBeNull();
-
-		status.updateAttachmentStatus( '55', { status: 'failed', progress: 0 } );
-		expect( document.querySelector( '.godam-contact-support' ) ).not.toBeNull();
-
+		status.updateAttachmentStatus( '55', { status: 'failed', error_msg: 'x' } );
 		status.updateAttachmentStatus( '55', { status: 'transcoded', progress: 100 } );
-		expect( document.querySelector( '.godam-contact-support' ) ).toBeNull();
+
+		expect( document.querySelector( '[data-test-id^="godam-transcode-"]' ) ).toBeNull();
 	} );
 } );

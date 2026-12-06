@@ -8,7 +8,7 @@
  */
 
 use RTGODAM\Inc\Assets\IMA_Assets;
-use RTGODAM\Inc\Assets\Jetpack_Form_Assets;
+use RTGODAM\Inc\Layers\Layer_Type_Registry;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -265,6 +265,7 @@ if ( empty( $godam_attachment_data ) && $godam_numeric_id ) {
 		// re-caches without the delete guard. Same rule as the audio block.
 		'transcript_path'    => get_post_meta( $godam_numeric_id, 'rtgodam_transcript_path', true ),
 		'transcript_deleted' => get_post_meta( $godam_numeric_id, 'rtgodam_transcript_deleted', true ),
+		'transcript_source'  => get_post_meta( $godam_numeric_id, 'rtgodam_transcript_source', true ),
 		'placeholder_map'    => get_post_meta( $godam_numeric_id, 'rtgodam_media_placeholder_thumbnails', true ),
 		'placeholder_single' => get_post_meta( $godam_numeric_id, 'rtgodam_media_video_placeholder_thumbnail', true ),
 		'attachment_meta'    => wp_get_attachment_metadata( $godam_numeric_id ),
@@ -396,15 +397,22 @@ if ( empty( $godam_attachment_id ) && empty( $godam_src ) && empty( $godam_trans
 	return;
 }
 
+// A player is going on the page, so MAP view tracking may load in the footer.
+\RTGODAM\Inc\Map_Tracker::mark_video_rendered();
+
 $godam_easydam_control_bar_color = 'initial'; // Default color.
 
+// The brand and appearance colours end up in the wrapper's inline style, so only a plain colour value is kept.
 $godam_settings               = get_option( 'rtgodam-settings', array() );
-$godam_brand_color            = isset( $godam_settings['video_player']['brand_color'] ) ? $godam_settings['video_player']['brand_color'] : null;
-$godam_appearance_color       = isset( $godam_meta_data['videoConfig']['controlBar']['appearanceColor'] ) ? $godam_meta_data['videoConfig']['controlBar']['appearanceColor'] : null;
+$godam_brand_color            = isset( $godam_settings['video_player']['brand_color'] ) ? rtgodam_sanitize_css_color( $godam_settings['video_player']['brand_color'] ) : null;
+$godam_appearance_color       = isset( $godam_meta_data['videoConfig']['controlBar']['appearanceColor'] ) ? rtgodam_sanitize_css_color( $godam_meta_data['videoConfig']['controlBar']['appearanceColor'] ) : null;
 $godam_brand_image            = isset( $godam_settings['video_player']['brand_image'] ) ? $godam_settings['video_player']['brand_image'] : null;
 $godam_individual_brand_image = isset( $godam_meta_data['videoConfig']['controlBar']['brand_image'] ) ? $godam_meta_data['videoConfig']['controlBar']['brand_image'] : null;
 
 $godam_woocommerce_allowed_contexts = apply_filters( 'godam_player_woocommerce_contexts', array() );
+
+// What happens when the player leaves the visitor's view: block/shortcode value, else the global setting.
+$godam_out_of_view = rtgodam_get_out_of_view_behavior( isset( $attributes['outOfViewBehavior'] ) ? $attributes['outOfViewBehavior'] : '' );
 
 $godam_woocommerce_context = false;
 
@@ -426,7 +434,12 @@ if ( isset( $attributes['godam_context'] ) && $godam_woocommerce_context ) {
 
 $godam_ads_settings = isset( $godam_settings['ads_settings'] ) ? $godam_settings['ads_settings'] : array();
 
-$godam_ads_settings       = wp_json_encode( $godam_ads_settings );
+// Global ads (Settings → Ads) are on and have an ad tag. WooCommerce
+// placements never show ads; the IMA check below skips them.
+$godam_global_ads_enabled = ! empty( $godam_ads_settings['enable_global_video_ads'] )
+	&& ! empty( $godam_ads_settings['adTagUrl'] );
+
+$godam_ads_settings       = wp_json_encode( $godam_woocommerce_context ? array() : $godam_ads_settings );
 $godam_global_video_share = isset( $godam_settings['video']['enable_global_video_share'] ) ? $godam_settings['video']['enable_global_video_share'] : true;
 
 $godam_video_poster = empty( $godam_poster ) ? $godam_poster_image : $godam_poster;
@@ -605,6 +618,8 @@ $godam_frontend_layers = apply_filters(
 	'rtgodam_video_layers_for_js',
 	array_map(
 		function ( $godam_frontend_layer ) {
+			// Leave out attributes the layer's type marks private (Layer API, RFC D3).
+			$godam_frontend_layer = Layer_Type_Registry::get_instance()->get_public_layer( $godam_frontend_layer );
 			return is_array( $godam_frontend_layer ) ? array_diff_key( $godam_frontend_layer, array_flip( array( 'html', 'text' ) ) ) : $godam_frontend_layer;
 		},
 		$godam_frontend_layers
@@ -640,12 +655,8 @@ $godam_easydam_control_bar_config = ! empty( $godam_meta_data['videoConfig']['co
 $godam_layers     = $godam_meta_data['layers'] ?? array();
 $godam_ad_tag_url = '';
 
-$godam_ads_layers = array_filter(
-	$godam_layers,
-	function ( $godam_layer ) {
-		return 'ad' === $godam_layer['type'];
-	}
-);
+// Layers whose type plays through an ad tag (the core Ad layer).
+$godam_ads_layers = Layer_Type_Registry::get_instance()->filter_layers_by_support( $godam_layers, 'adTag' );
 
 $godam_ad_server = isset( $godam_meta_data['videoConfig']['adServer'] ) ? sanitize_text_field( $godam_meta_data['videoConfig']['adServer'] ) : 'self-hosted';
 
@@ -655,8 +666,9 @@ elseif ( ! empty( $godam_ads_layers ) && 'self-hosted' === $godam_ad_server ) :
 	$godam_ad_tag_url = get_rest_url( get_current_blog_id(), '/godam/v1/adTagURL/' ) . $godam_attachment_id;
 endif;
 
-// Enqueue IMA SDK assets only if Ad is enabled for this GoDAM player block.
-if ( ! empty( $godam_ad_tag_url ) ) {
+// Enqueue the IMA SDK only when this player can show an ad: its own ad tag or the
+// global ad tag. WooCommerce placements never show ads, so they skip it.
+if ( ! $godam_woocommerce_context && ( ! empty( $godam_ad_tag_url ) || $godam_global_ads_enabled ) ) {
 	IMA_Assets::get_instance();
 }
 
@@ -713,6 +725,35 @@ foreach ( $godam_custom_css_properties as $godam_property => $godam_value ) {
 	}
 }
 
+// The block's border (Styles → Border) skips the block wrapper (see block.json)
+// and is drawn on the video itself, so it does not run around the caption. A
+// palette color is saved as `borderColor` and printed as a class; everything
+// else comes from the style engine. A radius also clips the video's corners.
+$godam_video_wrapper_class = '';
+$godam_video_wrapper_style = '';
+if ( ! $godam_is_shortcode && ! $godam_is_elementor_widget ) {
+	$godam_border = isset( $attributes['style']['border'] ) && is_array( $attributes['style']['border'] ) ? $attributes['style']['border'] : array();
+
+	if ( ! empty( $attributes['borderColor'] ) ) {
+		$godam_video_wrapper_class = ' has-border-color has-' . sanitize_html_class( $attributes['borderColor'] ) . '-border-color';
+		unset( $godam_border['color'] );
+	} elseif ( ! empty( $godam_border['color'] ) ) {
+		$godam_video_wrapper_class = ' has-border-color';
+	}
+
+	if ( ! empty( $godam_border ) ) {
+		$godam_border_styles       = wp_style_engine_get_styles( array( 'border' => $godam_border ) );
+		$godam_video_wrapper_style = $godam_border_styles['css'] ?? '';
+	}
+
+	if ( '' !== $godam_video_wrapper_style || '' !== $godam_video_wrapper_class ) {
+		$godam_video_wrapper_style .= 'box-sizing:border-box;';
+	}
+	if ( ! empty( $godam_border['radius'] ) ) {
+		$godam_video_wrapper_style .= 'overflow:hidden;';
+	}
+}
+
 // Get WPBakery Design Options CSS class if available.
 $godam_css_class = ! empty( $attributes['css_class'] ) ? trim( $attributes['css_class'] ) : '';
 
@@ -738,23 +779,30 @@ if ( $godam_is_shortcode || $godam_is_elementor_widget ) {
 }
 
 /**
- * Transcription resolution order on the front end:
+ * Transcription resolution order on the front end (see transcriptManager.js):
  *
- * 1. `data-transcript-url` — the transcript stored on the attachment
- *    (`rtgodam_transcript_path`), i.e. whatever the Transcription tab of the
- *    media editor last generated or the user uploaded. This wins so a
- *    hand-uploaded .vtt/.srt is what visitors actually get.
- * 2. `data-transcript-deleted` — set when the user deleted the transcript in
- *    the editor. The player then shows nothing instead of resurrecting the
- *    SaaS copy.
- * 3. Otherwise the frontend JavaScript falls back to fetching the transcript
- *    URL by job_id via the public API endpoint:
+ * 1. `data-transcript-deleted` — set when the user deleted WordPress's copy of
+ *    the transcript in the editor. That copy (and the single legacy transcript
+ *    in 4) is then not used; Central's caption tracks in 3 still play. Cleared
+ *    by generate, upload and any caption-manager change.
+ * 2. `data-transcript-url` with `data-transcript-source="upload"` — a .vtt/.srt
+ *    the user uploaded in WordPress. It never reaches the SaaS, so it is added
+ *    first and becomes the default subtitle.
+ * 3. Every ready caption track from the public API endpoint (one per
+ *    language, generated or uploaded in GoDAM), A to Z with the default on:
  *    GET /api/method/godam_core.api.process.get_public_transcription_path?job_name=<job_id>
- *    which keeps ETag/Cache-Control caching for attachments that were never
- *    opened in the editor (and for virtual media with no local meta).
+ *    which keeps ETag/Cache-Control caching.
+ * 4. When that endpoint is unreachable or predates caption tracks,
+ *    `data-transcript-url` (the cached copy of the SaaS default caption), else
+ *    the endpoint's single legacy transcript.
  */
 $godam_transcript_url     = (string) ( $godam_attachment_data['transcript_path'] ?? '' );
 $godam_transcript_deleted = ! empty( $godam_attachment_data['transcript_deleted'] );
+$godam_transcript_source  = (string) ( $godam_attachment_data['transcript_source'] ?? '' );
+// An upload from before 2.8.0 carries no source mark; recognise it by its address.
+if ( \RTGODAM\Inc\REST_API\Transcription::is_wordpress_upload( $godam_transcript_url, $godam_transcript_source ) ) {
+	$godam_transcript_source = 'upload';
+}
 
 $godam_attachment_title = '';
 
@@ -783,7 +831,7 @@ do_action( 'rtgodam_after_attachment_lookup' );
 <?php if ( ! empty( $godam_sources ) ) : ?>
 	<div <?php echo wp_kses_data( $godam_figure_attributes ); ?>>
 		<figure id="godam-player-container-<?php echo esc_attr( $godam_instance_id ); ?>">
-			<div class="godam-video-wrapper<?php echo $godam_show_in_lightbox ? ' godam-show-in-lightbox' : ''; ?>">
+			<div class="godam-video-wrapper<?php echo $godam_show_in_lightbox ? ' godam-show-in-lightbox' : ''; ?><?php echo esc_attr( $godam_video_wrapper_class ); ?>"<?php echo $godam_video_wrapper_style ? ' style="' . esc_attr( $godam_video_wrapper_style ) . '"' : ''; ?>>
 				<?php if ( $godam_show_overlay && ! empty( $godam_inner_blocks_content ) ) : ?>
 					<div
 						class="godam-video-overlay-container godam-overlay-alignment-<?php echo esc_attr( $godam_vertical_alignment ); ?>"
@@ -871,7 +919,10 @@ do_action( 'rtgodam_after_attachment_lookup' );
 							data-disable-transcript="<?php echo esc_attr( $godam_disable_subtitles_and_transcript ? 'true' : 'false' ); ?>"
 							data-transcript-url="<?php echo esc_url( $godam_transcript_url ); ?>"
 							data-transcript-deleted="<?php echo esc_attr( $godam_transcript_deleted ? 'true' : 'false' ); ?>"
+							data-transcript-source="<?php echo esc_attr( $godam_transcript_source ); ?>"
 							data-show-in-lightbox="<?php echo esc_attr( $godam_show_in_lightbox ? 'true' : 'false' ); ?>"
+							data-out-of-view="<?php echo esc_attr( $godam_out_of_view ); ?>"
+							data-out-of-view-tab-hidden="<?php echo esc_attr( rtgodam_out_of_view_applies_to_hidden_tab() ? 'true' : 'false' ); ?>"
 						>
 							<?php
 
@@ -900,257 +951,15 @@ do_action( 'rtgodam_after_attachment_lookup' );
 					<!-- Add this to target godam uppy modal inside video. -->
 					<div id="uppy-godam-video-modal-container"></div>
 
-					<!-- Dynamically render shortcodes for form layers. -->
+					<!-- Layer containers, each printed by its layer type's render_callback. -->
 					<?php
 					if ( ! empty( $godam_meta_data['layers'] ) && ! $godam_woocommerce_context ) :
 						foreach ( $godam_meta_data['layers'] as $godam_layer ) :
-
-							$godam_form_type = ! empty( $godam_layer['form_type'] ) ? $godam_layer['form_type'] : 'gravity';
-							// FORM layer.
-							if ( isset( $godam_layer['type'] ) && 'form' === $godam_layer['type'] ) :
-								if ( 'gravity' === $godam_form_type && ! empty( $godam_layer['gf_id'] ) ) :
-									?>
-								<div id="layer-<?php echo esc_attr( $godam_instance_id . '-' . $godam_layer['id'] ); ?>" class="easydam-layer hidden" style="background-color: <?php echo isset( $godam_layer['bg_color'] ) ? esc_attr( $godam_layer['bg_color'] ) : '#FFFFFFB3'; ?>">
-									<div class="form-container">
-										<?php
-											$godam_theme = ! empty( $godam_layer['theme'] ) ? esc_attr( $godam_layer['theme'] ) : '';
-											echo do_shortcode(
-												sprintf(
-													"[gravityform id='%d' title='false' description='false' ajax='true'%s]",
-													intval( $godam_layer['gf_id'] ),
-													$godam_theme ? " theme='$godam_theme'" : ''
-												)
-											);
-										?>
-									</div>
-								</div>
-									<?php
-								elseif ( 'cf7' === $godam_form_type && ! empty( $godam_layer['cf7_id'] ) ) :
-									$godam_form_theme = ! empty( $godam_layer['theme'] ) ? $godam_layer['theme'] : 'godam';
-									?>
-									<div id="layer-<?php echo esc_attr( $godam_instance_id . '-' . $godam_layer['id'] ); ?>" class="easydam-layer hidden" style="background-color: <?php echo isset( $godam_layer['bg_color'] ) ? esc_attr( $godam_layer['bg_color'] ) : '#FFFFFFB3'; ?>">
-										<div class="form-container <?php echo esc_attr( 'godam' === $godam_form_theme ? 'rtgodam-wpcf7-form' : '' ); ?>">
-											<?php
-												echo do_shortcode(
-													sprintf(
-														"[contact-form-7 id='%d' title='false' ajax='true']",
-														intval( $godam_layer['cf7_id'] )
-													)
-												);
-											?>
-										</div>
-									</div>
-									<?php
-								elseif ( 'wpforms' === $godam_form_type && ! empty( $godam_layer['wpform_id'] ) ) :
-									?>
-									<div id="layer-<?php echo esc_attr( $godam_instance_id . '-' . $godam_layer['id'] ); ?>" class="easydam-layer hidden" style="background-color: <?php echo isset( $godam_layer['bg_color'] ) ? esc_attr( $godam_layer['bg_color'] ) : '#FFFFFFB3'; ?>">
-										<div class="form-container">
-											<?php
-												echo do_shortcode(
-													sprintf(
-														"[wpforms id='%d' title='false' description='false' ajax='true']",
-														intval( $godam_layer['wpform_id'] )
-													)
-												);
-											?>
-										</div>
-									</div>
-									<?php
-								elseif ( 'sureforms' === $godam_form_type && ! empty( $godam_layer['sureform_id'] ) ) :
-									?>
-									<div id="layer-<?php echo esc_attr( $godam_instance_id . '-' . $godam_layer['id'] ); ?>" class="easydam-layer hidden" style="background-color: <?php echo isset( $godam_layer['bg_color'] ) ? esc_attr( $godam_layer['bg_color'] ) : '#FFFFFFB3'; ?>">
-										<div class="form-container">
-											<?php
-												echo do_shortcode(
-													sprintf(
-														"[sureforms id='%d']",
-														intval( $godam_layer['sureform_id'] )
-													)
-												);
-											?>
-										</div>
-									</div>
-									<?php
-								elseif ( 'forminator' === $godam_form_type && ! empty( $godam_layer['forminator_id'] ) ) :
-									?>
-									<div id="layer-<?php echo esc_attr( $godam_instance_id . '-' . $godam_layer['id'] ); ?>" class="easydam-layer hidden" style="background-color: <?php echo isset( $godam_layer['bg_color'] ) ? esc_attr( $godam_layer['bg_color'] ) : '#FFFFFFB3'; ?>">
-										<div class="form-container">
-											<?php
-												echo do_shortcode(
-													sprintf(
-														"[forminator_form id='%d']",
-														intval( $godam_layer['forminator_id'] )
-													)
-												);
-											?>
-										</div>
-									</div>
-									<?php
-								elseif ( 'metform' === $godam_form_type && ! empty( $godam_layer['metform_id'] ) ) :
-									?>
-									<div id="layer-<?php echo esc_attr( $godam_instance_id . '-' . $godam_layer['id'] ); ?>" class="easydam-layer hidden <?php echo esc_attr( $godam_form_type ); ?>" style="background-color: <?php echo isset( $godam_layer['bg_color'] ) ? esc_attr( $godam_layer['bg_color'] ) : '#FFFFFFB3'; ?>">
-										<div class="form-container">
-											<?php
-												echo do_shortcode(
-													sprintf(
-														"[metform form_id='%d']",
-														intval( $godam_layer['metform_id'] )
-													)
-												);
-											?>
-										</div>
-									</div>
-									<?php
-								elseif ( 'jetpack' === $godam_form_type && ! empty( $godam_layer['jp_id'] ) ) :
-									// Get the origin post ID from the layer data.
-									$godam_origin_post_id = isset( $godam_layer['origin_post_id'] ) ? $godam_layer['origin_post_id'] : '';
-
-									// Enqueue GoDAM specific jetpack form script only if Jetpack form is used in this GoDAM player block.
-									Jetpack_Form_Assets::get_instance();
-
-									// Use the static helper method to get the rendered form HTML.
-									$godam_form_html = \RTGODAM\Inc\REST_API\Jetpack::get_rendered_form_html_static( $godam_layer['jp_id'] );
-
-									if ( $godam_form_html && ! is_wp_error( $godam_form_html ) ) :
-										?>
-										<div id="layer-<?php echo esc_attr( $godam_instance_id . '-' . $godam_layer['id'] ); ?>" class="easydam-layer hidden" style="background-color: <?php echo isset( $godam_layer['bg_color'] ) ? esc_attr( $godam_layer['bg_color'] ) : '#FFFFFFB3'; ?>">
-											<div class="form-container jetpack-form-container" <?php echo ! empty( $godam_origin_post_id ) ? 'data-origin-post-id="' . esc_attr( $godam_origin_post_id ) . '"' : ''; ?>>
-												<?php
-													// HTML generated dynamically using Block content.
-													// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-													echo $godam_form_html;
-												?>
-											</div>
-										</div>
-										<?php
-									endif;
-								elseif ( 'fluentforms' === $godam_form_type && ! empty( $godam_layer['fluent_form_id'] ) ) :
-									?>
-									<div id="layer-<?php echo esc_attr( $godam_instance_id . '-' . $godam_layer['id'] ); ?>" class="easydam-layer hidden" style="background-color: <?php echo isset( $godam_layer['bg_color'] ) ? esc_attr( $godam_layer['bg_color'] ) : '#FFFFFFB3'; ?>">
-										<div class="form-container">
-											<?php
-												echo do_shortcode(
-													sprintf(
-														"[fluentform id='%d']",
-														intval( $godam_layer['fluent_form_id'] )
-													)
-												);
-											?>
-										</div>
-									</div>
-										<?php
-								elseif ( 'everestforms' === $godam_form_type && ! empty( $godam_layer['everest_form_id'] ) ) :
-									?>
-									<div
-										id="layer-<?php echo esc_attr( $godam_instance_id . '-' . $godam_layer['id'] ); ?>"
-										class="easydam-layer hidden"
-										style="background-color: <?php echo isset( $godam_layer['bg_color'] ) ? esc_attr( $godam_layer['bg_color'] ) : '#FFFFFFB3'; ?>"
-									>
-										<div class="form-container everest-form">
-											<?php
-												echo do_shortcode(
-													sprintf(
-														"[everest_form id='%d' title='false' description='false']",
-														intval( $godam_layer['everest_form_id'] )
-													)
-												);
-											?>
-										</div>
-									</div>
-									<?php
-								elseif ( 'ninjaforms' === $godam_form_type && ! empty( $godam_layer['ninja_form_id'] ) ) :
-									?>
-									<div id="layer-<?php echo esc_attr( $godam_instance_id . '-' . $godam_layer['id'] ); ?>" class="easydam-layer hidden <?php echo esc_attr( $godam_form_type ); ?>" style="background-color: <?php echo isset( $godam_layer['bg_color'] ) ? esc_attr( $godam_layer['bg_color'] ) : '#FFFFFFB3'; ?>">
-										<div class="form-container">
-											<?php
-												echo do_shortcode(
-													sprintf(
-														"[ninja_form id='%d']",
-														intval( $godam_layer['ninja_form_id'] )
-													)
-												);
-											?>
-										</div>
-									</div>
-									<?php
-								endif;
-									// Poll layer.
-							elseif ( isset( $godam_layer['type'] ) && 'poll' === $godam_layer['type'] ) :
-								?>
-								<div id="layer-<?php echo esc_attr( $godam_instance_id . '-' . $godam_layer['id'] ); ?>" class="easydam-layer hidden" style="background-color: <?php echo isset( $godam_layer['bg_color'] ) ? esc_attr( $godam_layer['bg_color'] ) : '#FFFFFFB3'; ?>">
-									<div class="form-container poll-container">
-										<?php
-										$godam_poll_id = ! empty( $godam_layer['poll_id'] ) ? intval( $godam_layer['poll_id'] ) : 0;
-										echo do_shortcode( "[poll id='$godam_poll_id']" );
-										?>
-									</div>
-								</div>
-								<?php
-								// CTA layer.
-							elseif ( isset( $godam_layer['type'] ) && 'cta' === $godam_layer['type'] ) :
-								$godam_cta_type         = isset( $godam_layer['cta_type'] ) ? $godam_layer['cta_type'] : '';
-								$godam_render_html_cta  = ( 'html' === $godam_cta_type && ! empty( $godam_layer['html'] ) );
-								$godam_render_image_cta = ( 'image' === $godam_cta_type );
-								// Only HTML and Card (image) CTAs are supported. Legacy "text" CTAs
-								// (and any other unknown/empty type) render nothing — skipping the
-								// overlay container avoids an empty box that would otherwise pause
-								// playback with no content. The frontend layer JS no-ops when the
-								// matching DOM element is absent, so the video just plays through.
-								if ( $godam_render_html_cta || $godam_render_image_cta ) :
-									?>
-									<div id="layer-<?php echo esc_attr( $godam_instance_id . '-' . $godam_layer['id'] ); ?>" class="easydam-layer hidden" style="background-color: <?php echo isset( $godam_layer['bg_color'] ) ? esc_attr( $godam_layer['bg_color'] ) : '#FFFFFFB3'; ?>">
-										<?php if ( $godam_render_html_cta ) : ?>
-											<div class="easydam-layer--cta-html">
-												<?php
-												$godam_cta_html = $godam_layer['html'];
-												$godam_cta_html = do_shortcode( $godam_cta_html );
-
-												/**
-												 * Filters the rendered CTA HTML content for a video layer, after
-												 * shortcode expansion and before final sanitization.
-												 *
-												 * @since 2.2.0
-												 *
-												 * @param string $godam_cta_html The CTA HTML content after shortcode expansion.
-												 * @param array  $godam_layer    The layer configuration array.
-												 */
-												$godam_cta_html = apply_filters( 'rtgodam_cta_html_content', $godam_cta_html, $godam_layer );
-
-												echo wp_kses_post( $godam_cta_html );
-												?>
-											</div>
-										<?php else : ?>
-											<?php echo wp_kses_post( rtgodam_image_cta_html( $godam_layer ) ); ?>
-										<?php endif; ?>
-									</div>
-									<?php
-								endif;
-								// HOTSPOT layer.
-							elseif ( isset( $godam_layer['type'] ) && 'hotspot' === $godam_layer['type'] ) :
-								?>
-								<div
-									id="layer-<?php echo esc_attr( $godam_instance_id . '-' . $godam_layer['id'] ); ?>"
-									class="easydam-layer hidden hotspot-layer"
-									<?php
-									if ( ! empty( $godam_layer['bg_color'] ) ) :
-										?>
-										style="background-color: <?php echo esc_attr( $godam_layer['bg_color'] ); ?>"<?php endif; ?>
-								>
-								</div>
-								<?php
-								// Extensible layer types (e.g. WooCommerce) rendered by add-ons.
-							else :
-								/**
-								 * Action to render add-on layer containers.
-								 *
-								 * @param array  $godam_layer       Layer configuration.
-								 * @param string $godam_instance_id Player instance ID.
-								 */
-								do_action( 'godam_player_render_layer', $godam_layer, $godam_instance_id );
-							endif;
+							// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Render callbacks escape their own output; see Layer_Type_Registry::render().
+							echo godam_render_layer( $godam_layer, $godam_instance_id, array( 'media' => 'video' ) );
 						endforeach;
-						?>
-					<?php endif; ?>
+					endif;
+					?>
 				</div>
 			</div>
 
