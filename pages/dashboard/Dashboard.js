@@ -664,6 +664,7 @@ const Dashboard = () => {
 							<PlaybackPerformanceDashboard
 								initialData={ dashboardMetricsHistory }
 								mode="dashboard"
+								recoveryKey={ analyticsOutage.recoveries }
 							/>
 						</div>
 					</div>

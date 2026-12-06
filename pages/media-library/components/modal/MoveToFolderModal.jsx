@@ -7,7 +7,7 @@ import { useDispatch, useSelector } from 'react-redux';
 /**
  * WordPress dependencies
  */
-import { Button, Modal, SearchControl, Spinner } from '@wordpress/components';
+import { Button, Modal, Notice, SearchControl, Spinner } from '@wordpress/components';
 import { Icon, lock } from '@wordpress/icons';
 import { __, _n, sprintf } from '@wordpress/i18n';
 
@@ -19,6 +19,7 @@ import { useSearchFoldersQuery } from '../../redux/api/folders';
 import { utilities } from '../../data/utilities';
 import useMoveAttachments, { UNCATEGORIZED_ID } from '../../hooks/useMoveAttachments';
 import { useIsPrimarySidebar } from '../../context/sidebar-root.jsx';
+import ContactSupportLink from '../../../shared/ContactSupportLink';
 import './scss/modal.scss';
 import './scss/move-to-folder-modal.scss';
 
@@ -193,6 +194,16 @@ const MoveToFolderModal = () => {
 		? ( !! searchData && searchData.currentPage < searchData.totalPages )
 		: page.current < page.totalPages;
 
+	// The last failed move (`{ message, type }`), shown inside the modal.
+	const [ moveFailure, setMoveFailure ] = useState( null );
+
+	// A new picker starts without the last one's failure.
+	useEffect( () => {
+		if ( ! isOpen ) {
+			setMoveFailure( null );
+		}
+	}, [ isOpen ] );
+
 	const handleClose = () => {
 		if ( ! isMoving ) {
 			dispatch( closeMoveToFolder() );
@@ -204,16 +215,24 @@ const MoveToFolderModal = () => {
 			return;
 		}
 
-		const { success } = await moveAttachments( {
+		setMoveFailure( null );
+
+		// The failure is shown in the modal, not as the page's toast: the toast is
+		// portalled to <body>, outside the modal's focus trap, so a keyboard user
+		// could not reach its Contact Support link without closing the picker.
+		const { success, notice } = await moveAttachments( {
 			attachmentIds,
 			targetFolderId,
 			sourceFolderId: selectedFolder?.id,
+			notify: false,
 		} );
 
 		// Keep the modal open on failure so a different destination can be chosen
 		// without starting over.
 		if ( success ) {
 			dispatch( closeMoveToFolder() );
+		} else if ( notice ) {
+			setMoveFailure( notice );
 		}
 	};
 
@@ -318,6 +337,19 @@ const MoveToFolderModal = () => {
 					</div>
 				) }
 			</div>
+
+			{ moveFailure && (
+				<Notice
+					className="move-to-folder__notice"
+					status={ 'error' === moveFailure.type ? 'error' : 'warning' }
+					onRemove={ () => setMoveFailure( null ) }
+				>
+					{ moveFailure.message }
+					{ 'error' === moveFailure.type && (
+						<ContactSupportLink className="godam-support-link-inline" testId="godam-media-library-link-contact-support" />
+					) }
+				</Notice>
+			) }
 
 			<div className="modal__button-group move-to-folder__footer">
 				<Button

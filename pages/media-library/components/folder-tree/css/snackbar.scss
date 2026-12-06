@@ -15,9 +15,14 @@
 
 	// `fail` is the user's own doing (a locked folder, a name in use) and hides on its
 	// own; `error` is a real failure, stays open and carries the Contact Support link.
-	&.fail,
-	&.error {
+	&.fail {
 		background-color: #f44336;
+	}
+
+	// Darker red so white text, and the Contact Support link above all, reads at
+	// 6.3:1 (#f44336 gives 3.7:1, under the 4.5:1 that normal-size text needs).
+	&.error {
+		background-color: #b32d2e;
 	}
 
 	// White on red like the message, instead of the accent colour the link has elsewhere.

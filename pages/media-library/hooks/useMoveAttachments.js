@@ -130,26 +130,35 @@ const useMoveAttachments = () => {
 		attachmentIds,
 		targetFolderId,
 		sourceFolderId = selectedFolder?.id,
+		notify = true,
 	} ) => {
+		// A caller that shows the failure itself (the Move to folder modal keeps it
+		// inside its own focus trap) passes `notify: false`; the notice is returned
+		// either way.
+		const reportFailure = ( notice ) => {
+			if ( notify ) {
+				dispatch( updateSnackbar( notice ) );
+			}
+			return { success: false, notice };
+		};
+
 		const ids = [ ...new Set( ( attachmentIds || [] ).map( Number ) ) ]
 			.filter( ( id ) => Number.isInteger( id ) && id > 0 );
 
 		if ( ! ids.length ) {
-			dispatch( updateSnackbar( {
+			return reportFailure( {
 				message: __( 'Select one or more media items to move.', 'godam' ),
 				type: 'fail',
-			} ) );
-			return { success: false };
+			} );
 		}
 
 		const target = Number( targetFolderId );
 
 		if ( target === ALL_MEDIA_ID || Number.isNaN( target ) ) {
-			dispatch( updateSnackbar( {
+			return reportFailure( {
 				message: __( 'Choose a folder to move these items into.', 'godam' ),
 				type: 'fail',
-			} ) );
-			return { success: false };
+			} );
 		}
 
 		const { allowed, reason } = canMoveTo( target, sourceFolderId );
@@ -158,7 +167,7 @@ const useMoveAttachments = () => {
 			// Being already in the destination is a no-op, not a failure — the drag
 			// path reaches it just by dropping an item back where it started.
 			if ( target !== Number( sourceFolderId ) ) {
-				dispatch( updateSnackbar( { message: reason, type: 'fail' } ) );
+				return reportFailure( { message: reason, type: 'fail' } );
 			}
 			return { success: false };
 		}
@@ -198,15 +207,13 @@ const useMoveAttachments = () => {
 				type: getFailureSnackbarType( error ),
 			};
 
-			dispatch( updateSnackbar( notice ) );
-
 			// The assign loop is not transactional — a mid-loop failure can leave some
 			// items already moved — so re-read the view rather than leaving it stale. Pass
 			// the notice through, as the success path does, so a list-view reload reports
 			// the failure instead of discarding the toast that was just dispatched.
 			refreshAfterMove( { notice } );
 
-			return { success: false };
+			return reportFailure( notice );
 		} finally {
 			setIsMoving( false );
 		}

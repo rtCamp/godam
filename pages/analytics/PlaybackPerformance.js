@@ -28,6 +28,7 @@ export default function PlaybackPerformanceDashboard( {
 	attachmentID,
 	initialData,
 	mode = 'analytics',
+	recoveryKey = 0,
 } ) {
 	const chartRef = useRef( null );
 	// Shared date-range picker value. Defaults to All Time (`{ null, null }`)
@@ -66,6 +67,18 @@ export default function PlaybackPerformanceDashboard( {
 		},
 		{ skip: mode === 'dashboard' || ! attachmentID || shouldSkipAnalytics },
 	);
+
+	// "Try again" just ended an outage: the history request made while the
+	// service was down cached its failure, so fetch the current range again.
+	useEffect( () => {
+		if ( ! recoveryKey ) {
+			return;
+		}
+		const activeHistory = mode === 'dashboard' ? dashboardHistoryResult : analyticsHistoryResult;
+		if ( ! activeHistory.isUninitialized ) {
+			activeHistory.refetch();
+		}
+	}, [ recoveryKey ] ); // eslint-disable-line react-hooks/exhaustive-deps
 
 	// Then pick the right one based on mode
 	const processedAnalyticsHistory =

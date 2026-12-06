@@ -842,12 +842,14 @@ const Analytics = ( { attachmentID } ) => {
 					<VideoLayerTimeline
 						attachmentID={ attachmentID }
 						videoDuration={ analyticsData?.video_length || 0 }
+						recoveryKey={ analyticsOutage.recoveries }
 					/>
 
 					<div className="grid grid-cols-[4fr_2fr_2fr] gap-4 px-10 metrics-container">
 						<PlaybackPerformanceDashboard
 							attachmentID={ attachmentID }
 							initialData={ processedAnalyticsHistory }
+							recoveryKey={ analyticsOutage.recoveries }
 						/>
 						<div
 							className="godam-card country-heatmap-container text-center"
