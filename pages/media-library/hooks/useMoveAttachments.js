@@ -120,11 +120,12 @@ const useMoveAttachments = () => {
 	/**
 	 * Move attachments into a folder.
 	 *
-	 * @param {Object} options                Move options.
-	 * @param {Array}  options.attachmentIds  Attachment ids to move.
-	 * @param {number} options.targetFolderId Destination folder id (0 = Uncategorized).
-	 * @param {number} options.sourceFolderId Folder being viewed; defaults to the sidebar's selection.
-	 * @return {Promise<{ success: boolean }>} Whether the server accepted the move.
+	 * @param {Object}  options                Move options.
+	 * @param {Array}   options.attachmentIds  Attachment ids to move.
+	 * @param {number}  options.targetFolderId Destination folder id (0 = Uncategorized).
+	 * @param {number}  options.sourceFolderId Folder being viewed; defaults to the sidebar's selection.
+	 * @param {boolean} options.notify         Show a failure as the page's toast; with `false` the caller shows it, and a failed request returns a `refresh` to run afterwards.
+	 * @return {Promise<{ success: boolean, notice?: Object, refresh?: Function }>} Whether the server accepted the move.
 	 */
 	const moveAttachments = useCallback( async ( {
 		attachmentIds,
@@ -211,9 +212,16 @@ const useMoveAttachments = () => {
 			// items already moved — so re-read the view rather than leaving it stale. Pass
 			// the notice through, as the success path does, so a list-view reload reports
 			// the failure instead of discarding the toast that was just dispatched.
-			refreshAfterMove( { notice } );
+			if ( notify ) {
+				refreshAfterMove( { notice } );
+				return reportFailure( notice );
+			}
 
-			return reportFailure( notice );
+			// The caller shows the notice itself, inside its own UI. In list view the
+			// refresh is a page reload, which would tear that UI down before the notice
+			// could be read, so the caller runs it once it is done (the modal: on close).
+			// No notice is parked for after the reload: the user has already seen it.
+			return { success: false, notice, refresh: () => refreshAfterMove() };
 		} finally {
 			setIsMoving( false );
 		}

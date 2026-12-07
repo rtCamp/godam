@@ -197,10 +197,20 @@ const MoveToFolderModal = () => {
 	// The last failed move (`{ message, type }`), shown inside the modal.
 	const [ moveFailure, setMoveFailure ] = useState( null );
 
-	// A new picker starts without the last one's failure.
+	// The refresh a failed move handed back. A failed move can still have moved some
+	// items, so the view is re-read, but only once the picker closes: in list view
+	// that refresh is a page reload, which would take the in-modal notice with it.
+	const pendingRefresh = useRef( null );
+
+	// A new picker starts without the last one's failure; a closed one runs the
+	// refresh it held back.
 	useEffect( () => {
 		if ( ! isOpen ) {
 			setMoveFailure( null );
+
+			const refresh = pendingRefresh.current;
+			pendingRefresh.current = null;
+			refresh?.();
 		}
 	}, [ isOpen ] );
 
@@ -220,7 +230,7 @@ const MoveToFolderModal = () => {
 		// The failure is shown in the modal, not as the page's toast: the toast is
 		// portalled to <body>, outside the modal's focus trap, so a keyboard user
 		// could not reach its Contact Support link without closing the picker.
-		const { success, notice } = await moveAttachments( {
+		const { success, notice, refresh } = await moveAttachments( {
 			attachmentIds,
 			targetFolderId,
 			sourceFolderId: selectedFolder?.id,
@@ -230,8 +240,13 @@ const MoveToFolderModal = () => {
 		// Keep the modal open on failure so a different destination can be chosen
 		// without starting over.
 		if ( success ) {
+			// The successful move has refreshed the view already.
+			pendingRefresh.current = null;
 			dispatch( closeMoveToFolder() );
 		} else if ( notice ) {
+			if ( refresh ) {
+				pendingRefresh.current = refresh;
+			}
 			setMoveFailure( notice );
 		}
 	};

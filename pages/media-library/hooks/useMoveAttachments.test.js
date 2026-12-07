@@ -19,6 +19,7 @@ import { configureStore } from '@reduxjs/toolkit';
  */
 import useMoveAttachments from './useMoveAttachments';
 import folderReducer from '../redux/slice/folders';
+import { refreshAfterMove } from '../data/media-grid';
 
 const mockAssign = jest.fn();
 
@@ -53,6 +54,7 @@ describe( 'useMoveAttachments failure reporting', () => {
 	afterEach( () => {
 		act( () => root.unmount() );
 		mockAssign.mockReset();
+		refreshAfterMove.mockClear();
 	} );
 
 	it( 'returns the notice and shows no toast with notify: false', async () => {
@@ -63,8 +65,30 @@ describe( 'useMoveAttachments failure reporting', () => {
 			result = await moveAttachments( { attachmentIds: [ 5 ], targetFolderId: 12, sourceFolderId: -1, notify: false } );
 		} );
 
-		expect( result ).toEqual( { success: false, notice: { message: 'Service unavailable', type: 'error' } } );
+		expect( result ).toEqual( {
+			success: false,
+			notice: { message: 'Service unavailable', type: 'error' },
+			refresh: expect.any( Function ),
+		} );
 		expect( toastMessage() ).toBe( '' );
+	} );
+
+	it( 'leaves the refresh to the caller with notify: false', async () => {
+		rejectWith( { status: 500, data: { message: 'Service unavailable' } } );
+
+		let result;
+		await act( async () => {
+			result = await moveAttachments( { attachmentIds: [ 5 ], targetFolderId: 12, sourceFolderId: -1, notify: false } );
+		} );
+
+		// A list-view reload now would close the modal before its notice is read.
+		expect( refreshAfterMove ).not.toHaveBeenCalled();
+
+		result.refresh();
+
+		// Nothing is parked for after the reload: the modal has already shown it.
+		expect( refreshAfterMove ).toHaveBeenCalledTimes( 1 );
+		expect( refreshAfterMove ).toHaveBeenCalledWith();
 	} );
 
 	it( 'keeps a refused move a plain `fail`, with no toast either', async () => {
@@ -88,5 +112,6 @@ describe( 'useMoveAttachments failure reporting', () => {
 
 		expect( toastMessage() ).toBe( 'Service unavailable' );
 		expect( store.getState().FolderReducer.snackbar.type ).toBe( 'error' );
+		expect( refreshAfterMove ).toHaveBeenCalledWith( { notice: { message: 'Service unavailable', type: 'error' } } );
 	} );
 } );
