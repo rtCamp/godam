@@ -51,15 +51,17 @@ const useAnalyticsOutage = ( { enabled, isError, isFetching, data, error } ) => 
 	const [ errorCode, setErrorCode ] = useState( '' );
 
 	// Bumped each time an outage ends, so cards that fetch on their own (and
-	// cached a failure while the service was down) know to fetch again.
+	// cached a failure while the service was down) know to fetch again. Only a
+	// request that settled without an error counts: `enabled` turning false also
+	// clears `unreachable`, but that is a skip, not a recovery.
 	const [ recoveries, setRecoveries ] = useState( 0 );
 	const wasUnreachable = useRef( false );
 	useEffect( () => {
-		if ( wasUnreachable.current && ! unreachable ) {
+		if ( enabled && wasUnreachable.current && ! unreachable ) {
 			setRecoveries( ( count ) => count + 1 );
 		}
 		wasUnreachable.current = unreachable;
-	}, [ unreachable ] );
+	}, [ enabled, unreachable ] );
 
 	useEffect( () => {
 		if ( isFetching || ! failed ) {

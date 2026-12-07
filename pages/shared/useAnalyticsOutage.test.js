@@ -118,6 +118,20 @@ describe( 'useAnalyticsOutage', () => {
 		probe.unmount();
 	} );
 
+	it( 'counts no recovery when the query is turned off during an outage', () => {
+		const probe = mountOutage( { enabled: true, isError: true, isFetching: false, data: undefined, error: { status: 502 } } );
+		probe.update( { enabled: false, isError: true, isFetching: false, data: undefined, error: { status: 502 } } );
+
+		expect( probe.result().unreachable ).toBe( false );
+		expect( probe.result().recoveries ).toBe( 0 );
+
+		// Turned back on and still failing: the card returns, still no recovery.
+		probe.update( { enabled: true, isError: true, isFetching: false, data: undefined, error: { status: 502 } } );
+		expect( probe.result().unreachable ).toBe( true );
+		expect( probe.result().recoveries ).toBe( 0 );
+		probe.unmount();
+	} );
+
 	it( 'counts no recovery for a page that loads fine', () => {
 		const probe = mountOutage( { enabled: true, isError: false, isFetching: true, data: undefined } );
 		probe.update( { enabled: true, isError: false, isFetching: false, data: { status: 'success' } } );
