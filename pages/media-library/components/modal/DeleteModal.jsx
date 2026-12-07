@@ -80,7 +80,10 @@ const DeleteModal = () => {
 			dispatch( updateSnackbar(
 				{
 					message: partialMessage || ( isMultiSelecting ? __( 'Folders deleted successfully', 'godam' ) : __( 'Folder deleted successfully', 'godam' ) ),
-					type: partialMessage ? 'error' : 'success',
+					// A partial result is a 200 body with an `errors` array, so there is no
+					// single code to classify; its usual cause is a locked folder, which
+					// the full-failure path below also reports as a `fail`.
+					type: partialMessage ? 'fail' : 'success',
 				},
 			) );
 
