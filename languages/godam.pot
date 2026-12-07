@@ -3,13 +3,13 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: GoDAM 2.11.1\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/prep-2192\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/godam-2192\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-06T20:03:53+00:00\n"
+"POT-Creation-Date: 2026-12-07T12:58:44+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: godam\n"
@@ -1743,9 +1743,9 @@ msgstr ""
 #: pages/godam/components/ConfirmModal.jsx:38
 #: pages/godam/components/tabs/VideoSettings/APISettings.jsx:192
 #: pages/media-library/App.js:293
-#: pages/media-library/components/modal/DeleteModal.jsx:140
+#: pages/media-library/components/modal/DeleteModal.jsx:143
 #: pages/media-library/components/modal/FolderCreationModal.jsx:140
-#: pages/media-library/components/modal/MoveToFolderModal.jsx:367
+#: pages/media-library/components/modal/MoveToFolderModal.jsx:382
 #: pages/media-library/components/modal/RenameModal.jsx:105
 #: pages/video-editor/components/chapters/ChapterForm.js:124
 #: pages/video-editor/components/layers/LayersHeader.js:102
@@ -2610,7 +2610,7 @@ msgstr ""
 #: assets/build/pages/video-editor.min.js:2
 #: assets/src/js/godam-player/engagement.js:1014
 #: pages/media-library/components/context-menu/ContextMenu.jsx:518
-#: pages/media-library/components/modal/DeleteModal.jsx:133
+#: pages/media-library/components/modal/DeleteModal.jsx:136
 #: pages/video-editor/components/SidebarLayers.js:547
 #: pages/video-editor/components/transcription/CaptionManager.js:417
 #: pages/video-editor/components/transcription/CaptionManager.js:444
@@ -2878,7 +2878,7 @@ msgstr ""
 #: assets/build/pages/media-library.min.js:2
 #: assets/src/js/media-library/views/filters/media-move-to-folder.js:37
 #: pages/media-library-tour/steps.js:282
-#: pages/media-library/components/modal/MoveToFolderModal.jsx:245
+#: pages/media-library/components/modal/MoveToFolderModal.jsx:260
 msgid "Move to folder"
 msgstr ""
 
@@ -7368,19 +7368,19 @@ msgid "This folder is locked and cannot be modified"
 msgstr ""
 
 #: assets/build/pages/media-library.min.js:2
-#: pages/media-library/hooks/useMoveAttachments.js:150
+#: pages/media-library/hooks/useMoveAttachments.js:151
 #: pages/media-library/hooks/useMoveToFolderBridge.js:43
 msgid "Select one or more media items to move."
 msgstr ""
 
 #: assets/build/pages/media-library.min.js:2
-#: pages/media-library/hooks/useMoveAttachments.js:159
+#: pages/media-library/hooks/useMoveAttachments.js:160
 msgid "Choose a folder to move these items into."
 msgstr ""
 
 #. translators: %d: number of media items moved.
 #: assets/build/pages/media-library.min.js:2
-#: pages/media-library/hooks/useMoveAttachments.js:188
+#: pages/media-library/hooks/useMoveAttachments.js:189
 #, js-format
 msgid "%d item moved."
 msgid_plural "%d items moved."
@@ -7388,7 +7388,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: assets/build/pages/media-library.min.js:2
-#: pages/media-library/hooks/useMoveAttachments.js:206
+#: pages/media-library/hooks/useMoveAttachments.js:207
 msgid "Failed to move items"
 msgstr ""
 
@@ -7621,63 +7621,63 @@ msgid "Folder deleted successfully"
 msgstr ""
 
 #: assets/build/pages/media-library.min.js:2
-#: pages/media-library/components/modal/DeleteModal.jsx:91
+#: pages/media-library/components/modal/DeleteModal.jsx:94
 msgid "Failed to delete folder"
 msgstr ""
 
 #: assets/build/pages/media-library.min.js:2
-#: pages/media-library/components/modal/DeleteModal.jsx:110
+#: pages/media-library/components/modal/DeleteModal.jsx:113
 msgid "Confirm Delete"
 msgstr ""
 
 #: assets/build/pages/media-library.min.js:2
-#: pages/media-library/components/modal/DeleteModal.jsx:117
+#: pages/media-library/components/modal/DeleteModal.jsx:120
 msgid "Deleting"
 msgstr ""
 
 #: assets/build/pages/media-library.min.js:2
-#: pages/media-library/components/modal/DeleteModal.jsx:117
+#: pages/media-library/components/modal/DeleteModal.jsx:120
 msgid "these"
 msgstr ""
 
 #: assets/build/pages/media-library.min.js:2
-#: pages/media-library/components/modal/DeleteModal.jsx:117
+#: pages/media-library/components/modal/DeleteModal.jsx:120
 msgid "folders"
 msgstr ""
 
 #: assets/build/pages/media-library.min.js:2
-#: pages/media-library/components/modal/DeleteModal.jsx:117
+#: pages/media-library/components/modal/DeleteModal.jsx:120
 msgid "will remove them and all its subfolders, but"
 msgstr ""
 
 #: assets/build/pages/media-library.min.js:2
-#: pages/media-library/components/modal/DeleteModal.jsx:117
+#: pages/media-library/components/modal/DeleteModal.jsx:120
 msgid "media associated with them will not be deleted"
 msgstr ""
 
 #: assets/build/pages/media-library.min.js:2
-#: pages/media-library/components/modal/DeleteModal.jsx:121
+#: pages/media-library/components/modal/DeleteModal.jsx:124
 msgid "Deleting the folder"
 msgstr ""
 
 #: assets/build/pages/media-library.min.js:2
-#: pages/media-library/components/modal/DeleteModal.jsx:121
+#: pages/media-library/components/modal/DeleteModal.jsx:124
 msgid "will remove it and all its subfolders, but"
 msgstr ""
 
 #: assets/build/pages/media-library.min.js:2
-#: pages/media-library/components/modal/DeleteModal.jsx:121
+#: pages/media-library/components/modal/DeleteModal.jsx:124
 msgid "media associated with it will not be deleted"
 msgstr ""
 
 #: assets/build/pages/media-library.min.js:2
-#: pages/media-library/components/modal/DeleteModal.jsx:126
+#: pages/media-library/components/modal/DeleteModal.jsx:129
 msgid "Are you sure you want to proceed? This action cannot be undone."
 msgstr ""
 
 #. translators: %d: number of media items being moved.
 #: assets/build/pages/media-library.min.js:2
-#: pages/media-library/components/modal/MoveToFolderModal.jsx:261
+#: pages/media-library/components/modal/MoveToFolderModal.jsx:276
 #, js-format
 msgid "Moving %d item to:"
 msgid_plural "Moving %d items to:"
@@ -7685,51 +7685,51 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: assets/build/pages/media-library.min.js:2
-#: pages/media-library/components/modal/MoveToFolderModal.jsx:270
-#: pages/media-library/components/modal/MoveToFolderModal.jsx:271
+#: pages/media-library/components/modal/MoveToFolderModal.jsx:285
+#: pages/media-library/components/modal/MoveToFolderModal.jsx:286
 msgid "Search folders"
 msgstr ""
 
 #: assets/build/pages/media-library.min.js:2
-#: pages/media-library/components/modal/MoveToFolderModal.jsx:282
+#: pages/media-library/components/modal/MoveToFolderModal.jsx:297
 msgid "Destination folder"
 msgstr ""
 
 #: assets/build/pages/media-library.min.js:2
-#: pages/media-library/components/modal/MoveToFolderModal.jsx:305
+#: pages/media-library/components/modal/MoveToFolderModal.jsx:320
 msgid "Locked folder"
 msgstr ""
 
 #: assets/build/pages/media-library.min.js:2
-#: pages/media-library/components/modal/MoveToFolderModal.jsx:308
+#: pages/media-library/components/modal/MoveToFolderModal.jsx:323
 msgid "Current"
 msgstr ""
 
 #: assets/build/pages/media-library.min.js:2
-#: pages/media-library/components/modal/MoveToFolderModal.jsx:315
+#: pages/media-library/components/modal/MoveToFolderModal.jsx:330
 #: pages/media-library/components/search-bar/SearchBar.jsx:224
 msgid "Searching…"
 msgstr ""
 
 #: assets/build/pages/media-library.min.js:2
-#: pages/media-library/components/modal/MoveToFolderModal.jsx:320
+#: pages/media-library/components/modal/MoveToFolderModal.jsx:335
 #: pages/media-library/components/search-bar/SearchBar.jsx:194
 msgid "No folders found."
 msgstr ""
 
 #: assets/build/pages/media-library.min.js:2
-#: pages/media-library/components/modal/MoveToFolderModal.jsx:335
+#: pages/media-library/components/modal/MoveToFolderModal.jsx:350
 msgid "Load more folders"
 msgstr ""
 
 #: assets/build/pages/media-library.min.js:2
-#: pages/media-library/components/modal/MoveToFolderModal.jsx:360
+#: pages/media-library/components/modal/MoveToFolderModal.jsx:375
 msgid "Move"
 msgstr ""
 
 #. translators: %s: name of the chosen destination folder.
 #: assets/build/pages/media-library.min.js:2
-#: pages/media-library/components/modal/MoveToFolderModal.jsx:374
+#: pages/media-library/components/modal/MoveToFolderModal.jsx:389
 #, js-format
 msgid "Selected: %s"
 msgstr ""
