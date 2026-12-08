@@ -17,7 +17,7 @@ import { useSelect } from '@wordpress/data';
 import { updateLayerField } from '../../../../pages/video-editor/redux/slice/videoSlice';
 import ColorPickerButton from '../../../../pages/video-editor/components/shared/color-picker/ColorPickerButton.jsx';
 import LayersHeader from '../../../../pages/video-editor/components/layers/LayersHeader.js';
-import { VeSection, VeToggle, VeColorList } from '../../../../pages/video-editor/components/controls';
+import { VeSection, VeToggle, VeColorList, VeSelect } from '../../../../pages/video-editor/components/controls';
 import FormProviderPanel from '../../../../pages/video-editor/components/forms/FormProviderPanel';
 
 /**
@@ -39,7 +39,29 @@ const FormLayer = ( { layerID, goBack, duration } ) => {
 	const formType = useSelect( ( select ) => select( layersStore ).getLayerType( 'form' ), [] );
 	const provider = getLayerVariation( formType, layer );
 	const ProviderPanel = provider?.edit;
-	const isPluginActive = Boolean( provider ) && isVariationAvailable( provider );
+	// Only a known provider whose plugin is inactive locks the shared settings.
+	// A layer whose stored form plugin is unknown stays editable so it can be repaired.
+	const isLocked = Boolean( provider ) && ! isVariationAvailable( provider );
+
+	if ( ! layer ) {
+		return null;
+	}
+
+	/**
+	 * Switch the layer to a supported form provider. The stored value is kept
+	 * until the user picks one here.
+	 *
+	 * @param {string} name The chosen provider's name.
+	 */
+	const chooseProvider = ( name ) => {
+		const variation = ( formType?.variations || [] ).find( ( item ) => item.name === name );
+		if ( ! variation ) {
+			return;
+		}
+		Object.entries( variation.attributes || { form_type: variation.name } ).forEach( ( [ field, value ] ) =>
+			dispatch( updateLayerField( { id: layer.id, field, value } ) ),
+		);
+	};
 
 	return (
 		<>
@@ -51,12 +73,29 @@ const FormLayer = ( { layerID, goBack, duration } ) => {
 				{ ! provider && (
 					<VeSection title={ __( 'Form', 'godam' ) }>
 						<Notice status="warning" isDismissible={ false }>
-							{ sprintf(
-								/* translators: %s is a form provider name stored on the layer, e.g. "acme-forms". */
-								__( 'This layer uses the "%s" form, which isn\'t available. Activate the add-on that provides it, or delete the layer.', 'godam' ),
-								layer?.form_type,
-							) }
+							{ layer.form_type
+								? sprintf(
+									/* translators: %s is a form plugin name stored on the layer, e.g. "acme-forms". */
+									__( 'The form plugin stored on this layer ("%s") is not available. Choose a supported form plugin below, or activate the add-on that provides it.', 'godam' ),
+									layer.form_type,
+								)
+								: __( 'This layer has no form plugin set. Choose a supported form plugin below.', 'godam' ) }
 						</Notice>
+						<div data-test-id="godam-form-control-provider">
+							<VeSelect
+								label={ __( 'Form plugin', 'godam' ) }
+								value=""
+								options={ [
+									{ label: __( 'Select a form plugin', 'godam' ), value: '', disabled: true },
+									...( formType?.variations || [] ).map( ( variation ) => ( {
+										label: variation.title,
+										value: variation.name,
+										disabled: ! isVariationAvailable( variation ),
+									} ) ),
+								] }
+								onChange={ chooseProvider }
+							/>
+						</div>
 					</VeSection>
 				) }
 
@@ -69,7 +108,7 @@ const FormLayer = ( { layerID, goBack, duration } ) => {
 								dispatch( updateLayerField( { id: layer.id, field: 'allow_skip', value } ) )
 							}
 							help={ __( 'If enabled, the user will be able to skip the form submission.', 'godam' ) }
-							disabled={ ! isPluginActive }
+							disabled={ isLocked }
 						/>
 					</div>
 				</VeSection>
@@ -82,7 +121,7 @@ const FormLayer = ( { layerID, goBack, duration } ) => {
 							label={ __( 'Background', 'godam' ) }
 							enableAlpha={ true }
 							onChange={ ( value ) => dispatch( updateLayerField( { id: layer.id, field: 'bg_color', value } ) ) }
-							disabled={ ! isPluginActive }
+							disabled={ isLocked }
 						/>
 					</VeColorList>
 				</VeSection>

@@ -47,7 +47,7 @@ const Layer = ( { layer, goBack, duration } ) => {
 	// The boundary wraps every return path so no layer editor — core or add-on —
 	// can throw and white-screen the whole editor.
 	return (
-		<LayerErrorBoundary resetKey={ layer.id } goBack={ goBack }>
+		<LayerErrorBoundary resetKey={ layer?.id } goBack={ goBack } layerType={ layer?.type }>
 			<LayerContext.Provider value={ layer.id }>
 				<Suspense fallback={ <div>{ __( 'Loading layer…', 'godam' ) }</div> }>
 					{ Edit
