@@ -408,10 +408,21 @@ class GoDAM_Player {
 			$attributes['outOfViewBehavior'] = $attributes['out_of_view'];
 		}
 
-		// Map WPBakery format (lowercase_underscore) to camelCase for backward compatibility.
-		// Check if WPBakery format exists and camelCase doesn't, then use WPBakery format.
-		if ( isset( $attributes['aspect_ratio'] ) && '' !== $attributes['aspect_ratio'] && ( ! isset( $attributes['aspectRatio'] ) || '' === $attributes['aspectRatio'] ) ) {
+		// Resolve the aspect ratio. WordPress lowercases shortcode attribute names, so
+		// `aspectRatio="4:3"` arrives as `aspectratio`; map it to the camelCase key the
+		// player template reads. An explicit `aspectratio` wins, then the WPBakery
+		// `aspect_ratio`, then 'responsive', which lets the template reserve the
+		// video's own ratio from its attachment metadata before the player loads.
+		// With no ratio given and no metadata, the template keeps the 16:9 default
+		// shortcodes have always used ($aspect_ratio_fallback).
+		$aspect_ratio_fallback = '';
+		if ( is_array( $atts ) && isset( $atts['aspectratio'] ) && '' !== $atts['aspectratio'] ) {
+			$attributes['aspectRatio'] = $attributes['aspectratio'];
+		} elseif ( '' !== $attributes['aspect_ratio'] ) {
 			$attributes['aspectRatio'] = $attributes['aspect_ratio'];
+		} else {
+			$attributes['aspectRatio'] = 'responsive';
+			$aspect_ratio_fallback     = '16:9';
 		}
 		if ( isset( $attributes['hover_select'] ) && '' !== $attributes['hover_select'] && ( ! isset( $attributes['hoverSelect'] ) || 'none' === $attributes['hoverSelect'] ) ) {
 			$attributes['hoverSelect'] = $attributes['hover_select'];
