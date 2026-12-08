@@ -20,6 +20,7 @@ import { __ } from '@wordpress/i18n';
 /**
  * Internal dependencies
  */
+import { restFetch } from '../../utils/rest-api';
 import ConfirmModal from '../../godam/components/ConfirmModal.jsx';
 import WelcomeChooserModal, { WELCOME_CHOICES } from './WelcomeChooserModal.jsx';
 import WelcomeIntroModal from './WelcomeIntroModal.jsx';
@@ -113,8 +114,7 @@ const ProductGuide = ( { attachmentID } ) => {
 			// timeout/error we just start without a pinned demo.
 			const controller = new AbortController();
 			const timeout = setTimeout( () => controller.abort(), 4000 );
-			const res = await fetch( window.pathJoin( [ restURL, 'godam/v1/onboarding/demo-video' ] ), {
-				headers: { 'X-WP-Nonce': window?.videoData?.nonce || window?.wpApiSettings?.nonce },
+			const res = await restFetch( window.pathJoin( [ restURL, 'godam/v1/onboarding/demo-video' ] ), {
 				signal: controller.signal,
 			} );
 			clearTimeout( timeout );
@@ -180,11 +180,10 @@ const ProductGuide = ( { attachmentID } ) => {
 				// The media request failed: don't create a page with an empty player.
 				return;
 			}
-			const response = await fetch( window.pathJoin( [ restURL, 'wp/v2/pages' ] ), {
+			const response = await restFetch( window.pathJoin( [ restURL, 'wp/v2/pages' ] ), {
 				method: 'POST',
 				headers: {
 					'Content-Type': 'application/json',
-					'X-WP-Nonce': window?.videoData?.nonce || window?.wpApiSettings?.nonce,
 				},
 				body: JSON.stringify( {
 					status: 'draft',

@@ -13,6 +13,11 @@
 import { __ } from '@wordpress/i18n';
 
 /**
+ * Internal dependencies
+ */
+import { getRestNonce } from '../../../../../pages/utils/rest-api';
+
+/**
  * Derive a clear, user-facing message from a failed GoDAM tab request.
  *
  * The GoDAM tab proxies to Central with the stored API key. When that key is missing,
@@ -194,7 +199,7 @@ const GODAMAttachmentCollection = wp?.media?.model?.Query?.extend(
 				method: 'GET',
 				data: requestData,
 				beforeSend( xhr ) {
-					xhr.setRequestHeader( 'X-WP-Nonce', window.godamTabCallback.nonce );
+					xhr.setRequestHeader( 'X-WP-Nonce', getRestNonce() );
 				},
 				success: ( response ) => {
 					if ( response.success && Array.isArray( response?.data ) ) {

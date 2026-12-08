@@ -17,6 +17,7 @@ import { canManageAttachment, isDocumentModel } from '../utility';
 import { loadVideoJs, getLoadedVideoJs } from '../videojs-loader.js';
 import renderMoveToFolderField from './fields/move-to-folder-field';
 import renderTranscodingRefusalPanel from './fields/transcoding-refusal-panel';
+import { restFetch } from '../../../../../pages/utils/rest-api';
 
 const AttachmentDetailsTwoColumn = wp?.media?.view?.Attachment?.Details?.TwoColumn;
 
@@ -130,11 +131,10 @@ export default AttachmentDetailsTwoColumn?.extend( {
 			return null;
 		}
 		try {
-			const response = await fetch( `${ url }?attachment_id=${ attachmentId }`, {
+			const response = await restFetch( `${ url }?attachment_id=${ attachmentId }`, {
 				method: 'GET',
 				headers: {
 					'Content-Type': 'application/json',
-					'X-WP-Nonce': window.wpApiSettings?.nonce || '',
 				},
 			} );
 
@@ -214,7 +214,7 @@ export default AttachmentDetailsTwoColumn?.extend( {
 		formData.append( 'attachment_id', this.model.get( 'id' ) );
 		formData.append( 'thumbnail_url', thumbnailURL );
 
-		fetch(
+		restFetch(
 			window.pathJoin( [
 				restURL,
 				'/godam/v1/media-library/delete-custom-video-thumbnail',
@@ -222,9 +222,6 @@ export default AttachmentDetailsTwoColumn?.extend( {
 			{
 				method: 'POST',
 				body: formData,
-				headers: {
-					'X-WP-Nonce': window.wpApiSettings?.nonce || '',
-				},
 			},
 		)
 			.then( ( response ) => response.json() )
@@ -658,12 +655,9 @@ export default AttachmentDetailsTwoColumn?.extend( {
 
 		formData.append( 'thumbnail_url', url );
 
-		fetch( window.pathJoin( [ restURL, '/godam/v1/media-library/upload-custom-video-thumbnail' ] ), {
+		restFetch( window.pathJoin( [ restURL, '/godam/v1/media-library/upload-custom-video-thumbnail' ] ), {
 			method: 'POST',
 			body: formData,
-			headers: {
-				'X-WP-Nonce': window.wpApiSettings?.nonce || '',
-			},
 		} )
 			.then( ( response ) => response.json() )
 			.then( ( data ) => {
@@ -735,11 +729,10 @@ export default AttachmentDetailsTwoColumn?.extend( {
 				/**
 				 * Send a POST request to the server to set the selected thumbnail for the video.
 				 */
-				fetch( window.pathJoin( [ restURL, '/godam/v1/media-library/set-video-thumbnail' ] ), {
+				restFetch( window.pathJoin( [ restURL, '/godam/v1/media-library/set-video-thumbnail' ] ), {
 					method: 'POST',
 					headers: {
 						'Content-Type': 'application/json',
-						'X-WP-Nonce': window.wpApiSettings?.nonce || '',
 					},
 					body: JSON.stringify( { attachment_id: attachmentID, thumbnail_url: thumbnailURL } ),
 				} );

@@ -627,7 +627,7 @@ class Pages {
 			wp_register_script(
 				'godam-page-script-onboarding',
 				RTGODAM_URL . 'assets/build/pages/onboarding.min.js',
-				array( 'wp-element', 'wp-i18n', 'wp-components' ),
+				array( 'wp-element', 'wp-i18n', 'wp-components', 'wp-api-fetch' ),
 				file_exists( $onboarding_asset ) ? filemtime( $onboarding_asset ) : RTGODAM_VERSION,
 				true
 			);
@@ -934,7 +934,7 @@ class Pages {
 			wp_register_script(
 				'godam-page-script-dashboard',
 				RTGODAM_URL . 'assets/build/pages/dashboard.min.js',
-				array( 'wp-element' ),
+				array( 'wp-element', 'wp-api-fetch' ),
 				filemtime( RTGODAM_PATH . 'assets/build/pages/dashboard.min.js' ),
 				true
 			);
@@ -1190,7 +1190,7 @@ class Pages {
 			wp_register_script(
 				'godam-page-script-help',
 				RTGODAM_URL . 'assets/build/pages/help.min.js',
-				array( 'wp-element' ),
+				array( 'wp-element', 'wp-api-fetch' ),
 				filemtime( RTGODAM_PATH . 'assets/build/pages/help.min.js' ),
 				true
 			);
@@ -1328,7 +1328,7 @@ class Pages {
 			wp_register_script(
 				'godam-page-script-tools',
 				RTGODAM_URL . 'assets/build/pages/tools.min.js',
-				array( 'wp-element', 'wp-i18n' ),
+				array( 'wp-element', 'wp-i18n', 'wp-api-fetch' ),
 				filemtime( RTGODAM_PATH . 'assets/build/pages/tools.min.js' ),
 				true
 			);
@@ -1502,7 +1502,7 @@ class Pages {
 		wp_register_script(
 			'godam-media-library-tour',
 			RTGODAM_URL . 'assets/build/pages/media-library-tour.min.js',
-			array( 'wp-element', 'wp-components', 'wp-i18n' ),
+			array( 'wp-element', 'wp-components', 'wp-i18n', 'wp-api-fetch' ),
 			filemtime( $asset ),
 			true
 		);

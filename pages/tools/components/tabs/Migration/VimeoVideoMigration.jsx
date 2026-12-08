@@ -14,10 +14,10 @@ import {
 	ExternalLink,
 } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
-import axios from 'axios';
 /**
  * Internal dependencies
  */
+import restClient from '../../../rest-client';
 import ProgressBar from '../../ProgressBar.jsx';
 import { useState, useEffect, useRef, useCallback } from '@wordpress/element';
 import { error } from '@wordpress/icons';
@@ -61,15 +61,9 @@ const VimeoVideoMigration = ( { migrationStatus, setMigrationStatus, showNotice 
 			message: __( 'Starting…', 'godam' ),
 		} ) );
 
-		axios.post( url, {
+		restClient.post( url, {
 			type: 'vimeo',
 			include_acf: Boolean( availableSources?.acf && includeAcf ),
-		},
-		{
-			headers: {
-				'Content-Type': 'application/json',
-				'X-WP-Nonce': window.godamRestRoute?.nonce,
-			},
 		} )
 			.then( ( response ) => {
 				// Check the status in the response data
@@ -102,15 +96,7 @@ const VimeoVideoMigration = ( { migrationStatus, setMigrationStatus, showNotice 
 
 		const url = window.godamRestRoute?.url + 'godam/v1/video-migrate/abort';
 		try {
-			const response = await axios.post( url,
-				{ type: 'vimeo' },
-				{
-					headers: {
-						'Content-Type': 'application/json',
-						'X-WP-Nonce': window.godamRestRoute?.nonce,
-					},
-				},
-			);
+			const response = await restClient.post( url, { type: 'vimeo' } );
 
 			const data = response?.data || {};
 			showNotice( `${ data?.message || '' }`, 'warning' );
@@ -126,12 +112,7 @@ const VimeoVideoMigration = ( { migrationStatus, setMigrationStatus, showNotice 
 		const url = window.godamRestRoute?.url + 'godam/v1/video-migration/status?type=vimeo';
 
 		try {
-			const response = await axios.get( url, {
-				headers: {
-					'Content-Type': 'application/json',
-					'X-WP-Nonce': window.godamRestRoute?.nonce,
-				},
-			} );
+			const response = await restClient.get( url );
 			setMigrationStatus( response.data );
 		} catch ( err ) {}
 	}, [ setMigrationStatus ] );
