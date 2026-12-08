@@ -67,6 +67,29 @@ describe( 'rest-api', () => {
 			} );
 		} );
 
+		it( 'keeps headers given as a Headers instance', async () => {
+			const realHeaders = window.Headers;
+			window.Headers = class {
+				constructor( init ) {
+					this.map = new Map( init instanceof window.Headers ? init.map : init );
+				}
+				set( key, value ) {
+					this.map.set( key, value );
+				}
+				forEach( callback ) {
+					this.map.forEach( callback );
+				}
+			};
+			window.godamRestRoute = { nonce: 'abc123' };
+			window.fetch = jest.fn().mockResolvedValue( response( 200, {} ) );
+
+			await restFetch( sameOrigin( '/wp-json/godam/v1/x' ), { headers: new window.Headers( [ [ 'Content-Type', 'application/json' ] ] ) } );
+
+			const sent = window.fetch.mock.calls[ 0 ][ 1 ].headers;
+			expect( Object.fromEntries( sent.map ) ).toEqual( { 'Content-Type': 'application/json', 'X-WP-Nonce': 'abc123' } );
+			window.Headers = realHeaders;
+		} );
+
 		it( 'never sends the nonce to another origin', async () => {
 			window.godamRestRoute = { nonce: 'abc123' };
 			window.fetch = jest.fn().mockResolvedValue( response( 200, {} ) );
@@ -115,6 +138,18 @@ describe( 'rest-api', () => {
 	} );
 
 	describe( 'refreshRestNonce', () => {
+		it( 'tries again later when no endpoint was known at first', async () => {
+			delete window.ajaxurl;
+			window.fetch = jest.fn().mockResolvedValue( response( 200, 'abcdef12' ) );
+
+			expect( await refreshRestNonce() ).toBe( false );
+
+			window.ajaxurl = '/wp-admin/admin-ajax.php';
+
+			expect( await refreshRestNonce() ).toBe( true );
+			expect( window.fetch ).toHaveBeenCalledTimes( 1 );
+		} );
+
 		it( 'shares one request between concurrent callers', async () => {
 			window.fetch = jest.fn().mockResolvedValue( response( 200, 'abcdef12' ) );
 

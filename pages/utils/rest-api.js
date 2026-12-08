@@ -80,13 +80,13 @@ function nonceEndpoint() {
  */
 export function refreshRestNonce() {
 	if ( ! refreshing ) {
+		const endpoint = nonceEndpoint();
+
+		if ( ! endpoint ) {
+			return Promise.resolve( false );
+		}
+
 		refreshing = ( async () => {
-			const endpoint = nonceEndpoint();
-
-			if ( ! endpoint ) {
-				return false;
-			}
-
 			try {
 				const response = await window.fetch( endpoint, { credentials: 'same-origin' } );
 
@@ -147,6 +147,27 @@ function isSameOrigin( input ) {
 }
 
 /**
+ * The caller's headers with the nonce added, in whichever form fetch() was given
+ * them: a plain object, a Headers instance or an array of pairs.
+ *
+ * @param {Object|Headers|Array|undefined} headers The caller's headers.
+ * @param {string}                         nonce   The REST nonce.
+ * @return {Object|Headers} Headers that include `X-WP-Nonce`.
+ */
+function withNonce( headers, nonce ) {
+	const isPlain = ! headers || ( ! Array.isArray( headers ) && 'function' !== typeof headers.forEach );
+
+	if ( isPlain ) {
+		return { ...headers, 'X-WP-Nonce': nonce };
+	}
+
+	const merged = new window.Headers( headers );
+	merged.set( 'X-WP-Nonce', nonce );
+
+	return merged;
+}
+
+/**
  * fetch() for this site's REST API: sends the current nonce, and when the nonce
  * has expired, fetches a fresh one and retries once.
  *
@@ -154,13 +175,13 @@ function isSameOrigin( input ) {
  * status and body handling.
  *
  * @param {string|URL} input     The URL.
- * @param {Object}     [options] fetch() options; `headers` as a plain object.
+ * @param {Object}     [options] fetch() options.
  * @return {Promise<Response>} The response.
  */
 export async function restFetch( input, options = {} ) {
 	const send = () => {
 		const nonce = isSameOrigin( input ) ? getRestNonce() : '';
-		const headers = nonce ? { ...options.headers, 'X-WP-Nonce': nonce } : options.headers;
+		const headers = nonce ? withNonce( options.headers, nonce ) : options.headers;
 
 		return window.fetch( input, { credentials: 'same-origin', ...options, ...( headers ? { headers } : {} ) } );
 	};
