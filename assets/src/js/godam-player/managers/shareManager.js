@@ -27,6 +27,7 @@ import { formatTime, parseTime, validateTimeString } from '../utils/dataHelpers.
 import { setupFullscreenReparenting, isPlayerFullscreen } from '../utils/fullscreenReparent.js';
 
 import { KEYBOARD_CONTROLS } from '../utils/constants';
+import { copyTextToClipboard } from '../../utils/clipboard.js';
 
 // CSS class names
 const MODAL_CONTAINER_CLASS = 'share-modal-container';
@@ -212,30 +213,12 @@ class ShareManager {
 			setTimeout( resetToDefaultState, COPY_FEEDBACK_DELAY );
 		};
 
-		if ( navigator.clipboard?.writeText ) {
-			navigator.clipboard.writeText( input.value )
-				.then( provideFeedback )
-				.catch( () => {} );
-		} else {
-			this.fallbackCopyToClipboard( input, provideFeedback );
-		}
-	}
-
-	/**
-	 * Fallback method for copying to clipboard when modern API is not available.
-	 *
-	 * @param {HTMLElement} input    - The input element to copy from.
-	 * @param {Function}    callback - Callback to execute on successful copy.
-	 */
-	fallbackCopyToClipboard( input, callback ) {
-		input.select();
-		input.setSelectionRange( 0, 99999 );
-		try {
-			document.execCommand( 'copy' );
-			callback();
-		} catch ( error ) {
-			// Silent fail for old browsers
-		}
+		// Works on plain HTTP too; show success only when the copy landed.
+		copyTextToClipboard( input.value ).then( ( copied ) => {
+			if ( copied ) {
+				provideFeedback();
+			}
+		} );
 	}
 
 	/**

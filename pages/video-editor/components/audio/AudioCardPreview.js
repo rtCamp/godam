@@ -14,6 +14,7 @@ import { __, sprintf } from '@wordpress/i18n';
 /**
  * Internal dependencies
  */
+import { copyTextToClipboard } from '../../../../assets/src/js/utils/clipboard';
 import { getChapterRows } from '../chapters/utils';
 import { parseCaptions, formatClock } from '../transcription/utils';
 import { useGetTranscriptionQuery } from '../../redux/api/transcription';
@@ -167,10 +168,13 @@ const AudioCardPreview = ( { attachmentID, attachmentConfig, sources, onDuration
 	};
 
 	const handleCopyTranscript = async () => {
-		if ( ! cues.length || ! navigator.clipboard?.writeText ) {
+		if ( ! cues.length ) {
 			return;
 		}
-		await navigator.clipboard.writeText( cues.map( ( cue ) => cue.text ).join( '\n' ) );
+		// Works on plain HTTP too; show the check mark only when the copy landed.
+		if ( ! await copyTextToClipboard( cues.map( ( cue ) => cue.text ).join( '\n' ) ) ) {
+			return;
+		}
 		setCopied( true );
 		setTimeout( () => setCopied( false ), 2000 );
 	};
