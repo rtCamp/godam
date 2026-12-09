@@ -625,6 +625,14 @@
 			.video-js .vjs-control-bar {
 				height: 6em !important;
 
+				// The times are placed from the bar's bottom edge but the progress
+				// pill hangs from its top, so lift them by the extra 1em of height
+				// to keep them centred beside the progress line.
+				.vjs-time-control.vjs-current-time,
+				.vjs-time-control.vjs-duration {
+					bottom: 1em;
+				}
+
 				.vjs-volume-panel,
 				.vjs-mute-control,
 				.vjs-fullscreen-control,
