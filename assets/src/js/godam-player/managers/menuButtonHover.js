@@ -1,9 +1,35 @@
 /**
- * CaptionHoverManager
+ * MenuButtonHoverManager
  *
- * Keeps the captions (CC) menu open when hovering over the captions button
- * or the captions submenu, instead of requiring an explicit click.
+ * Opens the control bar menus (captions, settings) while the pointer is over
+ * the button or its menu, and keeps a menu open once it was opened by a click
+ * until it is closed by a second click, a click outside, Escape or picking an
+ * option.
+ *
+ * Whether a menu was opened by a click is read from the Video.js MenuButton
+ * itself (`buttonPressed_`, mirrored in `aria-expanded`). Keeping a separate
+ * flag here let the two drift apart: after picking an option the menu looked
+ * closed but was still "clicked open" here, so the next gear click closed it
+ * again instead of opening it.
  */
+
+/**
+ * Video.js MenuButton components keyed by their wrapper element, so a menu
+ * that is closed from another button can be unpressed as well.
+ *
+ * @type {WeakMap<HTMLElement, Object>}
+ */
+const menuButtonComponents = new WeakMap();
+
+/**
+ * Whether a keyboard event is the Escape key. Video.js 8.19 only checks the
+ * legacy `Esc` value, so Escape never closed a menu.
+ *
+ * @param {KeyboardEvent} event Keyboard event.
+ * @return {boolean} True for Escape.
+ */
+const isEscapeKey = ( event ) => event.key === 'Escape' || event.key === 'Esc';
+
 class MenuButtonHoverManager {
 	constructor( player ) {
 		if ( player.godamMenuButtonHoverManager?.destroy ) {
@@ -57,31 +83,67 @@ class MenuButtonHoverManager {
 			}
 			btnEl.dataset.menuHoverBound = 'true';
 
-			// initialize clicked state per button
-			btnEl.dataset.clickedOpen = 'false';
-			this.attachMenuListeners( btnEl );
+			const component = button || this.findComponentByEl( btnEl );
+			if ( component ) {
+				menuButtonComponents.set( btnEl, component );
+			}
+
+			this.attachMenuListeners( btnEl, component );
 		} );
 	}
 
-	attachMenuListeners( btnEl ) {
+	/**
+	 * Finds the control bar component that renders the given element.
+	 *
+	 * @since n.e.x.t
+	 *
+	 * @param {HTMLElement} el Menu button wrapper element.
+	 * @return {Object|null} Video.js component, or null.
+	 */
+	findComponentByEl( el ) {
+		const children = this.player.controlBar?.children?.() || [];
+		return children.find( ( child ) => child?.el?.() === el ) || null;
+	}
+
+	attachMenuListeners( btnEl, component = null ) {
 		let overBtn = false;
 		let overMenu = false;
 		const getMenuEl = () => btnEl.querySelector( '.vjs-menu' );
+		// The real <button> inside the wrapper; Video.js toggles the menu on it.
+		const getToggleEl = () => btnEl.querySelector( '.vjs-menu-button' );
 		let currentMenuEl = null;
 		const abortController = new AbortController();
 		let menuObserver = null;
 
-		// ensure dataset exists
-		if ( typeof btnEl.dataset.clickedOpen === 'undefined' ) {
-			btnEl.dataset.clickedOpen = 'false';
-		}
+		// Opened by a click (or the keyboard), as Video.js sees it.
+		const isPressed = () => {
+			if ( component ) {
+				return !! component.buttonPressed_;
+			}
+			return getToggleEl()?.getAttribute( 'aria-expanded' ) === 'true';
+		};
 
-		const isClickedOpen = () => btnEl.dataset.clickedOpen === 'true';
+		const isOpen = ( menuEl ) => isPressed() || menuEl.classList.contains( 'vjs-lock-showing' );
+
+		const showMenu = ( menuEl ) => {
+			menuEl.classList.remove( 'vjs-closing', 'vjs-hidden' );
+			menuEl.style.display = 'block';
+			menuEl.classList.add( 'vjs-lock-showing' );
+			this.closeOtherMenus( menuEl );
+		};
+
+		const closeMenu = ( menuEl ) => {
+			if ( component && component.buttonPressed_ && typeof component.unpressButton === 'function' ) {
+				component.unpressButton();
+			}
+			btnEl.classList.remove( 'vjs-hover' );
+			this.hideMenu( menuEl );
+		};
 
 		const update = () => {
 			const menuEl = getMenuEl();
-			// only hide if not hovered and not clicked-open for this button
-			if ( menuEl && ! overBtn && ! overMenu && ! isClickedOpen() ) {
+			// only hide if not hovered and not opened by a click
+			if ( menuEl && ! overBtn && ! overMenu && ! isPressed() ) {
 				this.hideMenu( menuEl );
 			}
 		};
@@ -95,12 +157,10 @@ class MenuButtonHoverManager {
 
 			menuEl.addEventListener( 'mouseenter', () => {
 				overMenu = true;
-				if ( ! isClickedOpen() ) {
-					menuEl.style.display = 'block';
-					menuEl.classList.add( 'vjs-lock-showing' );
+				if ( ! isPressed() ) {
+					showMenu( menuEl );
 					// Keep button in hover state while interacting with menu
 					btnEl.classList.add( 'vjs-hover' );
-					this.closeOtherMenus( menuEl );
 				}
 			}, { signal: abortController.signal } );
 
@@ -111,39 +171,31 @@ class MenuButtonHoverManager {
 			}, { signal: abortController.signal } );
 		};
 
-		// Click toggles state for THIS button only
-		btnEl.addEventListener( 'click', () => {
+		// A click on the button itself. Video.js has already pressed or unpressed
+		// the button (its listener sits on the inner <button>), so follow it.
+		// Clicks on menu items never get here: Video.js stops them at the menu.
+		btnEl.addEventListener( 'click', ( e ) => {
 			const menuEl = getMenuEl();
-			if ( ! menuEl ) {
+			const toggleEl = getToggleEl();
+			if ( ! menuEl || ! toggleEl || ! toggleEl.contains( e.target ) ) {
 				return;
 			}
 
-			// toggle our per-button clicked state
-			const currently = isClickedOpen();
-			if ( ! currently ) {
-				// open this one, mark it clicked-open
-				btnEl.dataset.clickedOpen = 'true';
-				menuEl.style.display = 'block';
-				menuEl.classList.add( 'vjs-lock-showing' );
-				// close other menus AND clear their clicked flags
-				this.closeOtherMenus( menuEl );
+			if ( isPressed() ) {
+				showMenu( menuEl );
 			} else {
-				// user clicked to close
-				btnEl.dataset.clickedOpen = 'false';
-				this.hideMenu( menuEl );
+				closeMenu( menuEl );
 			}
 		}, { signal: abortController.signal } );
 
-		// Hover logic: only affects non-click-opened menus
+		// Hover logic: only affects menus that were not opened by a click
 		btnEl.addEventListener( 'mouseenter', () => {
 			const menuEl = getMenuEl();
 			overBtn = true;
-			if ( menuEl && ! isClickedOpen() ) {
-				menuEl.style.display = 'block';
-				menuEl.classList.add( 'vjs-lock-showing' );
+			if ( menuEl && ! isPressed() ) {
+				showMenu( menuEl );
 				// Add vjs-hover class to button to maintain active state in Safari
 				btnEl.classList.add( 'vjs-hover' );
-				this.closeOtherMenus( menuEl );
 			}
 		}, { signal: abortController.signal } );
 
@@ -153,17 +205,30 @@ class MenuButtonHoverManager {
 			setTimeout( update, 500 ); // small delay to allow moving between
 		}, { signal: abortController.signal } );
 
-		// Detect outside clicks to reset clickedOpen for the specific button
+		// Close on a click outside this button and its menu.
 		document.addEventListener( 'click', ( e ) => {
 			const menuEl = getMenuEl();
-			if ( ! menuEl ) {
+			if ( ! menuEl || ! isOpen( menuEl ) ) {
 				return;
 			}
 
-			// If clicked outside of this button/menu, clear its clicked flag and hide
-			if ( ! btnEl.contains( e.target ) && ! menuEl.contains( e.target ) ) {
-				btnEl.dataset.clickedOpen = 'false';
-				this.hideMenu( menuEl );
+			if ( ! btnEl.contains( e.target ) ) {
+				closeMenu( menuEl );
+			}
+		}, { signal: abortController.signal } );
+
+		// Close on Escape, and give focus back to the button if it was in the menu.
+		document.addEventListener( 'keydown', ( e ) => {
+			const menuEl = getMenuEl();
+			if ( ! isEscapeKey( e ) || ! menuEl || ! isOpen( menuEl ) ) {
+				return;
+			}
+
+			const hadFocus = btnEl.contains( btnEl.ownerDocument.activeElement );
+			closeMenu( menuEl );
+
+			if ( hadFocus ) {
+				getToggleEl()?.focus();
 			}
 		}, { signal: abortController.signal } );
 
@@ -178,8 +243,8 @@ class MenuButtonHoverManager {
 			abortController.abort();
 			menuObserver?.disconnect();
 			menuObserver = null;
+			menuButtonComponents.delete( btnEl );
 			delete btnEl.dataset.menuHoverBound;
-			delete btnEl.dataset.clickedOpen;
 		} );
 	}
 
@@ -203,12 +268,6 @@ class MenuButtonHoverManager {
 			return;
 		}
 
-		// also clear the clicked state of its parent button (if present)
-		const parentBtn = menuEl.parentElement;
-		if ( parentBtn && parentBtn.dataset ) {
-			parentBtn.dataset.clickedOpen = 'false';
-		}
-
 		// Start fade-out
 		menuEl.classList.add( 'vjs-closing' );
 		menuEl.classList.remove( 'vjs-lock-showing' );
@@ -229,14 +288,13 @@ class MenuButtonHoverManager {
 		}, 300 );
 	}
 
-	// Hide other menus when entering a new one — also clear their clickedOpen
+	// Hide other menus when entering a new one, and unpress their buttons
 	closeOtherMenus( currentMenu ) {
 		document.querySelectorAll( '.vjs-menu' ).forEach( ( menu ) => {
 			if ( menu !== currentMenu ) {
-				// clear clickedOpen flag on the parent button if present
-				const parentBtn = menu.parentElement;
-				if ( parentBtn && parentBtn.dataset ) {
-					parentBtn.dataset.clickedOpen = 'false';
+				const otherComponent = menuButtonComponents.get( menu.parentElement );
+				if ( otherComponent?.buttonPressed_ && typeof otherComponent.unpressButton === 'function' ) {
+					otherComponent.unpressButton();
 				}
 
 				menu.classList.remove( 'vjs-lock-showing' );
