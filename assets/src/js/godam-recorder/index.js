@@ -18,6 +18,7 @@ import { __, sprintf } from '@wordpress/i18n';
  * Internal dependencies
  */
 import { forgetGravityFormsSavedFile, hasGravityFormsSavedFile } from './gravity-forms-saved-file';
+import { isScreenCaptureSupported } from './screen-capture-support';
 
 /**
  * Finds the file input and trigger button that belong to a recorder container.
@@ -240,7 +241,12 @@ class UppyVideoUploader {
 			enabledPlugins.push( 'Webcam' );
 		}
 
-		if ( this.selectorArray.includes( 'screen_capture' ) ) {
+		// Most mobile browsers cannot record the screen. Offering the option there opens a
+		// blank panel, so leave it out and say why instead.
+		const screenCaptureRequested = this.selectorArray.includes( 'screen_capture' );
+		const useScreenCapture = screenCaptureRequested && isScreenCaptureSupported();
+
+		if ( useScreenCapture ) {
 			enabledPlugins.push( 'ScreenCapture' );
 		}
 
@@ -257,6 +263,9 @@ class UppyVideoUploader {
 				showProgressDetails: true,
 				plugins: enabledPlugins,
 				disableLocalFiles: ! localFileInput,
+				note: screenCaptureRequested && ! useScreenCapture
+					? __( 'Screen recording is not supported on this device or browser.', 'godam' )
+					: null,
 				target: this.uppyModalTargetId ? `#${ this.uppyModalTargetId }` : 'body',
 			} )
 			.use( GoldenRetriever, { expires: 10 * 60 * 1000 } ); // 10 min persistence.
@@ -272,7 +281,7 @@ class UppyVideoUploader {
 		}
 
 		// Optional ScreenCapture support.
-		if ( this.selectorArray.includes( 'screen_capture' ) ) {
+		if ( useScreenCapture ) {
 			this.uppy.use( ScreenCapture, { audio: true } );
 		}
 
