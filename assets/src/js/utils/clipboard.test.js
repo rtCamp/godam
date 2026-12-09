@@ -92,6 +92,39 @@ describe( 'copyTextToClipboard', () => {
 		await expect( copyTextToClipboard( 'nope' ) ).resolves.toBe( false );
 	} );
 
+	it( 'puts the textarea inside the fullscreen element, so fullscreen players can copy', async () => {
+		const player = document.createElement( 'div' );
+		document.body.appendChild( player );
+		Object.defineProperty( document, 'fullscreenElement', { value: player, configurable: true } );
+		execCommand.mockImplementation( () => {
+			execCommand.parent = document.querySelector( 'textarea' )?.parentElement;
+			return true;
+		} );
+
+		await expect( copyTextToClipboard( 'fullscreen' ) ).resolves.toBe( true );
+
+		expect( execCommand.parent ).toBe( player );
+		expect( player.querySelector( 'textarea' ) ).toBeNull();
+		delete document.fullscreenElement;
+		player.remove();
+	} );
+
+	it( 'falls back to the body when the fullscreen element is a video', async () => {
+		const video = document.createElement( 'video' );
+		document.body.appendChild( video );
+		Object.defineProperty( document, 'fullscreenElement', { value: video, configurable: true } );
+		execCommand.mockImplementation( () => {
+			execCommand.parent = document.querySelector( 'textarea' )?.parentElement;
+			return true;
+		} );
+
+		await expect( copyTextToClipboard( 'video' ) ).resolves.toBe( true );
+
+		expect( execCommand.parent ).toBe( document.body );
+		delete document.fullscreenElement;
+		video.remove();
+	} );
+
 	it( 'gives focus back to the element that had it', async () => {
 		const button = document.createElement( 'button' );
 		document.body.appendChild( button );

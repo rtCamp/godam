@@ -19,6 +19,28 @@
  */
 
 /**
+ * Where to put the hidden textarea.
+ *
+ * In fullscreen only the fullscreen element's subtree renders, so a textarea
+ * on `document.body` would sit outside it and focusing it can fail or drop the
+ * viewer out of fullscreen. Use the fullscreen element when there is one that
+ * can hold children; a fullscreen `<video>` or `<iframe>` cannot, so those fall
+ * back to the body, as does iOS's CSS-only player fullscreen.
+ *
+ * @since n.e.x.t
+ *
+ * @param {Document} ownerDocument The document to copy in.
+ * @return {HTMLElement} The element to append the textarea to.
+ */
+function getCopyContainer( ownerDocument ) {
+	const fullscreenElement = ownerDocument.fullscreenElement || ownerDocument.webkitFullscreenElement;
+	if ( fullscreenElement && ! /^(VIDEO|AUDIO|IFRAME|IMG|CANVAS|EMBED|OBJECT)$/.test( fullscreenElement.tagName ) ) {
+		return fullscreenElement;
+	}
+	return ownerDocument.body;
+}
+
+/**
  * Copy text through a hidden, read-only textarea and `execCommand( 'copy' )`.
  *
  * Restores focus and the page's previous selection afterwards, so keyboard
@@ -39,7 +61,7 @@ export function copyWithExecCommand( text ) {
 	const selection = ownerDocument.getSelection ? ownerDocument.getSelection() : null;
 	const previousRange = selection && selection.rangeCount > 0 ? selection.getRangeAt( 0 ) : null;
 
-	const field = document.createElement( 'textarea' );
+	const field = ownerDocument.createElement( 'textarea' );
 	field.value = text;
 	field.setAttribute( 'readonly', '' );
 	field.setAttribute( 'aria-hidden', 'true' );
@@ -48,7 +70,7 @@ export function copyWithExecCommand( text ) {
 	field.style.top = '0';
 	field.style.left = '-9999px';
 	field.style.opacity = '0';
-	document.body.appendChild( field );
+	getCopyContainer( ownerDocument ).appendChild( field );
 
 	let copied = false;
 	try {
