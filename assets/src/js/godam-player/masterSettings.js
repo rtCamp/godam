@@ -78,6 +78,7 @@ class SettingsButton extends videojs.getComponent( 'MenuButton' ) {
 	handleClick( event ) {
 		// If we're in a submenu (originalItems_ exists), reset to default menu
 		if ( this.originalItems_ ) {
+			this.detachOutsideClickListener();
 			this.resetToDefaultMenu();
 		}
 
@@ -86,11 +87,23 @@ class SettingsButton extends videojs.getComponent( 'MenuButton' ) {
 	}
 
 	// Method for the outside click listener
-	outsideClickListener() {
-		if ( this.el() ) {
-			this.menu.unlockShowing();
-			this.resetToDefaultMenu();
+	outsideClickListener( event ) {
+		if ( ! this.el() ) {
+			return;
 		}
+
+		// A click or tap on the settings button or its menu is not outside.
+		if ( event?.target && this.el().contains( event.target ) ) {
+			return;
+		}
+
+		this.detachOutsideClickListener();
+		if ( this.buttonPressed_ ) {
+			this.unpressButton();
+		} else {
+			this.menu.unlockShowing();
+		}
+		this.resetToDefaultMenu();
 	}
 
 	// Method to add an event listener to close the settings menu when clicked outside
@@ -99,16 +112,19 @@ class SettingsButton extends videojs.getComponent( 'MenuButton' ) {
 			return;
 		}
 
-		// Attach a new outside click listener and store its reference
+		// Replace any listener left from an earlier submenu, so a stale one
+		// cannot close the menu again on the next gear click.
+		this.detachOutsideClickListener();
 		this._outsideClickListener = this.outsideClickListener.bind( this );
-		document.addEventListener( 'click', this._outsideClickListener, { once: true } );
-		document.addEventListener( 'touchstart', this._outsideClickListener, { once: true } );
+		document.addEventListener( 'click', this._outsideClickListener );
+		document.addEventListener( 'touchstart', this._outsideClickListener );
 	}
 
 	// Method to detach the outside click listener
 	detachOutsideClickListener() {
 		if ( this._outsideClickListener ) {
 			document.removeEventListener( 'click', this._outsideClickListener );
+			document.removeEventListener( 'touchstart', this._outsideClickListener );
 			this._outsideClickListener = null;
 		}
 	}
@@ -144,14 +160,37 @@ class SettingsButton extends videojs.getComponent( 'MenuButton' ) {
 
 // Utility function to close menu and reset to default menu
 function closeAndResetMenu( menuButton ) {
+	// Unpress rather than only hiding the menu, so Video.js does not still
+	// count it as open and swallow the next gear click.
+	menuButton.unpressButton();
 	menuButton.menu.hide();
-	menuButton.menu.unlockShowing();
+	menuButton.detachOutsideClickListener();
 	menuButton.resetToDefaultMenu(); // reset to default menu
 
 	// On mobile, hide controls as well
 	if ( menuButton.player_ ) {
 		menuButton.player_.userActive( false );
 	}
+}
+
+/**
+ * Keeps the settings menu open after its items were swapped.
+ *
+ * Video.js closes the menu when the focused item is removed from it, which
+ * happens when a submenu opens or the Back item is used. Press the button
+ * again once the click is done, so the menu stays open and a gear click, an
+ * outside click or Escape closes it like the main menu.
+ *
+ * @since n.e.x.t
+ *
+ * @param {Object} menuButton Settings menu button.
+ */
+function keepMenuOpen( menuButton ) {
+	setTimeout( () => {
+		if ( menuButton.el() && ! menuButton.buttonPressed_ ) {
+			menuButton.pressButton();
+		}
+	}, 0 );
 }
 
 // Add listener on video element to hide controls on mobile tap
@@ -222,6 +261,7 @@ function openSubmenu( menuButton, items, title = '' ) {
 		handleClick() {
 			// Use the resetToDefaultMenu method from the settings button
 			menuButton.resetToDefaultMenu();
+			keepMenuOpen( menuButton );
 		}
 	}
 
@@ -332,6 +372,8 @@ function openSubmenu( menuButton, items, title = '' ) {
 	// Force menu to update
 	menuButton.menu.show();
 
+	keepMenuOpen( menuButton );
+
 	// Ensure the outside click listener is attached
 	if ( menuButton && typeof menuButton.attachOutsideClickListener === 'function' ) {
 		menuButton.attachOutsideClickListener();
@@ -417,13 +459,6 @@ class SpeedMenuItem extends videojs.getComponent( 'MenuItem' ) {
 			],
 			'Speed',
 		);
-
-		// Fix: re-focus and ensure menu behaves consistently
-		setTimeout( () => {
-			settingsButton.el_.focus();
-			settingsButton.menuButtonPressed_ = true; // maintain pressed state
-			settingsButton.menu.lockShowing(); // keep menu visible
-		}, 0 );
 	}
 }
 
