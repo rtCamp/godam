@@ -1,3 +1,5 @@
+@use './touch-controls' as touch;
+
 .godam-pills-skin {
 	container-type: inline-size;
 	container-name: godam-player-pills-skin;
@@ -223,6 +225,54 @@
 				.vjs-menu-item-text span {
 					display: flex;
 				}
+			}
+		}
+	}
+}
+
+/*
+ * Touch devices: bigger tap targets in the pill-shaped control bar. Gated on a
+ * coarse pointer so mouse users keep the current layout. The play and skip
+ * buttons sit in the middle of the video and keep their size.
+ */
+@media (pointer: coarse) {
+
+	.godam-pills-skin {
+
+		@container godam-player-pills-skin (max-width: 480px) {
+
+			.video-js .vjs-control-bar {
+				padding: 0 touch.$edge-inset 0 10px;
+
+				.vjs-volume-panel,
+				.vjs-mute-control,
+				.vjs-fullscreen-control,
+				.vjs-settings-button,
+				.vjs-subs-caps-button {
+					height: touch.$control-height !important;
+					width: touch.$control-width !important;
+
+					.vjs-icon-placeholder::before {
+						line-height: touch.$icon-line-height;
+					}
+				}
+
+				.vjs-progress-control {
+					height: touch.$control-height !important;
+				}
+			}
+
+			// Keep captions above the taller pill.
+			.vjs-text-track-display {
+				bottom: 5em !important;
+			}
+		}
+
+		@container godam-player-pills-skin (min-width: 481px) {
+
+			.video-js {
+
+				@include touch.control-row($edge-padding: false);
 			}
 		}
 	}

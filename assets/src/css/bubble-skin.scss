@@ -1,3 +1,5 @@
+@use './touch-controls' as touch;
+
 .godam-bubble-skin {
 	container-type: inline-size;
 	container-name: godam-player-bubble-skin;
@@ -605,6 +607,68 @@
 		.godam-transcript-icon {
 			height: 12px;
 			width: 12px;
+		}
+	}
+}
+
+/*
+ * Touch devices: bigger tap targets and an even gap between the bottom-row
+ * bubbles. Gated on a coarse pointer so mouse users keep the current layout.
+ * The play and skip buttons sit in the middle of the video and keep their size.
+ */
+@media (pointer: coarse) {
+
+	.godam-bubble-skin {
+
+		@container godam-player-bubble-skin (max-width: 480px) {
+
+			.video-js .vjs-control-bar {
+				height: 6em !important;
+
+				// The times are placed from the bar's bottom edge but the progress
+				// pill hangs from its top, so lift them by the extra 1em of height
+				// to keep them centred beside the progress line.
+				.vjs-time-control.vjs-current-time,
+				.vjs-time-control.vjs-duration {
+					bottom: 1em;
+				}
+
+				.vjs-volume-panel,
+				.vjs-mute-control,
+				.vjs-fullscreen-control,
+				.vjs-settings-button,
+				div.vjs-subs-caps-button {
+					height: touch.$control-height !important;
+					width: touch.$control-width !important;
+
+					.vjs-icon-placeholder::before {
+						line-height: touch.$icon-line-height;
+					}
+				}
+
+				// The skin's own 10px edge inset, then a 4px gap between bubbles.
+				.vjs-fullscreen-control {
+					right: 10px;
+				}
+
+				.vjs-settings-button {
+					right: 10px + touch.$control-width + touch.$edge-inset;
+				}
+
+				div.vjs-subs-caps-button {
+					right: 10px + 2 * ( touch.$control-width + touch.$edge-inset ) !important;
+				}
+
+				// The mute bubble sits 8px into its panel, so the panel moves 8px
+				// further left to keep the same gap.
+				.vjs-volume-panel {
+					right: 18px + 3 * ( touch.$control-width + touch.$edge-inset );
+				}
+
+				&:has(.vjs-subs-caps-button.vjs-hidden) .vjs-volume-panel {
+					right: 18px + 2 * ( touch.$control-width + touch.$edge-inset );
+				}
+			}
 		}
 	}
 }
