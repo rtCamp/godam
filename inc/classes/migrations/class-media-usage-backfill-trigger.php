@@ -37,9 +37,13 @@ defined( 'ABSPATH' ) || exit;
  *
  * 1. `Runner::maybe_run()` (hooked to `init`) calls `maybe_run()` once the stored
  *    db version is behind the current plugin version.
- * 2. `maybe_run()` calls {@see Media_Usage_Backfill::start()} (unless the backfill
- *    is already running or finished), which is idempotent: it begins a fresh run,
- *    no-ops an already-pending one, or reschedules a dropped batch.
+ * 2. `maybe_run()` makes sure the site has Action Scheduler tables (creating
+ *    them for a subsite that has never served a request), then calls
+ *    {@see Media_Usage_Backfill::start()} (unless the backfill is already running
+ *    or finished), which is idempotent: it begins a fresh run, no-ops an
+ *    already-pending one, or reschedules a dropped batch. If the first batch
+ *    cannot be queued, start() leaves the status as it was and this returns
+ *    false, so the runner retries on a later request.
  * 3. It then returns true as soon as the backfill is kicked off — running, or
  *    finished — so the runner advances the stored version immediately. The
  *    Action Scheduler batch chain (and the Tools page) own progress and
@@ -71,8 +75,10 @@ class Media_Usage_Backfill_Trigger {
 	 * Returns true once the backfill has been kicked off (running) or finished
 	 * (completed, or manually stopped), so the runner advances the stored db
 	 * version and does not babysit the long-running batch chain. Returns false
-	 * only when Action Scheduler is not yet loaded, so the runner retries on a
-	 * later request rather than advancing past an un-started backfill.
+	 * when the backfill could not be started: Action Scheduler is not loaded
+	 * yet, its tables for this site are missing and could not be created, or
+	 * the first batch could not be queued. The runner then retries on a later
+	 * request rather than advancing past an un-started backfill.
 	 *
 	 * @since 1.13.0
 	 *
@@ -95,9 +101,11 @@ class Media_Usage_Backfill_Trigger {
 
 		// Action Scheduler creates a site's tables on a request to that site. On
 		// multisite the runner walks every subsite with switch_to_blog(), so a
-		// subsite nobody has opened yet has no tables and the batch could not be
-		// queued. Report incomplete so the runner retries once the site has them.
-		if ( ! self::action_scheduler_tables_exist() ) {
+		// subsite nobody has opened yet (or one that never serves a request, like
+		// an archived or spam site) has no tables and the batch could not be
+		// queued. Create them here rather than wait: waiting would hold this
+		// subsite, and with it the network-wide db version, back for good.
+		if ( ! self::ensure_action_scheduler_tables() ) {
 			return false;
 		}
 
@@ -106,6 +114,32 @@ class Media_Usage_Backfill_Trigger {
 		Media_Usage_Backfill::get_instance()->start();
 
 		return self::is_kicked_off( get_option( Media_Usage_Backfill::OPT_STATUS, Media_Usage_Backfill::STATUS_IDLE ) );
+	}
+
+	/**
+	 * Make sure Action Scheduler's tables exist for the current site.
+	 *
+	 * Creates them through Action Scheduler's own schema classes when they are
+	 * missing. Those classes build table names from `$wpdb->prefix`, so after
+	 * switch_to_blog() they create the current subsite's tables.
+	 *
+	 * @since n.e.x.t
+	 *
+	 * @return bool True when the tables exist (or were just created).
+	 */
+	private static function ensure_action_scheduler_tables(): bool {
+		if ( self::action_scheduler_tables_exist() ) {
+			return true;
+		}
+
+		if ( ! class_exists( '\ActionScheduler_StoreSchema' ) || ! class_exists( '\ActionScheduler_LoggerSchema' ) ) {
+			return false;
+		}
+
+		( new \ActionScheduler_StoreSchema() )->register_tables( true );
+		( new \ActionScheduler_LoggerSchema() )->register_tables( true );
+
+		return self::action_scheduler_tables_exist();
 	}
 
 	/**
@@ -121,7 +155,11 @@ class Media_Usage_Backfill_Trigger {
 		$table = $wpdb->prefix . 'actionscheduler_actions';
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- One-off schema check, must not be cached.
-		return $table === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) );
+		$found = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) );
+
+		// Case-insensitive: with lower_case_table_names=1/2, MySQL reports the
+		// name in lowercase even when the table prefix has capitals.
+		return is_string( $found ) && 0 === strcasecmp( $table, $found );
 	}
 
 	/**
