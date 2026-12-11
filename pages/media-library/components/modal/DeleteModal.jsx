@@ -17,6 +17,7 @@ import { closeModal, deleteFolder, updateSnackbar } from '../../redux/slice/fold
 import { useDeleteFolderMutation, useBulkDeleteFoldersMutation } from '../../redux/api/folders';
 import './scss/modal.scss';
 import { triggerFilterChange } from '../../data/media-grid';
+import { getFailureSnackbarType } from '../../data/utilities';
 
 const DeleteModal = () => {
 	const [ isLoading, setIsLoading ] = useState( false );
@@ -79,6 +80,9 @@ const DeleteModal = () => {
 			dispatch( updateSnackbar(
 				{
 					message: partialMessage || ( isMultiSelecting ? __( 'Folders deleted successfully', 'godam' ) : __( 'Folder deleted successfully', 'godam' ) ),
+					// A partial result is a 200 body with an `errors` array, so there is no
+					// single code to classify; its usual cause is a locked folder, which
+					// the full-failure path below also reports as a `fail`.
 					type: partialMessage ? 'fail' : 'success',
 				},
 			) );
@@ -88,7 +92,7 @@ const DeleteModal = () => {
 			dispatch( updateSnackbar(
 				{
 					message: error?.message || error?.data?.message || __( 'Failed to delete folder', 'godam' ),
-					type: 'fail',
+					type: getFailureSnackbarType( error ),
 				},
 			) );
 		} finally {

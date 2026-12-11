@@ -212,3 +212,8 @@ $depth-indent: 12px;
 		white-space: nowrap;
 	}
 }
+
+// A failed move, shown inside the picker (see MoveToFolderModal).
+.move-to-folder__notice {
+	margin: 0 0 12px;
+}

@@ -23,6 +23,7 @@ import {
 import { parseCaptions, formatClock, formatBytes, getGenerateRefusal } from './utils';
 import { TRANSCRIBE_LANGUAGES } from './languages';
 import CaptionManager from './CaptionManager';
+import ContactSupportLink from '../../../shared/ContactSupportLink';
 
 const BoltIcon = (
 	<svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
@@ -52,7 +53,9 @@ const Transcription = ( { attachmentID, duration, fileSize } ) => {
 	const [ isGenerating, setIsGenerating ] = useState( false );
 	const [ cues, setCues ] = useState( [] );
 	const [ cuesLoading, setCuesLoading ] = useState( false );
-	const [ error, setError ] = useState( '' );
+	// `{ message, showSupport }`: `showSupport` is false for a message the user caused
+	// (the wrong kind of file), true for a real failure, which gets a Contact Support link.
+	const [ error, setError ] = useState( null );
 	const [ confirmDelete, setConfirmDelete ] = useState( false );
 	// Empty = the account's default transcription language, set in GoDAM Central.
 	const [ language, setLanguage ] = useState( '' );
@@ -87,7 +90,7 @@ const Transcription = ( { attachmentID, duration, fileSize } ) => {
 		if ( isGenerating && ( isReady || status === 'Failed' ) ) {
 			setIsGenerating( false );
 			if ( status === 'Failed' ) {
-				setError( __( 'Transcription failed. Please try again.', 'godam' ) );
+				setError( { message: __( 'Transcription failed. Please try again.', 'godam' ), showSupport: true } );
 			}
 		}
 	}, [ isGenerating, isReady, status ] );
@@ -123,7 +126,7 @@ const Transcription = ( { attachmentID, duration, fileSize } ) => {
 	}, [ transcriptPath ] );
 
 	const handleGenerate = async () => {
-		setError( '' );
+		setError( null );
 		setIsGenerating( true );
 		try {
 			// An empty language is left out of the request, so Central uses the
@@ -139,11 +142,11 @@ const Transcription = ( { attachmentID, duration, fileSize } ) => {
 			const refusal = getGenerateRefusal( result );
 			if ( null !== refusal ) {
 				setIsGenerating( false );
-				setError( refusal || __( 'Could not start transcription. Please try again.', 'godam' ) );
+				setError( { message: refusal || __( 'Could not start transcription. Please try again.', 'godam' ), showSupport: true } );
 			}
 		} catch ( err ) {
 			setIsGenerating( false );
-			setError( err?.data?.message || __( 'Could not start transcription. Please try again.', 'godam' ) );
+			setError( { message: err?.data?.message || __( 'Could not start transcription. Please try again.', 'godam' ), showSupport: true } );
 		}
 	};
 
@@ -151,7 +154,7 @@ const Transcription = ( { attachmentID, duration, fileSize } ) => {
 	// Used by both "Upload File" (empty state) and "Replace" (ready state) — a
 	// quiet action with no progress/success messaging; the panel just updates.
 	const handleUpload = () => {
-		setError( '' );
+		setError( null );
 		const frame = wp.media( {
 			title: __( 'Select a caption file', 'godam' ),
 			button: { text: __( 'Use this file', 'godam' ) },
@@ -163,13 +166,13 @@ const Transcription = ( { attachmentID, duration, fileSize } ) => {
 			const attachment = frame.state().get( 'selection' ).first().toJSON();
 			const url = attachment?.url || '';
 			if ( ! /\.(vtt|srt)$/i.test( url ) ) {
-				setError( __( 'Please choose a .vtt or .srt caption file.', 'godam' ) );
+				setError( { message: __( 'Please choose a .vtt or .srt caption file.', 'godam' ), showSupport: false } );
 				return;
 			}
 			try {
 				await uploadTranscription( { attachmentID, url } ).unwrap();
 			} catch ( err ) {
-				setError( err?.data?.message || __( 'Could not attach the caption file.', 'godam' ) );
+				setError( { message: err?.data?.message || __( 'Could not attach the caption file.', 'godam' ), showSupport: true } );
 			}
 		} );
 
@@ -178,12 +181,12 @@ const Transcription = ( { attachmentID, duration, fileSize } ) => {
 
 	const handleDelete = async () => {
 		setConfirmDelete( false );
-		setError( '' );
+		setError( null );
 		try {
 			await deleteTranscription( attachmentID ).unwrap();
 			setCues( [] );
 		} catch ( err ) {
-			setError( err?.data?.message || __( 'Could not remove the transcript.', 'godam' ) );
+			setError( { message: err?.data?.message || __( 'Could not remove the transcript.', 'godam' ), showSupport: true } );
 		}
 	};
 
@@ -205,8 +208,9 @@ const Transcription = ( { attachmentID, duration, fileSize } ) => {
 
 			<div className="godam-ve-transcription__body">
 				{ error && (
-					<Notice status="error" isDismissible onRemove={ () => setError( '' ) }>
-						{ error }
+					<Notice status="error" isDismissible onRemove={ () => setError( null ) }>
+						{ error.message }
+						{ error.showSupport && <ContactSupportLink testId="godam-video-editor-transcription-link-contact-support" /> }
 					</Notice>
 				) }
 

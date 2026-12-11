@@ -7,7 +7,7 @@ import { useDispatch, useSelector } from 'react-redux';
 /**
  * WordPress dependencies
  */
-import { Button, Modal, SearchControl, Spinner } from '@wordpress/components';
+import { Button, Modal, Notice, SearchControl, Spinner } from '@wordpress/components';
 import { Icon, lock } from '@wordpress/icons';
 import { __, _n, sprintf } from '@wordpress/i18n';
 
@@ -19,6 +19,7 @@ import { useSearchFoldersQuery } from '../../redux/api/folders';
 import { utilities } from '../../data/utilities';
 import useMoveAttachments, { UNCATEGORIZED_ID } from '../../hooks/useMoveAttachments';
 import { useIsPrimarySidebar } from '../../context/sidebar-root.jsx';
+import ContactSupportLink from '../../../shared/ContactSupportLink';
 import './scss/modal.scss';
 import './scss/move-to-folder-modal.scss';
 
@@ -193,6 +194,26 @@ const MoveToFolderModal = () => {
 		? ( !! searchData && searchData.currentPage < searchData.totalPages )
 		: page.current < page.totalPages;
 
+	// The last failed move (`{ message, type }`), shown inside the modal.
+	const [ moveFailure, setMoveFailure ] = useState( null );
+
+	// The refresh a failed move handed back. A failed move can still have moved some
+	// items, so the view is re-read, but only once the picker closes: in list view
+	// that refresh is a page reload, which would take the in-modal notice with it.
+	const pendingRefresh = useRef( null );
+
+	// A new picker starts without the last one's failure; a closed one runs the
+	// refresh it held back.
+	useEffect( () => {
+		if ( ! isOpen ) {
+			setMoveFailure( null );
+
+			const refresh = pendingRefresh.current;
+			pendingRefresh.current = null;
+			refresh?.();
+		}
+	}, [ isOpen ] );
+
 	const handleClose = () => {
 		if ( ! isMoving ) {
 			dispatch( closeMoveToFolder() );
@@ -204,16 +225,29 @@ const MoveToFolderModal = () => {
 			return;
 		}
 
-		const { success } = await moveAttachments( {
+		setMoveFailure( null );
+
+		// The failure is shown in the modal, not as the page's toast: the toast is
+		// portalled to <body>, outside the modal's focus trap, so a keyboard user
+		// could not reach its Contact Support link without closing the picker.
+		const { success, notice, refresh } = await moveAttachments( {
 			attachmentIds,
 			targetFolderId,
 			sourceFolderId: selectedFolder?.id,
+			notify: false,
 		} );
 
 		// Keep the modal open on failure so a different destination can be chosen
 		// without starting over.
 		if ( success ) {
+			// The successful move has refreshed the view already.
+			pendingRefresh.current = null;
 			dispatch( closeMoveToFolder() );
+		} else if ( notice ) {
+			if ( refresh ) {
+				pendingRefresh.current = refresh;
+			}
+			setMoveFailure( notice );
 		}
 	};
 
@@ -318,6 +352,19 @@ const MoveToFolderModal = () => {
 					</div>
 				) }
 			</div>
+
+			{ moveFailure && (
+				<Notice
+					className="move-to-folder__notice"
+					status={ 'error' === moveFailure.type ? 'error' : 'warning' }
+					onRemove={ () => setMoveFailure( null ) }
+				>
+					{ moveFailure.message }
+					{ 'error' === moveFailure.type && (
+						<ContactSupportLink className="godam-support-link-inline" testId="godam-media-library-link-contact-support" />
+					) }
+				</Notice>
+			) }
 
 			<div className="modal__button-group move-to-folder__footer">
 				<Button

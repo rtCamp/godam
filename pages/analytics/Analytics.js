@@ -37,8 +37,8 @@ import VideoLayerTimeline from './VideoLayerTimeline.js';
 import Placements from './components/Placements';
 import videojs from 'video.js';
 import { arrowLeft, info } from '@wordpress/icons';
-import { ERROR_TYPE } from '../shared/enums';
 import AnalyticsUnavailableNotice from '../shared/AnalyticsUnavailableNotice';
+import useAnalyticsOutage from '../shared/useAnalyticsOutage';
 import AnalyticsForbiddenNotice, { isAnalyticsForbidden } from './AnalyticsForbiddenNotice';
 import { canViewStoreData } from '../shared/canViewStoreData';
 import { formatWatchTime } from '../utils/formatters';
@@ -131,9 +131,11 @@ const Analytics = ( { attachmentID } ) => {
 	// video length used by the layer timeline, and the A/B comparison baseline.
 	const {
 		data: analyticsDataFetched,
-		isLoading: isAnalyticsDataLoading,
-		isError: isAnalyticsDataError,
 		error: analyticsDataError,
+		isLoading: isAnalyticsDataLoading,
+		isFetching: isAnalyticsDataFetching,
+		isError: isAnalyticsDataError,
+		refetch: refetchAnalyticsData,
 	} = useFetchAnalyticsDataQuery(
 		{ videoId: attachmentID, siteUrl },
 		{ skip: ! attachmentID || shouldSkipAnalytics },
@@ -202,10 +204,27 @@ const Analytics = ( { attachmentID } ) => {
 
 	// Connected, but the analytics backend is unreachable (server down) or returned
 	// a microservice error. Gated on a valid key so it never shows for a
-	// disconnected site — that case is handled by the onboarding overlay.
+	// disconnected site — that case is handled by the onboarding overlay. Held
+	// steady while "Try again" is in flight, so the page doesn't flash empty.
 	// The route refused this video for this user (an Author opening someone else's video), not an outage.
 	const analyticsForbidden = isAnalyticsDataError && isAnalyticsForbidden( analyticsDataError );
-	const analyticsUnreachable = !! window.userData?.validApiKey && !! attachmentID && ! shouldSkipAnalytics && ! analyticsForbidden && ( isAnalyticsDataError || analyticsDataFetched?.errorType === ERROR_TYPE.MICROSERVICE_ERROR );
+	const analyticsOutage = useAnalyticsOutage( {
+		enabled: !! window.userData?.validApiKey && !! attachmentID && ! shouldSkipAnalytics && ! analyticsForbidden,
+		isError: isAnalyticsDataError,
+		isFetching: isAnalyticsDataFetching,
+		data: analyticsDataFetched,
+		error: analyticsDataError,
+	} );
+	const analyticsUnreachable = analyticsOutage.unreachable;
+
+	// "Try again" just worked: bring the loading bar back (the outage hid it)
+	// until the charts have drawn and hide it again.
+	useEffect( () => {
+		const loadingEl = document.getElementById( 'loading-analytics-animation' );
+		if ( analyticsOutage.recoveries && loadingEl ) {
+			loadingEl.style.display = '';
+		}
+	}, [ analyticsOutage.recoveries ] );
 
 	// charts.js (KPIs + geography + Views-by-Source) renders from this global.
 	window.analyticsDataFetched = rangedAnalyticsData ?? analyticsDataFetched;
@@ -560,7 +579,15 @@ const Analytics = ( { attachmentID } ) => {
 				</div>
 			</div>
 
-			{ analyticsUnreachable && <AnalyticsUnavailableNotice area="analytics" /> }
+			{ analyticsUnreachable && (
+				<AnalyticsUnavailableNotice
+					area="analytics"
+					onRetry={ refetchAnalyticsData }
+					checking={ analyticsOutage.checking }
+					lastChecked={ analyticsOutage.lastChecked }
+					errorCode={ analyticsOutage.errorCode }
+				/>
+			) }
 			{ analyticsForbidden && <AnalyticsForbiddenNotice /> }
 
 			<div
@@ -815,12 +842,14 @@ const Analytics = ( { attachmentID } ) => {
 					<VideoLayerTimeline
 						attachmentID={ attachmentID }
 						videoDuration={ analyticsData?.video_length || 0 }
+						recoveryKey={ analyticsOutage.recoveries }
 					/>
 
 					<div className="grid grid-cols-[4fr_2fr_2fr] gap-4 px-10 metrics-container">
 						<PlaybackPerformanceDashboard
 							attachmentID={ attachmentID }
 							initialData={ processedAnalyticsHistory }
+							recoveryKey={ analyticsOutage.recoveries }
 						/>
 						<div
 							className="godam-card country-heatmap-container text-center"

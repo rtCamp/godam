@@ -14,7 +14,7 @@ import { __, _n, sprintf } from '@wordpress/i18n';
  */
 import { setTree, updateSnackbar } from '../redux/slice/folders';
 import { useAssignFolderMutation } from '../redux/api/folders';
-import { utilities } from '../data/utilities';
+import { utilities, getFailureSnackbarType } from '../data/utilities';
 import { refreshAfterMove } from '../data/media-grid';
 
 /**
@@ -120,36 +120,46 @@ const useMoveAttachments = () => {
 	/**
 	 * Move attachments into a folder.
 	 *
-	 * @param {Object} options                Move options.
-	 * @param {Array}  options.attachmentIds  Attachment ids to move.
-	 * @param {number} options.targetFolderId Destination folder id (0 = Uncategorized).
-	 * @param {number} options.sourceFolderId Folder being viewed; defaults to the sidebar's selection.
-	 * @return {Promise<{ success: boolean }>} Whether the server accepted the move.
+	 * @param {Object}  options                Move options.
+	 * @param {Array}   options.attachmentIds  Attachment ids to move.
+	 * @param {number}  options.targetFolderId Destination folder id (0 = Uncategorized).
+	 * @param {number}  options.sourceFolderId Folder being viewed; defaults to the sidebar's selection.
+	 * @param {boolean} options.notify         Show a failure as the page's toast; with `false` the caller shows it, and a failed request returns a `refresh` to run afterwards.
+	 * @return {Promise<{ success: boolean, notice?: Object, refresh?: Function }>} Whether the server accepted the move.
 	 */
 	const moveAttachments = useCallback( async ( {
 		attachmentIds,
 		targetFolderId,
 		sourceFolderId = selectedFolder?.id,
+		notify = true,
 	} ) => {
+		// A caller that shows the failure itself (the Move to folder modal keeps it
+		// inside its own focus trap) passes `notify: false`; the notice is returned
+		// either way.
+		const reportFailure = ( notice ) => {
+			if ( notify ) {
+				dispatch( updateSnackbar( notice ) );
+			}
+			return { success: false, notice };
+		};
+
 		const ids = [ ...new Set( ( attachmentIds || [] ).map( Number ) ) ]
 			.filter( ( id ) => Number.isInteger( id ) && id > 0 );
 
 		if ( ! ids.length ) {
-			dispatch( updateSnackbar( {
+			return reportFailure( {
 				message: __( 'Select one or more media items to move.', 'godam' ),
 				type: 'fail',
-			} ) );
-			return { success: false };
+			} );
 		}
 
 		const target = Number( targetFolderId );
 
 		if ( target === ALL_MEDIA_ID || Number.isNaN( target ) ) {
-			dispatch( updateSnackbar( {
+			return reportFailure( {
 				message: __( 'Choose a folder to move these items into.', 'godam' ),
 				type: 'fail',
-			} ) );
-			return { success: false };
+			} );
 		}
 
 		const { allowed, reason } = canMoveTo( target, sourceFolderId );
@@ -158,7 +168,7 @@ const useMoveAttachments = () => {
 			// Being already in the destination is a no-op, not a failure — the drag
 			// path reaches it just by dropping an item back where it started.
 			if ( target !== Number( sourceFolderId ) ) {
-				dispatch( updateSnackbar( { message: reason, type: 'fail' } ) );
+				return reportFailure( { message: reason, type: 'fail' } );
 			}
 			return { success: false };
 		}
@@ -195,18 +205,23 @@ const useMoveAttachments = () => {
 			// an ownership failure, and a generic string would hide which one it was.
 			const notice = {
 				message: error?.data?.message || error?.message || __( 'Failed to move items', 'godam' ),
-				type: 'fail',
+				type: getFailureSnackbarType( error ),
 			};
-
-			dispatch( updateSnackbar( notice ) );
 
 			// The assign loop is not transactional — a mid-loop failure can leave some
 			// items already moved — so re-read the view rather than leaving it stale. Pass
 			// the notice through, as the success path does, so a list-view reload reports
 			// the failure instead of discarding the toast that was just dispatched.
-			refreshAfterMove( { notice } );
+			if ( notify ) {
+				refreshAfterMove( { notice } );
+				return reportFailure( notice );
+			}
 
-			return { success: false };
+			// The caller shows the notice itself, inside its own UI. In list view the
+			// refresh is a page reload, which would tear that UI down before the notice
+			// could be read, so the caller runs it once it is done (the modal: on close).
+			// No notice is parked for after the reload: the user has already seen it.
+			return { success: false, notice, refresh: () => refreshAfterMove() };
 		} finally {
 			setIsMoving( false );
 		}
