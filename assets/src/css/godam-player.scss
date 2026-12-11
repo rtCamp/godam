@@ -3205,3 +3205,12 @@ body.godam-player-modal-open .share-modal-container {
 [data-godam-lightbox] {
 	cursor: pointer;
 }
+
+// In fullscreen the player fills the screen while its container keeps its
+// in-page width (a 260px card, say). Stop the container being a size container
+// then, so the skins' narrow (max-width: 480px) rules do not apply to a
+// fullscreen player.
+.easydam-video-container:has(> .video-js.vjs-fullscreen),
+.easydam-video-container.godam-video-fullscreen {
+	container-type: normal;
+}
