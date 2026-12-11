@@ -133,8 +133,15 @@ class MenuButtonHoverManager {
 		};
 
 		const closeMenu = ( menuEl ) => {
-			if ( component && component.buttonPressed_ && typeof component.unpressButton === 'function' ) {
-				component.unpressButton();
+			if ( component ) {
+				if ( component.buttonPressed_ && typeof component.unpressButton === 'function' ) {
+					component.unpressButton();
+				}
+			} else if ( isPressed() ) {
+				// No component to unpress (found through the DOM fallback): click the
+				// toggle so Video.js unpresses it, or `aria-expanded` stays "true" and
+				// the next gear click would close the menu instead of opening it.
+				getToggleEl()?.click();
 			}
 			btnEl.classList.remove( 'vjs-hover' );
 			this.hideMenu( menuEl );
@@ -218,9 +225,11 @@ class MenuButtonHoverManager {
 		}, { signal: abortController.signal } );
 
 		// Close on Escape, and give focus back to the button if it was in the menu.
+		// An Escape something else already handled (a layer or form over the
+		// player) is left alone.
 		document.addEventListener( 'keydown', ( e ) => {
 			const menuEl = getMenuEl();
-			if ( ! isEscapeKey( e ) || ! menuEl || ! isOpen( menuEl ) ) {
+			if ( e.defaultPrevented || ! isEscapeKey( e ) || ! menuEl || ! isOpen( menuEl ) ) {
 				return;
 			}
 

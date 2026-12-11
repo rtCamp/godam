@@ -179,6 +179,17 @@ describe( 'MenuButtonHoverManager', () => {
 		expect( settings.menu.classList.contains( 'vjs-lock-showing' ) ).toBe( false );
 	} );
 
+	it( 'leaves the menu open when something else already handled Escape', () => {
+		settings.toggle.click();
+
+		const event = new KeyboardEvent( 'keydown', { key: 'Escape', bubbles: true, cancelable: true } );
+		event.preventDefault();
+		document.dispatchEvent( event );
+
+		expect( settings.buttonPressed_ ).toBe( true );
+		expect( settings.menu.classList.contains( 'vjs-lock-showing' ) ).toBe( true );
+	} );
+
 	it( 'unpresses the other menu button when another menu opens', () => {
 		settings.toggle.click();
 
@@ -187,5 +198,60 @@ describe( 'MenuButtonHoverManager', () => {
 		expect( settings.buttonPressed_ ).toBe( false );
 		expect( settings.menu.classList.contains( 'vjs-lock-showing' ) ).toBe( false );
 		expect( captions.menu.classList.contains( 'vjs-lock-showing' ) ).toBe( true );
+	} );
+} );
+
+describe( 'MenuButtonHoverManager without a component (DOM fallback)', () => {
+	let settings;
+	let manager;
+
+	beforeEach( () => {
+		jest.useFakeTimers();
+		settings = createMenuButton( 'vjs-settings-button' );
+
+		// The control bar knows no component, so the manager finds the button
+		// through the DOM and can only read `aria-expanded`.
+		const player = createPlayer( { SettingsButton: settings } );
+		player.controlBar.getChild = () => null;
+		player.controlBar.children = () => [];
+		manager = new MenuButtonHoverManager( player );
+	} );
+
+	afterEach( () => {
+		manager.destroy();
+		document.body.innerHTML = '';
+		jest.useRealTimers();
+	} );
+
+	it( 'unpresses through the toggle on a click outside, so the next click opens the menu', () => {
+		settings.toggle.click();
+		expect( settings.toggle.getAttribute( 'aria-expanded' ) ).toBe( 'true' );
+
+		document.body.click();
+		expect( settings.toggle.getAttribute( 'aria-expanded' ) ).toBe( 'false' );
+
+		settings.toggle.click();
+		expect( settings.toggle.getAttribute( 'aria-expanded' ) ).toBe( 'true' );
+		expect( settings.menu.classList.contains( 'vjs-lock-showing' ) ).toBe( true );
+	} );
+
+	it( 'unpresses through the toggle on Escape', () => {
+		settings.toggle.click();
+
+		pressEscape();
+
+		expect( settings.toggle.getAttribute( 'aria-expanded' ) ).toBe( 'false' );
+		expect( settings.menu.classList.contains( 'vjs-lock-showing' ) ).toBe( false );
+	} );
+
+	it( 'hides the menu on hover-out again after it was closed', () => {
+		settings.toggle.click();
+		pressEscape();
+
+		settings.el().dispatchEvent( new MouseEvent( 'mouseenter' ) );
+		settings.el().dispatchEvent( new MouseEvent( 'mouseleave' ) );
+		jest.advanceTimersByTime( 1000 );
+
+		expect( settings.menu.classList.contains( 'vjs-lock-showing' ) ).toBe( false );
 	} );
 } );
