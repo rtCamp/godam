@@ -183,7 +183,20 @@ class Media_Usage_Backfill {
 		}
 
 		$this->start();
-		return rest_ensure_response( $this->get_status() );
+		$status = $this->get_rest_status();
+
+		// start() leaves the status as it was when the batch could not be queued,
+		// or RUNNING (stalled) when its self-heal could not re-queue one. Say so,
+		// rather than answer 200 with a status the Tools page silently ignores.
+		if ( $status['stalled'] || ! in_array( $status['status'], array( self::STATUS_RUNNING, self::STATUS_COMPLETED ), true ) ) {
+			return new \WP_Error(
+				'godam_backfill_not_queued',
+				__( 'The media usage sync could not be queued in Action Scheduler. Please try again later.', 'godam' ),
+				array( 'status' => 500 )
+			);
+		}
+
+		return rest_ensure_response( $status );
 	}
 
 	/**
@@ -193,7 +206,7 @@ class Media_Usage_Backfill {
 	 */
 	public function rest_stop() {
 		$this->stop();
-		return rest_ensure_response( $this->get_status() );
+		return rest_ensure_response( $this->get_rest_status() );
 	}
 
 	/**
@@ -202,7 +215,27 @@ class Media_Usage_Backfill {
 	 * @return \WP_REST_Response
 	 */
 	public function rest_get_status() {
-		return rest_ensure_response( $this->get_status() );
+		return rest_ensure_response( $this->get_rest_status() );
+	}
+
+	/**
+	 * Current status plus whether a RUNNING backfill has stalled.
+	 *
+	 * Stalled means the status is RUNNING but no batch action is pending or in
+	 * progress, e.g. because a batch could not be queued. Nothing would ever move
+	 * it forward, so the Tools page uses this to let an admin start it again
+	 * (start() then re-queues the batch through its self-heal). Kept out of
+	 * get_status() because that also feeds the admin notice on every admin page,
+	 * and this costs an Action Scheduler query.
+	 *
+	 * @return array{status: string, processed: int, total: int, percentage: float, stalled: bool}
+	 */
+	private function get_rest_status() {
+		$data            = $this->get_status();
+		$data['stalled'] = self::STATUS_RUNNING === $data['status']
+			&& ! $this->has_scheduled_batch_action( get_current_blog_id() );
+
+		return $data;
 	}
 
 	// -------------------------------------------------------------------------
@@ -224,12 +257,18 @@ class Media_Usage_Backfill {
 		$blog_id        = get_current_blog_id();
 
 		if ( self::STATUS_RUNNING === $current_status ) {
-			// Self-heal: reschedule if the AS action somehow disappeared.
-			if ( ! $this->has_scheduled_batch_action( $blog_id ) ) {
-				as_enqueue_async_action( self::AS_BATCH_ACTION, array( $blog_id ) );
+			// Self-heal: reschedule if the AS action somehow disappeared. If that
+			// fails too, the status stays RUNNING with nothing queued; the status
+			// endpoint reports it as stalled so the Tools page lets an admin try again.
+			if ( ! $this->has_scheduled_batch_action( $blog_id )
+				&& ! as_enqueue_async_action( self::AS_BATCH_ACTION, array( $blog_id ) ) ) {
+				$this->log_enqueue_failure( $blog_id );
 			}
 			return;
 		}
+
+		$previous_processed = get_option( self::OPT_PROCESSED );
+		$previous_total     = get_option( self::OPT_TOTAL );
 
 		$pending = $this->count_pending_posts();
 
@@ -261,7 +300,48 @@ class Media_Usage_Backfill {
 		// regardless of which subsite queued them, so without it the batch would
 		// scan the wrong site and never complete the one that started the backfill.
 		$this->unschedule_batch_actions_for_blog( $blog_id );
-		as_enqueue_async_action( self::AS_BATCH_ACTION, array( $blog_id ) );
+		$action_id = as_enqueue_async_action( self::AS_BATCH_ACTION, array( $blog_id ) );
+
+		// as_enqueue_async_action() returns 0 when the action could not be saved,
+		// e.g. on a multisite subsite whose Action Scheduler tables do not exist
+		// yet. Leaving the status at RUNNING would make every later caller think a
+		// batch is queued, so put the status and the counters back the way they
+		// were and let the next start() try again.
+		if ( ! $action_id ) {
+			$this->log_enqueue_failure( $blog_id );
+			$this->restore_option( self::OPT_STATUS, false === $current_status ? self::STATUS_IDLE : $current_status );
+			$this->restore_option( self::OPT_PROCESSED, $previous_processed );
+			$this->restore_option( self::OPT_TOTAL, $previous_total );
+			wp_cache_delete( self::CACHE_KEY, self::CACHE_GROUP );
+		}
+	}
+
+	/**
+	 * Put an option back to a value read earlier, deleting it if it did not exist.
+	 *
+	 * @param string $option Option name.
+	 * @param mixed  $value  Earlier value from get_option(); false when it did not exist.
+	 * @return void
+	 */
+	private function restore_option( $option, $value ) {
+		if ( false === $value ) {
+			delete_option( $option );
+			return;
+		}
+
+		update_option( $option, $value, false );
+	}
+
+	/**
+	 * Log that a batch action could not be queued.
+	 *
+	 * @param int $blog_id Blog ID the batch was for.
+	 * @return void
+	 */
+	private function log_enqueue_failure( $blog_id ) {
+		error_log( // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+			sprintf( '[GoDAM] Media usage sync: could not queue a batch for blog %d.', (int) $blog_id )
+		);
 	}
 
 	/**
@@ -429,9 +509,13 @@ class Media_Usage_Backfill {
 		// Time limit reached with more posts remaining — schedule a continuation,
 		// carrying the blog ID so the next batch runs in the same site context.
 		// Cancel any stale pending action first (same guard as before) so a
-		// leftover action cannot block the fresh one.
+		// leftover action cannot block the fresh one. If the continuation cannot
+		// be queued, the status stays RUNNING with nothing queued; the status
+		// endpoint reports that as stalled so the Tools page lets an admin resume it.
 		$this->unschedule_batch_actions_for_blog( $blog_id );
-		as_enqueue_async_action( self::AS_BATCH_ACTION, array( $blog_id ) );
+		if ( ! as_enqueue_async_action( self::AS_BATCH_ACTION, array( $blog_id ) ) ) {
+			$this->log_enqueue_failure( $blog_id );
+		}
 	}
 
 	/**
