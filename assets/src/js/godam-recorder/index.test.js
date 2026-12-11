@@ -346,6 +346,37 @@ describe( 'screen recording option', () => {
 		expect( uppy.getPlugin( 'ScreenCapture' ) ).toBeUndefined();
 	} );
 
+	it( 'lets the visitor pick a file when the field offers only screen recording on a mobile browser', () => {
+		setBrowser( false );
+
+		const uppy = loadForm( { selectors: 'screen_capture' } );
+		const { options } = uppy.getPlugin( 'Dashboard' );
+
+		expect( options.plugins ).toEqual( [] );
+		expect( options.disableLocalFiles ).toBe( false );
+		expect( options.note ).toBe( 'Screen recording is not supported on this device or browser. You can upload a video file instead.' );
+		expect( uppy.getPlugin( 'ScreenCapture' ) ).toBeUndefined();
+	} );
+
+	it( 'keeps local files off for a screen-only field where the browser can record the screen', () => {
+		setBrowser( true );
+
+		const uppy = loadForm( { selectors: 'screen_capture' } );
+		const { options } = uppy.getPlugin( 'Dashboard' );
+
+		expect( options.plugins ).toEqual( [ 'ScreenCapture' ] );
+		expect( options.disableLocalFiles ).toBe( true );
+		expect( options.note ).toBeNull();
+	} );
+
+	it( 'does not add the file picker when the webcam is still offered', () => {
+		setBrowser( false );
+
+		const uppy = loadForm( { selectors: 'webcam,screen_capture' } );
+
+		expect( uppy.getPlugin( 'Dashboard' ).options.disableLocalFiles ).toBe( true );
+	} );
+
 	it( 'shows no note when the field does not offer screen recording', () => {
 		setBrowser( false );
 

@@ -250,7 +250,18 @@ class UppyVideoUploader {
 			enabledPlugins.push( 'ScreenCapture' );
 		}
 
-		const localFileInput = this.selectorArray.includes( 'file_input' );
+		// A field that offers only screen recording has nothing left on such a device. Let the
+		// visitor pick a video file instead, so the dashboard isn't empty.
+		const otherRecorderOffered = this.selectorArray.includes( 'webcam' ) || this.selectorArray.includes( 'audio' );
+		const screenCaptureFallback = screenCaptureRequested && ! useScreenCapture && ! otherRecorderOffered;
+		const localFileInput = this.selectorArray.includes( 'file_input' ) || screenCaptureFallback;
+
+		let note = null;
+		if ( screenCaptureFallback ) {
+			note = __( 'Screen recording is not supported on this device or browser. You can upload a video file instead.', 'godam' );
+		} else if ( screenCaptureRequested && ! useScreenCapture ) {
+			note = __( 'Screen recording is not supported on this device or browser.', 'godam' );
+		}
 
 		// Configure Uppy Dashboard with plugin support and GoldenRetriever for state restoration.
 		this.uppy
@@ -263,9 +274,7 @@ class UppyVideoUploader {
 				showProgressDetails: true,
 				plugins: enabledPlugins,
 				disableLocalFiles: ! localFileInput,
-				note: screenCaptureRequested && ! useScreenCapture
-					? __( 'Screen recording is not supported on this device or browser.', 'godam' )
-					: null,
+				note,
 				target: this.uppyModalTargetId ? `#${ this.uppyModalTargetId }` : 'body',
 			} )
 			.use( GoldenRetriever, { expires: 10 * 60 * 1000 } ); // 10 min persistence.
