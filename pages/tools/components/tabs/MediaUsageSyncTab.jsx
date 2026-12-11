@@ -1,7 +1,6 @@
 /**
  * External dependencies
  */
-import axios from 'axios';
 
 /**
  * WordPress dependencies
@@ -13,13 +12,10 @@ import { useState, useEffect, useRef } from '@wordpress/element';
 /**
  * Internal dependencies
  */
+import restClient from '../../rest-client';
 import ProgressBar from '../ProgressBar.jsx';
 
 const apiBase = () => `${ window.godamRestRoute?.url }godam/v1/media-backfill`;
-const headers = () => ( {
-	'Content-Type': 'application/json',
-	'X-WP-Nonce': window.godamRestRoute?.nonce,
-} );
 const isAdmin = () => !! window.godamRestRoute?.isAdmin;
 
 const POLL_INTERVAL_MS = 4000;
@@ -42,7 +38,7 @@ const MediaUsageSyncTab = () => {
 
 	const fetchStatus = async () => {
 		try {
-			const res = await axios.get( `${ apiBase() }/status`, { headers: headers() } );
+			const res = await restClient.get( `${ apiBase() }/status` );
 			applyStatusData( res.data );
 			return res.data.status;
 		} catch {
@@ -92,7 +88,7 @@ const MediaUsageSyncTab = () => {
 		setNotice( { ...notice, visible: false } );
 
 		try {
-			const res = await axios.post( `${ apiBase() }/start`, {}, { headers: headers() } );
+			const res = await restClient.post( `${ apiBase() }/start`, {} );
 			applyStatusData( res.data );
 
 			if ( res.data.status === 'running' ) {
@@ -120,7 +116,7 @@ const MediaUsageSyncTab = () => {
 		setStopping( true );
 
 		try {
-			const res = await axios.post( `${ apiBase() }/stop`, {}, { headers: headers() } );
+			const res = await restClient.post( `${ apiBase() }/stop`, {} );
 			applyStatusData( res.data );
 			stopPolling();
 			setNotice( {

@@ -11,10 +11,10 @@ import {
 	PanelBody,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import axios from 'axios';
 /**
  * Internal dependencies
  */
+import restClient from '../../../rest-client';
 import ProgressBar from '../../ProgressBar.jsx';
 import { useEffect, useRef, useCallback } from '@wordpress/element';
 
@@ -36,14 +36,8 @@ const CoreVideoMigration = ( { migrationStatus, setMigrationStatus, showNotice }
 			message: __( 'Starting…', 'godam' ),
 		} ) );
 
-		axios.post( url, {
+		restClient.post( url, {
 			type: 'core',
-		},
-		{
-			headers: {
-				'Content-Type': 'application/json',
-				'X-WP-Nonce': window.godamRestRoute?.nonce,
-			},
 		} )
 			.then( ( response ) => {
 				setMigrationStatus( response.data );
@@ -65,15 +59,7 @@ const CoreVideoMigration = ( { migrationStatus, setMigrationStatus, showNotice }
 
 		const url = window.godamRestRoute?.url + 'godam/v1/video-migrate/abort';
 		try {
-			const response = await axios.post( url,
-				{ type: 'core' },
-				{
-					headers: {
-						'Content-Type': 'application/json',
-						'X-WP-Nonce': window.godamRestRoute?.nonce,
-					},
-				},
-			);
+			const response = await restClient.post( url, { type: 'core' } );
 
 			// Show tooltip/notice with processed counts
 			const data = response?.data || {};
@@ -91,12 +77,7 @@ const CoreVideoMigration = ( { migrationStatus, setMigrationStatus, showNotice }
 		const url = window.godamRestRoute?.url + 'godam/v1/video-migration/status?type=core';
 
 		try {
-			const response = await axios.get( url, {
-				headers: {
-					'Content-Type': 'application/json',
-					'X-WP-Nonce': window.godamRestRoute?.nonce,
-				},
-			} );
+			const response = await restClient.get( url );
 			setMigrationStatus( response.data );
 		} catch ( error ) {
 			// Optionally handle error, e.g., show a notification instead of using console

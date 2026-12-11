@@ -13,6 +13,11 @@
  * and picks up where the user left off.
  */
 
+/**
+ * Internal dependencies
+ */
+import { restFetch } from '../utils/rest-api';
+
 const config = window.godamMediaLibraryTour || {};
 
 const restURL = config.restUrl || window.wpApiSettings?.root || '/wp-json/';
@@ -54,12 +59,11 @@ export const setTourState = async ( status ) => {
 	cachedState = status;
 
 	try {
-		await fetch( `${ restURL.replace( /\/$/, '' ) }/${ ENDPOINT }`, {
+		await restFetch( `${ restURL.replace( /\/$/, '' ) }/${ ENDPOINT }`, {
 			method: 'POST',
 			credentials: 'same-origin',
 			headers: {
 				'Content-Type': 'application/json',
-				'X-WP-Nonce': config.nonce || window.wpApiSettings?.nonce,
 			},
 			body: JSON.stringify( { status } ),
 		} );
