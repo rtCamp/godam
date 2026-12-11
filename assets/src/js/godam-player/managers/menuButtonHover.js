@@ -95,7 +95,7 @@ class MenuButtonHoverManager {
 	/**
 	 * Finds the control bar component that renders the given element.
 	 *
-	 * @since n.e.x.t
+	 * @since 2.11.2
 	 *
 	 * @param {HTMLElement} el Menu button wrapper element.
 	 * @return {Object|null} Video.js component, or null.

@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: GoDAM 2.11.1\n"
+"Project-Id-Version: GoDAM 2.11.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/godam\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-26T12:11:12+00:00\n"
+"POT-Creation-Date: 2026-12-11T12:12:57+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: godam\n"
@@ -66,7 +66,7 @@ msgstr ""
 #: assets/build/pages/video-editor.min.js:2
 #: assets/src/blocks/godam-audio/render.php:171
 #: assets/src/blocks/godam-audio/edit.js:687
-#: pages/video-editor/components/audio/AudioCardPreview.js:70
+#: pages/video-editor/components/audio/AudioCardPreview.js:71
 #: pages/video-editor/VideoEditor.js:678
 msgid "Untitled audio"
 msgstr ""
@@ -86,8 +86,8 @@ msgstr ""
 #: assets/build/pages/video-editor.min.js:2
 #: assets/src/blocks/godam-audio/render.php:205
 #: assets/src/blocks/godam-audio/player.js:50
-#: assets/src/blocks/godam-audio/view.js:254
-#: pages/video-editor/components/audio/AudioCardPreview.js:200
+#: assets/src/blocks/godam-audio/view.js:255
+#: pages/video-editor/components/audio/AudioCardPreview.js:204
 msgid "Play"
 msgstr ""
 
@@ -96,7 +96,7 @@ msgstr ""
 #: assets/build/pages/video-editor.min.js:2
 #: assets/src/blocks/godam-audio/render.php:216
 #: assets/src/blocks/godam-audio/player.js:72
-#: pages/video-editor/components/audio/AudioCardPreview.js:217
+#: pages/video-editor/components/audio/AudioCardPreview.js:221
 msgid "Seek"
 msgstr ""
 
@@ -105,9 +105,9 @@ msgstr ""
 #: assets/build/pages/video-editor.min.js:2
 #: assets/src/blocks/godam-audio/render.php:256
 #: inc/classes/elementor-widgets/class-godam-video.php:110
-#: assets/src/blocks/godam-audio/tabs.js:136
+#: assets/src/blocks/godam-audio/tabs.js:140
 #: assets/src/blocks/godam-player/track-uploader.js:32
-#: pages/video-editor/components/audio/AudioCardPreview.js:244
+#: pages/video-editor/components/audio/AudioCardPreview.js:248
 #: pages/video-editor/components/editor-shell/EditorTabRail.js:21
 msgid "Chapters"
 msgstr ""
@@ -117,11 +117,11 @@ msgstr ""
 #: assets/build/js/godam-player-frontend.min.js:5
 #: assets/build/pages/video-editor.min.js:2
 #: assets/src/blocks/godam-audio/render.php:261
-#: assets/src/blocks/godam-audio/tabs.js:147
-#: assets/src/js/godam-player/managers/transcriptPanelManager.js:350
-#: assets/src/js/godam-player/managers/transcriptPanelManager.js:415
-#: assets/src/js/godam-player/managers/transcriptPanelManager.js:422
-#: pages/video-editor/components/audio/AudioCardPreview.js:253
+#: assets/src/blocks/godam-audio/tabs.js:151
+#: assets/src/js/godam-player/managers/transcriptPanelManager.js:351
+#: assets/src/js/godam-player/managers/transcriptPanelManager.js:416
+#: assets/src/js/godam-player/managers/transcriptPanelManager.js:423
+#: pages/video-editor/components/audio/AudioCardPreview.js:257
 #: pages/video-editor/components/transcription/Transcription.js:192
 msgid "Transcript"
 msgstr ""
@@ -130,8 +130,8 @@ msgstr ""
 #: assets/build/blocks/godam-audio/index.js:1
 #: assets/build/pages/video-editor.min.js:2
 #: assets/src/blocks/godam-audio/render.php:265
-#: assets/src/blocks/godam-audio/tabs.js:155
-#: pages/video-editor/components/audio/AudioCardPreview.js:260
+#: assets/src/blocks/godam-audio/tabs.js:159
+#: pages/video-editor/components/audio/AudioCardPreview.js:264
 msgid "Toggle panel"
 msgstr ""
 
@@ -139,8 +139,8 @@ msgstr ""
 #: assets/build/blocks/godam-audio/index.js:1
 #: assets/build/pages/video-editor.min.js:2
 #: assets/src/blocks/godam-audio/render.php:291
-#: assets/src/blocks/godam-audio/tabs.js:167
-#: pages/video-editor/components/audio/AudioCardPreview.js:272
+#: assets/src/blocks/godam-audio/tabs.js:171
+#: pages/video-editor/components/audio/AudioCardPreview.js:276
 msgid "No chapters to show"
 msgstr ""
 
@@ -154,9 +154,9 @@ msgstr ""
 #: assets/build/blocks/godam-audio/view.js:1
 #: assets/build/pages/video-editor.min.js:2
 #: assets/src/blocks/godam-audio/render.php:301
-#: assets/src/blocks/godam-audio/tabs.js:187
-#: assets/src/blocks/godam-audio/view.js:116
-#: pages/video-editor/components/audio/AudioCardPreview.js:297
+#: assets/src/blocks/godam-audio/tabs.js:191
+#: assets/src/blocks/godam-audio/view.js:117
+#: pages/video-editor/components/audio/AudioCardPreview.js:301
 msgid "No transcript to show"
 msgstr ""
 
@@ -231,8 +231,8 @@ msgstr ""
 #: assets/build/blocks/godam-audio/view.js:1
 #: assets/build/pages/video-editor.min.js:2
 #: assets/src/blocks/godam-audio/player.js:50
-#: assets/src/blocks/godam-audio/view.js:250
-#: pages/video-editor/components/audio/AudioCardPreview.js:200
+#: assets/src/blocks/godam-audio/view.js:251
+#: pages/video-editor/components/audio/AudioCardPreview.js:204
 msgid "Pause"
 msgstr ""
 
@@ -240,9 +240,9 @@ msgstr ""
 #: assets/build/blocks/godam-audio/view.js:1
 #: assets/build/pages/video-editor.min.js:2
 #: inc/classes/class-offer-notice.php:308
-#: assets/src/blocks/godam-audio/tabs.js:194
-#: assets/src/blocks/godam-audio/view.js:135
-#: pages/video-editor/components/audio/AudioCardPreview.js:304
+#: assets/src/blocks/godam-audio/tabs.js:198
+#: assets/src/blocks/godam-audio/view.js:136
+#: pages/video-editor/components/audio/AudioCardPreview.js:308
 msgid "Copied"
 msgstr ""
 
@@ -250,12 +250,12 @@ msgstr ""
 #: assets/build/blocks/godam-audio/view.js:1
 #: assets/build/js/godam-player-frontend.min.js:5
 #: assets/build/pages/video-editor.min.js:2
-#: assets/src/blocks/godam-audio/tabs.js:194
-#: assets/src/blocks/godam-audio/view.js:124
-#: assets/src/blocks/godam-audio/view.js:140
-#: assets/src/js/godam-player/managers/transcriptPanelManager.js:430
-#: assets/src/js/godam-player/managers/transcriptPanelManager.js:432
-#: pages/video-editor/components/audio/AudioCardPreview.js:304
+#: assets/src/blocks/godam-audio/tabs.js:198
+#: assets/src/blocks/godam-audio/view.js:125
+#: assets/src/blocks/godam-audio/view.js:141
+#: assets/src/js/godam-player/managers/transcriptPanelManager.js:431
+#: assets/src/js/godam-player/managers/transcriptPanelManager.js:433
+#: pages/video-editor/components/audio/AudioCardPreview.js:308
 msgid "Copy transcript"
 msgstr ""
 
@@ -344,7 +344,7 @@ msgstr ""
 #: assets/src/blocks/godam-audio/edit.js:498
 #: assets/src/blocks/godam-player/edit.js:1087
 #: pages/video-editor/components/appearance/Appearance.js:233
-#: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:503
+#: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:504
 msgid "Thumbnail"
 msgstr ""
 
@@ -462,7 +462,7 @@ msgstr ""
 #: assets/src/blocks/godam-player/components/ThumbnailPanel.js:252
 #: assets/src/blocks/godam-player/track-uploader.js:57
 #: assets/src/js/godam-player/engagement.js:1022
-#: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:553
+#: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:554
 msgid "Edit"
 msgstr ""
 
@@ -585,7 +585,7 @@ msgstr ""
 #: inc/templates/godam-video-gallery.php:264
 #: assets/src/blocks/godam-gallery-v2-item/edit.js:163
 #: assets/src/blocks/godam-gallery-v2/edit.js:732
-#: pages/analytics/Analytics.js:625
+#: pages/analytics/Analytics.js:636
 #: pages/video-editor/VideoEditor.js:680
 msgid "Untitled video"
 msgstr ""
@@ -1206,7 +1206,7 @@ msgstr ""
 #: assets/build/js/media-library.min.js:1
 #: assets/src/blocks/godam-pdf/viewer/index.js:350
 #: assets/src/blocks/godam-pdf/viewer/index.js:386
-#: assets/src/js/media-library/views/attachment-detail-two-column.js:1201
+#: assets/src/js/media-library/views/attachment-detail-two-column.js:1194
 msgid "Document preview"
 msgstr ""
 
@@ -1777,7 +1777,7 @@ msgstr ""
 #: inc/classes/elementor-widgets/class-godam-video.php:472
 #: inc/classes/wpbakery-elements/class-wpb-godam-video.php:184
 #: assets/src/blocks/godam-player/components/ThumbnailPanel.js:146
-#: assets/src/js/media-library/views/attachment-detail-two-column.js:413
+#: assets/src/js/media-library/views/attachment-detail-two-column.js:410
 msgid "Video Thumbnail"
 msgstr ""
 
@@ -1786,8 +1786,8 @@ msgstr ""
 #: assets/build/js/media-library.min.js:1
 #: assets/src/blocks/godam-player/components/ThumbnailPanel.js:168
 #: assets/src/blocks/godam-player/components/ThumbnailPanel.js:241
-#: assets/src/js/media-library/views/attachment-detail-two-column.js:319
-#: assets/src/js/media-library/views/attachment-detail-two-column.js:320
+#: assets/src/js/media-library/views/attachment-detail-two-column.js:316
+#: assets/src/js/media-library/views/attachment-detail-two-column.js:317
 msgid "Upload Custom Thumbnail"
 msgstr ""
 
@@ -1835,21 +1835,21 @@ msgstr ""
 #: assets/build/blocks/godam-player/index.js:2
 #: assets/build/pages/tools.min.js:1
 #: assets/src/blocks/godam-player/components/ThumbnailPanel.js:264
-#: pages/tools/components/tabs/RetranscodeTab.jsx:667
+#: pages/tools/components/tabs/RetranscodeTab.jsx:650
 msgid "Reset"
 msgstr ""
 
 #: assets/build/blocks/godam-player/index.js:2
 #: assets/build/js/media-library.min.js:1
 #: assets/build/pages/video-editor.min.js:2
-#: assets/src/js/media-library/models/attachments.js:37
+#: assets/src/js/media-library/models/attachments.js:42
 msgid "Invalid or expired GoDAM API key. Please verify your API key on the GoDAM settings page."
 msgstr ""
 
 #: assets/build/blocks/godam-player/index.js:2
 #: assets/build/js/media-library.min.js:1
 #: assets/build/pages/video-editor.min.js:2
-#: assets/src/js/media-library/models/attachments.js:40
+#: assets/src/js/media-library/models/attachments.js:45
 msgid "Could not load your GoDAM media. Please try again."
 msgstr ""
 
@@ -2012,8 +2012,8 @@ msgstr ""
 #: assets/build/js/media-library.min.js:1
 #: inc/templates/video-preview.php:116
 #: assets/src/blocks/godam-player/edit.js:986
-#: assets/src/js/media-library/views/attachment-detail-two-column.js:783
-#: assets/src/js/media-library/views/attachment-detail-two-column.js:791
+#: assets/src/js/media-library/views/attachment-detail-two-column.js:776
+#: assets/src/js/media-library/views/attachment-detail-two-column.js:784
 msgid "Edit Video"
 msgstr ""
 
@@ -2720,60 +2720,60 @@ msgid "%ds"
 msgstr ""
 
 #: assets/build/js/godam-player-frontend.min.js:5
-#: assets/src/js/godam-player/managers/shareManager.js:289
+#: assets/src/js/godam-player/managers/shareManager.js:272
 msgid "Check out this video!"
 msgstr ""
 
 #: assets/build/js/godam-player-frontend.min.js:5
-#: assets/src/js/godam-player/managers/shareManager.js:315
+#: assets/src/js/godam-player/managers/shareManager.js:298
 msgid "Share Media"
 msgstr ""
 
 #: assets/build/js/godam-player-frontend.min.js:5
-#: assets/src/js/godam-player/managers/shareManager.js:324
+#: assets/src/js/godam-player/managers/shareManager.js:307
 msgid "Page Link"
 msgstr ""
 
 #: assets/build/js/godam-player-frontend.min.js:5
-#: assets/src/js/godam-player/managers/shareManager.js:333
+#: assets/src/js/godam-player/managers/shareManager.js:316
 msgid "Start at"
 msgstr ""
 
 #: assets/build/js/godam-player-frontend.min.js:5
-#: assets/src/js/godam-player/managers/shareManager.js:337
+#: assets/src/js/godam-player/managers/shareManager.js:320
 msgid "mm:ss"
 msgstr ""
 
 #: assets/build/js/godam-player-frontend.min.js:5
-#: assets/src/js/godam-player/managers/shareManager.js:627
+#: assets/src/js/godam-player/managers/shareManager.js:610
 msgid "copy icon"
 msgstr ""
 
 #: assets/build/js/godam-player-frontend.min.js:5
-#: assets/src/js/godam-player/managers/transcriptPanelManager.js:348
+#: assets/src/js/godam-player/managers/transcriptPanelManager.js:349
 msgid "Toggle transcript"
 msgstr ""
 
 #: assets/build/js/godam-player-frontend.min.js:5
-#: assets/src/js/godam-player/managers/transcriptPanelManager.js:439
-#: assets/src/js/godam-player/managers/transcriptPanelManager.js:441
+#: assets/src/js/godam-player/managers/transcriptPanelManager.js:440
+#: assets/src/js/godam-player/managers/transcriptPanelManager.js:442
 msgid "Close transcript"
 msgstr ""
 
 #: assets/build/js/godam-player-frontend.min.js:5
-#: assets/src/js/godam-player/managers/transcriptPanelManager.js:512
 #: assets/src/js/godam-player/managers/transcriptPanelManager.js:513
+#: assets/src/js/godam-player/managers/transcriptPanelManager.js:514
 msgid "Search transcript"
 msgstr ""
 
 #: assets/build/js/godam-player-frontend.min.js:5
-#: assets/src/js/godam-player/managers/transcriptPanelManager.js:579
+#: assets/src/js/godam-player/managers/transcriptPanelManager.js:580
 msgid "No matches"
 msgstr ""
 
 #. translators: %d: number of transcript lines that match the search.
 #: assets/build/js/godam-player-frontend.min.js:5
-#: assets/src/js/godam-player/managers/transcriptPanelManager.js:582
+#: assets/src/js/godam-player/managers/transcriptPanelManager.js:583
 #, js-format
 msgid "%d match"
 msgid_plural "%d matches"
@@ -2782,7 +2782,7 @@ msgstr[1] ""
 
 #: assets/build/js/godam-player-frontend.min.js:5
 #: assets/build/pages/godam.min.js:2
-#: assets/src/js/godam-player/masterSettings.js:264
+#: assets/src/js/godam-player/masterSettings.js:304
 msgid "Invalid item"
 msgstr ""
 
@@ -2800,15 +2800,17 @@ msgid "Remove recording"
 msgstr ""
 
 #: assets/build/js/media-library.min.js:1
+#: assets/build/pages/analytics.min.js:2
 #: assets/build/pages/godam.min.js:2
 #: assets/build/pages/onboarding.min.js:2
 #: admin/godam-transcoder-functions.php:546
 #: assets/src/js/media-library/transcoding-status/failure.js:79
 #: assets/src/js/media-library/views/fields/transcoding-refusal-panel.js:178
+#: pages/analytics/Analytics.js:921
 #: pages/godam/components/tabs/GeneralSettings/AiAgentsSettings.jsx:62
 #: pages/godam/components/tabs/IntegrationsSettings/HubSpotSettings.jsx:392
 #: pages/godam/components/tabs/IntegrationsSettings/HubSpotSettings.jsx:426
-#: pages/onboarding/components/screens/RenewScreen.jsx:122
+#: pages/onboarding/components/screens/RenewScreen.jsx:121
 #: pages/onboarding/components/screens/WorkspaceScreen.jsx:120
 msgid "Contact support"
 msgstr ""
@@ -2858,7 +2860,7 @@ msgstr ""
 #: inc/classes/class-media-library-ajax.php:1825
 #: inc/templates/video-preview.php:78
 #: assets/src/js/media-library/views/attachment.js:189
-#: pages/godam/components/GoDAMHeader.jsx:75
+#: pages/godam/components/GoDAMHeader.jsx:72
 #: pages/whats-new/components/Header.js:19
 msgid "GoDAM Logo"
 msgstr ""
@@ -2937,51 +2939,51 @@ msgid "Details for support"
 msgstr ""
 
 #: assets/build/js/media-library.min.js:1
-#: assets/src/js/media-library/views/attachment-detail-two-column.js:110
+#: assets/src/js/media-library/views/attachment-detail-two-column.js:111
 msgid "No thumbnails found"
 msgstr ""
 
 #: assets/build/js/media-library.min.js:1
-#: assets/src/js/media-library/views/attachment-detail-two-column.js:267
+#: assets/src/js/media-library/views/attachment-detail-two-column.js:264
 msgid "Select Custom Thumbnail"
 msgstr ""
 
 #: assets/build/js/media-library.min.js:1
-#: assets/src/js/media-library/views/attachment-detail-two-column.js:268
+#: assets/src/js/media-library/views/attachment-detail-two-column.js:265
 msgid "Use this image"
 msgstr ""
 
 #: assets/build/js/media-library.min.js:1
-#: assets/src/js/media-library/views/attachment-detail-two-column.js:280
+#: assets/src/js/media-library/views/attachment-detail-two-column.js:277
 msgid "Please select a valid image file (JPEG, PNG, GIF, etc.)."
 msgstr ""
 
 #: assets/build/js/media-library.min.js:1
-#: assets/src/js/media-library/views/attachment-detail-two-column.js:316
-#: assets/src/js/media-library/views/attachment-detail-two-column.js:317
+#: assets/src/js/media-library/views/attachment-detail-two-column.js:313
+#: assets/src/js/media-library/views/attachment-detail-two-column.js:314
 msgid "Only 3 custom thumbnails allowed"
 msgstr ""
 
 #: assets/build/js/media-library.min.js:1
-#: assets/src/js/media-library/views/attachment-detail-two-column.js:364
+#: assets/src/js/media-library/views/attachment-detail-two-column.js:361
 msgid "Custom Video Thumbnail"
 msgstr ""
 
 #: assets/build/js/media-library.min.js:1
-#: assets/src/js/media-library/views/attachment-detail-two-column.js:371
-#: assets/src/js/media-library/views/attachment-detail-two-column.js:375
+#: assets/src/js/media-library/views/attachment-detail-two-column.js:368
+#: assets/src/js/media-library/views/attachment-detail-two-column.js:372
 msgid "Remove Image"
 msgstr ""
 
 #: assets/build/js/media-library.min.js:1
-#: assets/src/js/media-library/views/attachment-detail-two-column.js:592
-#: assets/src/js/media-library/views/attachment-detail-two-column.js:1235
+#: assets/src/js/media-library/views/attachment-detail-two-column.js:589
+#: assets/src/js/media-library/views/attachment-detail-two-column.js:1228
 msgid "Video Thumbnails"
 msgstr ""
 
 #: assets/build/js/media-library.min.js:1
 #: inc/templates/video-preview.php:112
-#: assets/src/js/media-library/views/attachment-detail-two-column.js:766
+#: assets/src/js/media-library/views/attachment-detail-two-column.js:759
 msgid "Edit Image"
 msgstr ""
 
@@ -2990,15 +2992,15 @@ msgstr ""
 #: inc/classes/class-pages.php:222
 #: inc/classes/class-pages.php:223
 #: inc/templates/video-preview.php:103
+#: assets/src/js/media-library/views/attachment-detail-two-column.js:778
 #: assets/src/js/media-library/views/attachment-detail-two-column.js:785
-#: assets/src/js/media-library/views/attachment-detail-two-column.js:792
 #: pages/video-editor/components/editor-shell/EditorTopBar.js:320
 msgid "Analytics"
 msgstr ""
 
 #: assets/build/js/media-library.min.js:1
 #: inc/templates/video-preview.php:114
-#: assets/src/js/media-library/views/attachment-detail-two-column.js:819
+#: assets/src/js/media-library/views/attachment-detail-two-column.js:812
 msgid "Edit Audio"
 msgstr ""
 
@@ -3053,13 +3055,13 @@ msgstr ""
 #: assets/build/pages/help.min.js:2
 #: assets/build/pages/tools.min.js:1
 #: assets/build/pages/video-editor.min.js:2
-#: assets/src/js/media-library/utility.js:102
-#: pages/godam/components/GoDAMHeader.jsx:103
+#: assets/src/js/media-library/utility.js:103
+#: pages/godam/components/GoDAMHeader.jsx:100
 msgid "Manage Media"
 msgstr ""
 
 #: assets/build/js/media-library.min.js:1
-#: assets/src/js/media-library/utility.js:107
+#: assets/src/js/media-library/utility.js:108
 msgid "Premium Feature"
 msgstr ""
 
@@ -3466,7 +3468,7 @@ msgstr ""
 #: assets/build/pages/onboarding.min.js:2
 #: assets/build/pages/tools.min.js:1
 #: assets/build/pages/video-editor.min.js:2
-#: pages/godam/components/GoDAMHeader.jsx:93
+#: pages/godam/components/GoDAMHeader.jsx:90
 #: pages/onboarding/components/screens/WorkspaceScreen.jsx:119
 msgid "Need help?"
 msgstr ""
@@ -3478,7 +3480,7 @@ msgstr ""
 #: assets/build/pages/media-library-tour.min.js:1
 #: assets/build/pages/tools.min.js:1
 #: assets/build/pages/video-editor.min.js:2
-#: pages/godam/components/GoDAMHeader.jsx:108
+#: pages/godam/components/GoDAMHeader.jsx:105
 #: pages/godam/components/tabs/IntegrationsSettings/HubSpotSettings.jsx:108
 #: pages/media-library-tour/steps.js:428
 msgid "GoDAM Central"
@@ -3490,7 +3492,7 @@ msgstr ""
 #: assets/build/pages/help.min.js:2
 #: assets/build/pages/tools.min.js:1
 #: assets/build/pages/video-editor.min.js:2
-#: pages/godam/components/GoDAMHeader.jsx:108
+#: pages/godam/components/GoDAMHeader.jsx:105
 msgid "Premium feature"
 msgstr ""
 
@@ -3501,7 +3503,7 @@ msgstr ""
 #: assets/build/pages/tools.min.js:1
 #: assets/build/pages/video-editor.min.js:2
 #: inc/helpers/custom-functions.php:1454
-#: pages/godam/components/GoDAMHeader.jsx:119
+#: pages/godam/components/GoDAMHeader.jsx:116
 msgid "Upgrade plan"
 msgstr ""
 
@@ -3511,7 +3513,7 @@ msgstr ""
 #: assets/build/pages/help.min.js:2
 #: assets/build/pages/tools.min.js:1
 #: assets/build/pages/video-editor.min.js:2
-#: pages/godam/components/GoDAMHeader.jsx:131
+#: pages/godam/components/GoDAMHeader.jsx:128
 msgid "Get GoDAM"
 msgstr ""
 
@@ -3656,9 +3658,9 @@ msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
 #: assets/build/pages/dashboard.min.js:2
-#: pages/analytics/Analytics.js:128
-#: pages/analytics/Analytics.js:178
-#: pages/analytics/Analytics.js:192
+#: pages/analytics/Analytics.js:130
+#: pages/analytics/Analytics.js:180
+#: pages/analytics/Analytics.js:194
 #: pages/analytics/PlaysVsViewers.js:93
 #: pages/analytics/SingleMetrics.js:122
 #: pages/dashboard/components/GA4ConnectionWidget.js:174
@@ -3757,7 +3759,7 @@ msgstr ""
 #: assets/build/pages/video-editor.min.js:2
 #: pages/dashboard/components/TopProductsTable.js:306
 #: pages/video-editor/components/editor-shell/EditorTabRail.js:18
-#: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:601
+#: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:602
 msgid "Layers"
 msgstr ""
 
@@ -4171,8 +4173,8 @@ msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
 #: assets/build/pages/dashboard.min.js:2
-#: pages/analytics/Analytics.js:670
-#: pages/analytics/Analytics.js:1023
+#: pages/analytics/Analytics.js:681
+#: pages/analytics/Analytics.js:1044
 #: pages/analytics/components/Placements/index.js:230
 #: pages/analytics/PlaybackPerformance.js:422
 #: pages/analytics/PlaybackPerformance.js:546
@@ -4205,7 +4207,7 @@ msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
 #: assets/build/pages/video-editor.min.js:2
-#: assets/src/layers/form/edit.js:52
+#: assets/src/layers/form/edit.js:76
 #: assets/src/layers/form/editor.js:28
 #: pages/analytics/constants/layerTypes.js:139
 #: pages/video-editor/components/forms/FormFields.js:49
@@ -4624,7 +4626,7 @@ msgstr ""
 #: assets/build/pages/analytics.min.js:2
 #: assets/build/pages/dashboard.min.js:2
 #: assets/build/pages/video-editor.min.js:2
-#: pages/analytics/Analytics.js:1014
+#: pages/analytics/Analytics.js:1035
 #: pages/analytics/components/Placements/index.js:229
 #: pages/dashboard/components/TopVideosTable.js:226
 #: pages/dashboard/components/TopVideosTable.js:349
@@ -4721,12 +4723,12 @@ msgid "Analytics is shown only for videos you can edit. Choose one of your own v
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/Analytics.js:105
+#: pages/analytics/Analytics.js:107
 msgid "Back to Dashboard"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/Analytics.js:106
+#: pages/analytics/Analytics.js:108
 msgid "Back to Media Editor"
 msgstr ""
 
@@ -4741,40 +4743,40 @@ msgid "viewers"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/Analytics.js:466
+#: pages/analytics/Analytics.js:468
 msgid "Select Video to Perform Performance Comparison Testing"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/Analytics.js:468
+#: pages/analytics/Analytics.js:470
 msgid "Use this Video"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/Analytics.js:573
+#: pages/analytics/Analytics.js:584
 msgid "This media doesn't exist."
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/Analytics.js:575
+#: pages/analytics/Analytics.js:586
 msgid "Go to Dashboard"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/Analytics.js:587
+#: pages/analytics/Analytics.js:598
 msgid "Single Video Analytics"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
 #: assets/build/pages/dashboard.min.js:2
-#: pages/analytics/Analytics.js:599
+#: pages/analytics/Analytics.js:610
 #: pages/dashboard/Dashboard.js:441
 msgid "Heads up: analytics update periodically, so new activity may take up to 30 minutes to show here."
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
 #: assets/build/pages/dashboard.min.js:2
-#: pages/analytics/Analytics.js:613
+#: pages/analytics/Analytics.js:624
 #: pages/dashboard/components/TopVideosTable.js:426
 #: pages/dashboard/components/TopVideosTable.js:438
 msgid "Video thumbnail"
@@ -4784,7 +4786,7 @@ msgstr ""
 #. translators: %d is the number of layers.
 #: assets/build/pages/analytics.min.js:2
 #: assets/build/pages/video-editor.min.js:2
-#: pages/analytics/Analytics.js:633
+#: pages/analytics/Analytics.js:644
 #: pages/video-editor/components/editor-shell/EditorTopBar.js:233
 #, js-format
 msgid "%d layer"
@@ -4794,34 +4796,34 @@ msgstr[1] ""
 
 #: assets/build/pages/analytics.min.js:2
 #: assets/build/pages/dashboard.min.js:2
-#: pages/analytics/Analytics.js:649
+#: pages/analytics/Analytics.js:660
 #: pages/dashboard/Dashboard.js:503
 msgid "Insights"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
 #: assets/build/pages/dashboard.min.js:2
-#: pages/analytics/Analytics.js:659
-#: pages/analytics/Analytics.js:1007
+#: pages/analytics/Analytics.js:670
+#: pages/analytics/Analytics.js:1028
 #: pages/dashboard/components/TopVideosTable.js:371
 msgid "Average Engagement"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/Analytics.js:660
+#: pages/analytics/Analytics.js:671
 msgid "Video engagement rate is the percentage of video watched. Average Engagement = Total time played / (Total plays x Video length)"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
 #: assets/build/pages/dashboard.min.js:2
-#: pages/analytics/Analytics.js:671
+#: pages/analytics/Analytics.js:682
 #: pages/dashboard/Dashboard.js:539
 msgid "Play rate is the percentage of page visitors who clicked play. Play Rate = Total plays / Page loads"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
 #: assets/build/pages/dashboard.min.js:2
-#: pages/analytics/Analytics.js:681
+#: pages/analytics/Analytics.js:692
 #: pages/dashboard/components/TopVideosTable.js:227
 #: pages/dashboard/Dashboard.js:552
 msgid "Watch Time"
@@ -4829,89 +4831,94 @@ msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
 #: assets/build/pages/dashboard.min.js:2
-#: pages/analytics/Analytics.js:682
+#: pages/analytics/Analytics.js:693
 #: pages/dashboard/Dashboard.js:553
 msgid "Total time the video has been watched, aggregated across all plays"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/Analytics.js:773
+#: pages/analytics/Analytics.js:784
 msgid "Viewer Retention Curve"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/Analytics.js:787
+#: pages/analytics/Analytics.js:798
 msgid "Viewer retention will appear here once this video receives views."
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/Analytics.js:835
+#: pages/analytics/Analytics.js:846
 msgid "Views by Source"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/Analytics.js:846
+#: pages/analytics/Analytics.js:857
 msgid "Performance Comparison"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/Analytics.js:867
+#: pages/analytics/Analytics.js:878
 msgid "The test is complete! Review results to identify the best-performing video."
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/Analytics.js:857
+#: pages/analytics/Analytics.js:868
 msgid "In Progress"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/Analytics.js:862
+#: pages/analytics/Analytics.js:873
 msgid "Initiate the test comparison to generate analytical insights."
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/Analytics.js:879
+#: pages/analytics/Analytics.js:890
 msgid "Start Test"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
 #: inc/classes/elementor-controls/class-godam-media.php:140
-#: pages/analytics/Analytics.js:898
+#: pages/analytics/Analytics.js:909
 msgid "Choose Video"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/Analytics.js:910
+#: pages/analytics/Analytics.js:919
+msgid "The selected video couldn’t be loaded for comparison. It may have been deleted, or the request failed. Please choose another video or try again."
+msgstr ""
+
+#: assets/build/pages/analytics.min.js:2
+#: pages/analytics/Analytics.js:931
 msgid "Test this video against others to see which performs better."
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/Analytics.js:919
+#: pages/analytics/Analytics.js:940
 msgid "Upload or Replace CTA Image"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/Analytics.js:924
+#: pages/analytics/Analytics.js:945
 msgid "Choose"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/Analytics.js:995
+#: pages/analytics/Analytics.js:1016
 msgid "Views"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/Analytics.js:1035
+#: pages/analytics/Analytics.js:1056
 msgid "Page Loads"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/Analytics.js:1049
+#: pages/analytics/Analytics.js:1070
 msgid "Play Time"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/Analytics.js:1063
+#: pages/analytics/Analytics.js:1084
 msgid "Video Length"
 msgstr ""
 
@@ -7275,7 +7282,7 @@ msgstr ""
 #: assets/build/pages/media-library-tour.min.js:1
 #: assets/build/pages/video-editor.min.js:2
 #: pages/media-library-tour/components/TourApp.jsx:142
-#: pages/video-editor/onboarding/ProductGuide.jsx:229
+#: pages/video-editor/onboarding/ProductGuide.jsx:228
 msgid "Keep going"
 msgstr ""
 
@@ -8168,7 +8175,7 @@ msgid "This account has no workspaces. <a>Create one in the GoDAM app</a>, then 
 msgstr ""
 
 #: assets/build/pages/onboarding.min.js:2
-#: pages/onboarding/components/screens/RenewScreen.jsx:114
+#: pages/onboarding/components/screens/RenewScreen.jsx:113
 #: pages/onboarding/components/screens/WorkspaceScreen.jsx:114
 msgid "Checking…"
 msgstr ""
@@ -8219,68 +8226,68 @@ msgid "Go to dashboard"
 msgstr ""
 
 #: assets/build/pages/onboarding.min.js:2
-#: pages/onboarding/components/screens/RenewScreen.jsx:90
+#: pages/onboarding/components/screens/RenewScreen.jsx:89
 msgid "Your GoDAM plan has expired"
 msgstr ""
 
 #: assets/build/pages/onboarding.min.js:2
-#: pages/onboarding/components/screens/RenewScreen.jsx:92
+#: pages/onboarding/components/screens/RenewScreen.jsx:91
 msgid "Transcoding and other Pro features are paused until you renew."
 msgstr ""
 
 #: assets/build/pages/onboarding.min.js:2
-#: pages/onboarding/components/screens/RenewScreen.jsx:103
+#: pages/onboarding/components/screens/RenewScreen.jsx:102
 msgid "Renew plan"
 msgstr ""
 
 #: assets/build/pages/onboarding.min.js:2
-#: pages/onboarding/components/screens/RenewScreen.jsx:67
+#: pages/onboarding/components/screens/RenewScreen.jsx:66
 msgid "Couldn't reach GoDAM. Try again in a moment."
 msgstr ""
 
 #: assets/build/pages/onboarding.min.js:2
-#: pages/onboarding/components/screens/RenewScreen.jsx:79
+#: pages/onboarding/components/screens/RenewScreen.jsx:78
 msgid "Your plan still shows as expired. If you just renewed, wait a minute and check again."
 msgstr ""
 
 #: assets/build/pages/onboarding.min.js:2
-#: pages/onboarding/components/screens/RenewScreen.jsx:114
+#: pages/onboarding/components/screens/RenewScreen.jsx:113
 msgid "I've renewed, check again"
 msgstr ""
 
 #: assets/build/pages/onboarding.min.js:2
-#: pages/onboarding/components/screens/RenewScreen.jsx:118
+#: pages/onboarding/components/screens/RenewScreen.jsx:117
 msgid "Have a different license key?"
 msgstr ""
 
 #: assets/build/pages/onboarding.min.js:2
-#: pages/onboarding/components/screens/RenewScreen.jsx:119
+#: pages/onboarding/components/screens/RenewScreen.jsx:118
 msgid "Use it instead"
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/Migration/CoreVideoMigration.jsx:133
+#: pages/tools/components/tabs/Migration/CoreVideoMigration.jsx:114
 msgid "WordPress core video migration failed. Please try again."
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/Migration/CoreVideoMigration.jsx:130
+#: pages/tools/components/tabs/Migration/CoreVideoMigration.jsx:111
 msgid "WordPress core video migration completed successfully 🎉"
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/Migration/CoreVideoMigration.jsx:165
+#: pages/tools/components/tabs/Migration/CoreVideoMigration.jsx:146
 msgid "Core video Migration"
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/Migration/CoreVideoMigration.jsx:167
+#: pages/tools/components/tabs/Migration/CoreVideoMigration.jsx:148
 msgid "This tool replaces WordPress core video blocks with GoDAM video blocks. It does not replace videos added in the WordPress Classic Editor."
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/Migration/CoreVideoMigration.jsx:186
-#: pages/tools/components/tabs/Migration/VimeoVideoMigration.jsx:303
+#: pages/tools/components/tabs/Migration/CoreVideoMigration.jsx:167
+#: pages/tools/components/tabs/Migration/VimeoVideoMigration.jsx:284
 msgid "Abort"
 msgstr ""
 
@@ -8291,20 +8298,20 @@ msgid "Starting…"
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/Migration/CoreVideoMigration.jsx:54
-#: pages/tools/components/tabs/Migration/VimeoVideoMigration.jsx:91
+#: pages/tools/components/tabs/Migration/CoreVideoMigration.jsx:48
+#: pages/tools/components/tabs/Migration/VimeoVideoMigration.jsx:85
 msgid "Something went wrong while starting migration."
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/Migration/CoreVideoMigration.jsx:195
-#: pages/tools/components/tabs/Migration/VimeoVideoMigration.jsx:312
+#: pages/tools/components/tabs/Migration/CoreVideoMigration.jsx:176
+#: pages/tools/components/tabs/Migration/VimeoVideoMigration.jsx:293
 msgid "Restart Migration"
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/Migration/CoreVideoMigration.jsx:195
-#: pages/tools/components/tabs/Migration/VimeoVideoMigration.jsx:312
+#: pages/tools/components/tabs/Migration/CoreVideoMigration.jsx:176
+#: pages/tools/components/tabs/Migration/VimeoVideoMigration.jsx:293
 msgid "Start Migration"
 msgstr ""
 
@@ -8329,89 +8336,89 @@ msgid "ACF oEmbed and URL fields"
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/Migration/VimeoVideoMigration.jsx:166
+#: pages/tools/components/tabs/Migration/VimeoVideoMigration.jsx:147
 msgid "Vimeo Video Migration failed. Please try again."
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/Migration/VimeoVideoMigration.jsx:163
+#: pages/tools/components/tabs/Migration/VimeoVideoMigration.jsx:144
 msgid "Vimeo Video Migration has been successfully completed for all posts and pages 🎉"
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/Migration/VimeoVideoMigration.jsx:211
+#: pages/tools/components/tabs/Migration/VimeoVideoMigration.jsx:192
 msgid "Vimeo video Migration"
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/Migration/VimeoVideoMigration.jsx:213
+#: pages/tools/components/tabs/Migration/VimeoVideoMigration.jsx:194
 msgid "This tool replaces Vimeo videos with the same videos from GoDAM: Vimeo Embed blocks, Elementor Video widgets and WPBakery Video Player elements. It does not replace Vimeo videos added in the WordPress Classic Editor."
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/Migration/VimeoVideoMigration.jsx:217
+#: pages/tools/components/tabs/Migration/VimeoVideoMigration.jsx:198
 msgid "Back up your database before you start: Elementor and ACF changes are not saved as revisions."
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/Migration/VimeoVideoMigration.jsx:221
+#: pages/tools/components/tabs/Migration/VimeoVideoMigration.jsx:202
 msgid "Step 1:"
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/Migration/VimeoVideoMigration.jsx:222
+#: pages/tools/components/tabs/Migration/VimeoVideoMigration.jsx:203
 msgid "Connect your Vimeo account in GoDAM Central."
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/Migration/VimeoVideoMigration.jsx:223
+#: pages/tools/components/tabs/Migration/VimeoVideoMigration.jsx:204
 msgid "Connect Vimeo"
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/Migration/VimeoVideoMigration.jsx:228
+#: pages/tools/components/tabs/Migration/VimeoVideoMigration.jsx:209
 msgid "This migrator will only migrate Vimeo videos that are already fetched on GoDAM Central."
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/Migration/VimeoVideoMigration.jsx:229
+#: pages/tools/components/tabs/Migration/VimeoVideoMigration.jsx:210
 msgid "Open"
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/Migration/VimeoVideoMigration.jsx:236
+#: pages/tools/components/tabs/Migration/VimeoVideoMigration.jsx:217
 msgid "Also replace Vimeo links in ACF oEmbed and URL fields"
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/Migration/VimeoVideoMigration.jsx:237
+#: pages/tools/components/tabs/Migration/VimeoVideoMigration.jsx:218
 msgid "Each link becomes the GoDAM share link of the same video. Leave this off if your theme reads the Vimeo video ID out of these fields."
 msgstr ""
 
 #. translators: 1: number of Vimeo videos replaced, 2: number of Vimeo videos found
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/Migration/VimeoVideoMigration.jsx:262
+#: pages/tools/components/tabs/Migration/VimeoVideoMigration.jsx:243
 #, js-format
 msgid "%1$d of %2$d replaced"
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/Migration/VimeoVideoMigration.jsx:271
+#: pages/tools/components/tabs/Migration/VimeoVideoMigration.jsx:252
 msgid "Videos are left as they are when GoDAM Central has not imported them yet, or when they sit somewhere this tool can't replace, such as an Elementor background video."
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/Migration/VimeoVideoMigration.jsx:280
+#: pages/tools/components/tabs/Migration/VimeoVideoMigration.jsx:261
 msgid "Vimeo video migration in WordPress can only begin after all Vimeo videos have been successfully migrated to GoDAM Central,"
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/Migration/VimeoVideoMigration.jsx:282
+#: pages/tools/components/tabs/Migration/VimeoVideoMigration.jsx:263
 msgid "Check here!"
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/Migration/VimeoVideoMigration.jsx:291
+#: pages/tools/components/tabs/Migration/VimeoVideoMigration.jsx:272
 msgid "Migration is in progress. Please wait…"
 msgstr ""
 
@@ -8436,7 +8443,7 @@ msgstr ""
 #: admin/class-rtgodam-retranscodemedia.php:312
 #: admin/js/godam-retranscode-media.js:6
 #: pages/tools/App.js:22
-#: pages/tools/components/tabs/RetranscodeTab.jsx:455
+#: pages/tools/components/tabs/RetranscodeTab.jsx:438
 msgid "Retranscode Media"
 msgstr ""
 
@@ -8459,180 +8466,180 @@ msgstr ""
 
 #. translators: %d is the number of selected media files to be transcoded.
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/RetranscodeTab.jsx:150
-#: pages/tools/components/tabs/RetranscodeTab.jsx:175
+#: pages/tools/components/tabs/RetranscodeTab.jsx:143
+#: pages/tools/components/tabs/RetranscodeTab.jsx:168
 #, js-format
 msgid "%d selected media file(s) will be transcoded."
 msgstr ""
 
 #. translators: %d is the number of selected media files to be retranscoded.
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/RetranscodeTab.jsx:160
+#: pages/tools/components/tabs/RetranscodeTab.jsx:153
 #, js-format
 msgid "%d selected media file(s) will be retranscoded."
 msgstr ""
 
 #. translators: %d is the number of virtual media files found.
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/RetranscodeTab.jsx:370
+#: pages/tools/components/tabs/RetranscodeTab.jsx:353
 #, js-format
 msgid "%d virtual media file(s) found, which need to be retranscoded on GoDAM Central."
 msgstr ""
 
 #. translators: %d is the number of media files retranscoded.
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/RetranscodeTab.jsx:379
+#: pages/tools/components/tabs/RetranscodeTab.jsx:362
 #, js-format
 msgid "Successfully sent %d media file(s) for retranscoding."
 msgstr ""
 
 #. translators: %d is the number of media files that failed to retranscode.
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/RetranscodeTab.jsx:394
+#: pages/tools/components/tabs/RetranscodeTab.jsx:377
 #, js-format
 msgid "Failed to send %d media file(s) for retranscoding."
 msgstr ""
 
 #. translators: %d is the number of media files that were skipped.
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/RetranscodeTab.jsx:412
+#: pages/tools/components/tabs/RetranscodeTab.jsx:395
 #, js-format
 msgid "%d media file(s) were skipped and not sent for retranscoding."
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/RetranscodeTab.jsx:425
+#: pages/tools/components/tabs/RetranscodeTab.jsx:408
 msgid "Operation completed without any media files to retranscode."
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/RetranscodeTab.jsx:458
+#: pages/tools/components/tabs/RetranscodeTab.jsx:441
 msgid "This tool allows you to retranscode your media files. You can either retranscode specific files selected from the Media Library, or pick a media type below and fetch the files of that type that are not yet transcoded."
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/RetranscodeTab.jsx:465
+#: pages/tools/components/tabs/RetranscodeTab.jsx:448
 msgid "Checking the \"Force retranscode\" option will retranscode all media files regardless of their current state."
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/RetranscodeTab.jsx:470
+#: pages/tools/components/tabs/RetranscodeTab.jsx:453
 msgid "Note: Transcoding and retranscoding will use your bandwidth allowance. Use the force retranscode option carefully."
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/RetranscodeTab.jsx:481
+#: pages/tools/components/tabs/RetranscodeTab.jsx:464
 msgid "Storage Limit Exceeded:"
 msgstr ""
 
 #. translators: %s is the storage usage percentage.
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/RetranscodeTab.jsx:484
+#: pages/tools/components/tabs/RetranscodeTab.jsx:467
 #, js-format
 msgid "Your storage usage has exceeded your plan limit (%s%%). Retranscoding is currently blocked. Please upgrade your plan to continue."
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/RetranscodeTab.jsx:500
+#: pages/tools/components/tabs/RetranscodeTab.jsx:483
 msgid "Media type"
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/RetranscodeTab.jsx:517
+#: pages/tools/components/tabs/RetranscodeTab.jsx:500
 msgid "Force retranscode (even if already transcoded)"
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/RetranscodeTab.jsx:533
+#: pages/tools/components/tabs/RetranscodeTab.jsx:516
 msgid "Fetching media that require retranscoding…"
 msgstr ""
 
 #. translators: %d is the number of untranscoded media files.
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/RetranscodeTab.jsx:552
+#: pages/tools/components/tabs/RetranscodeTab.jsx:535
 #, js-format
 msgid "%d untranscoded media file(s) selected"
 msgstr ""
 
 #. translators: %d is the number of transcoded media files.
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/RetranscodeTab.jsx:561
+#: pages/tools/components/tabs/RetranscodeTab.jsx:544
 #, js-format
 msgid "%d transcoded media file(s) selected"
 msgstr ""
 
 #. translators: 1: number of media files that require retranscoding, 2: total number of media files.
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/RetranscodeTab.jsx:574
+#: pages/tools/components/tabs/RetranscodeTab.jsx:557
 #, js-format
 msgid "%1$d/%2$d media file(s) require retranscoding."
 msgstr ""
 
 #. translators: 1: number of media files that will be retranscoded regardless of their current state, 2: total number of media files.
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/RetranscodeTab.jsx:580
+#: pages/tools/components/tabs/RetranscodeTab.jsx:563
 #, js-format
 msgid "%1$d/%2$d media file(s) will be retranscoded regardless of their current state."
 msgstr ""
 
 #. translators: 1: number of media files sent for retranscoding, 2: total number of media files selected.
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/RetranscodeTab.jsx:593
+#: pages/tools/components/tabs/RetranscodeTab.jsx:576
 #, js-format
 msgid "%1$d/%2$d media files sent for retranscoding…"
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/RetranscodeTab.jsx:217
+#: pages/tools/components/tabs/RetranscodeTab.jsx:205
 msgid "No media files found for retranscoding. Please ensure you have media files that require retranscoding."
 msgstr ""
 
 #. translators: %s is the selected media type label, e.g. Video.
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/RetranscodeTab.jsx:222
+#: pages/tools/components/tabs/RetranscodeTab.jsx:210
 #, js-format
 msgid "No media files of the selected type (%s) found for retranscoding. Please ensure you have media files of this type that require retranscoding."
 msgstr ""
 
 #. translators: %s is the error message.
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/RetranscodeTab.jsx:233
+#: pages/tools/components/tabs/RetranscodeTab.jsx:221
 #, js-format
 msgid "Failed to fetch media for retranscoding: %s"
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/RetranscodeTab.jsx:631
+#: pages/tools/components/tabs/RetranscodeTab.jsx:614
 msgid "Fetch Media"
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/RetranscodeTab.jsx:641
+#: pages/tools/components/tabs/RetranscodeTab.jsx:624
 msgid "Restart Transcoding"
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/RetranscodeTab.jsx:643
+#: pages/tools/components/tabs/RetranscodeTab.jsx:626
 msgid "Restart Retranscoding"
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/RetranscodeTab.jsx:635
+#: pages/tools/components/tabs/RetranscodeTab.jsx:618
 msgid "Start Transcoding"
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/RetranscodeTab.jsx:637
+#: pages/tools/components/tabs/RetranscodeTab.jsx:620
 msgid "Start Retranscoding"
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/RetranscodeTab.jsx:250
+#: pages/tools/components/tabs/RetranscodeTab.jsx:238
 msgid "Aborting operation to send media for retranscoding."
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/RetranscodeTab.jsx:656
+#: pages/tools/components/tabs/RetranscodeTab.jsx:639
 msgid "Abort Operation"
 msgstr ""
 
@@ -8643,110 +8650,110 @@ msgstr ""
 
 #: assets/build/pages/tools.min.js:1
 #: pages/tools/App.js:34
-#: pages/tools/components/tabs/MediaUsageSyncTab.jsx:201
+#: pages/tools/components/tabs/MediaUsageSyncTab.jsx:197
 msgid "Media Usage Sync"
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/MediaUsageSyncTab.jsx:70
+#: pages/tools/components/tabs/MediaUsageSyncTab.jsx:66
 msgid "Media usage sync completed successfully."
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/MediaUsageSyncTab.jsx:204
+#: pages/tools/components/tabs/MediaUsageSyncTab.jsx:200
 msgid "Scans all existing posts and pages to record which media files are used where. GoDAM starts this scan automatically in the background — use this page to monitor progress or trigger it manually if needed."
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/MediaUsageSyncTab.jsx:210
+#: pages/tools/components/tabs/MediaUsageSyncTab.jsx:206
 msgid "This sync is completely non-destructive."
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/MediaUsageSyncTab.jsx:212
+#: pages/tools/components/tabs/MediaUsageSyncTab.jsx:208
 msgid "It will not alter, move, or delete any of your existing media files."
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/MediaUsageSyncTab.jsx:216
+#: pages/tools/components/tabs/MediaUsageSyncTab.jsx:212
 msgid "Processing runs in small background batches so your site stays fully responsive throughout."
 msgstr ""
 
 #. translators: 1: posts synced so far, 2: total posts to sync.
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/MediaUsageSyncTab.jsx:167
+#: pages/tools/components/tabs/MediaUsageSyncTab.jsx:163
 #, js-format
 msgid "%1$d of %2$d posts synced…"
 msgstr ""
 
 #. translators: 1: posts synced so far, 2: total posts to sync.
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/MediaUsageSyncTab.jsx:175
+#: pages/tools/components/tabs/MediaUsageSyncTab.jsx:171
 #, js-format
 msgid "%1$d of %2$d posts synced (stopped)."
 msgstr ""
 
 #. translators: %d: total number of posts synced.
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/MediaUsageSyncTab.jsx:182
+#: pages/tools/components/tabs/MediaUsageSyncTab.jsx:178
 #, js-format
 msgid "%d posts synced."
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/MediaUsageSyncTab.jsx:232
+#: pages/tools/components/tabs/MediaUsageSyncTab.jsx:228
 msgid "Only administrators can start or stop the media usage sync."
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/MediaUsageSyncTab.jsx:102
+#: pages/tools/components/tabs/MediaUsageSyncTab.jsx:98
 msgid "All posts are already synced — nothing to do."
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/MediaUsageSyncTab.jsx:110
+#: pages/tools/components/tabs/MediaUsageSyncTab.jsx:106
 msgid "Failed to start the sync. Please try again."
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/MediaUsageSyncTab.jsx:150
+#: pages/tools/components/tabs/MediaUsageSyncTab.jsx:146
 msgid "Syncing…"
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/MediaUsageSyncTab.jsx:153
+#: pages/tools/components/tabs/MediaUsageSyncTab.jsx:149
 msgid "Resume Sync"
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/MediaUsageSyncTab.jsx:156
+#: pages/tools/components/tabs/MediaUsageSyncTab.jsx:152
 msgid "Sync Completed"
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/MediaUsageSyncTab.jsx:158
+#: pages/tools/components/tabs/MediaUsageSyncTab.jsx:154
 msgid "Start Sync"
 msgstr ""
 
 #. translators: 1: posts synced so far, 2: total posts to sync.
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/MediaUsageSyncTab.jsx:129
+#: pages/tools/components/tabs/MediaUsageSyncTab.jsx:125
 #, js-format
 msgid "Sync stopped. %1$d of %2$d posts were synced. You can resume at any time."
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/MediaUsageSyncTab.jsx:139
+#: pages/tools/components/tabs/MediaUsageSyncTab.jsx:135
 msgid "Failed to stop the sync. Please try again."
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/MediaUsageSyncTab.jsx:255
+#: pages/tools/components/tabs/MediaUsageSyncTab.jsx:251
 msgid "Stopping…"
 msgstr ""
 
 #: assets/build/pages/tools.min.js:1
-#: pages/tools/components/tabs/MediaUsageSyncTab.jsx:256
+#: pages/tools/components/tabs/MediaUsageSyncTab.jsx:252
 msgid "Stop Sync"
 msgstr ""
 
@@ -8758,7 +8765,7 @@ msgstr ""
 #. translators: %d is the chapter number.
 #. translators: %d is the chapter position in the list.
 #: assets/build/pages/video-editor.min.js:2
-#: pages/video-editor/components/audio/AudioCardPreview.js:285
+#: pages/video-editor/components/audio/AudioCardPreview.js:289
 #: pages/video-editor/components/chapters/Chapters.js:129
 #, js-format
 msgid "Chapter %d"
@@ -9083,12 +9090,17 @@ msgid "Editor sections"
 msgstr ""
 
 #: assets/build/pages/video-editor.min.js:2
-#: pages/video-editor/components/layers/LayerErrorBoundary.js:46
+#: pages/video-editor/components/layers/LayerErrorBoundary.js:55
+msgid "This layer could not be opened. Its saved settings may be invalid. You can go back to the layers list, or delete the layer."
+msgstr ""
+
+#: assets/build/pages/video-editor.min.js:2
+#: pages/video-editor/components/layers/LayerErrorBoundary.js:59
 msgid "This layer could not be opened. It may be provided by an add-on that needs updating to work with this version of GoDAM."
 msgstr ""
 
 #: assets/build/pages/video-editor.min.js:2
-#: pages/video-editor/components/layers/LayerErrorBoundary.js:53
+#: pages/video-editor/components/layers/LayerErrorBoundary.js:66
 #: pages/video-editor/components/layers/UnregisteredLayerNotice.js:33
 msgid "Back to layers"
 msgstr ""
@@ -9107,7 +9119,7 @@ msgid "Delete layer"
 msgstr ""
 
 #: assets/build/pages/video-editor.min.js:2
-#: pages/video-editor/components/layers/Layer.js:52
+#: pages/video-editor/components/layers/Layer.js:57
 msgid "Loading layer…"
 msgstr ""
 
@@ -9781,7 +9793,7 @@ msgstr ""
 
 #: assets/build/pages/video-editor.min.js:2
 #: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:104
-#: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:610
+#: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:611
 msgid "Non Transcoded"
 msgstr ""
 
@@ -9826,23 +9838,23 @@ msgid "View Analytics"
 msgstr ""
 
 #: assets/build/pages/video-editor.min.js:2
-#: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:560
+#: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:561
 msgid "Sourced from GoDAM Central"
 msgstr ""
 
 #: assets/build/pages/video-editor.min.js:2
-#: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:572
+#: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:573
 msgid "Media name"
 msgstr ""
 
 #: assets/build/pages/video-editor.min.js:2
-#: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:581
+#: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:582
 msgid "Details"
 msgstr ""
 
 #. translators: %s: human-readable date the video was last edited.
 #: assets/build/pages/video-editor.min.js:2
-#: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:594
+#: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:595
 #, js-format
 msgid "Last edited %s"
 msgstr ""
@@ -9850,80 +9862,80 @@ msgstr ""
 #: assets/build/pages/video-editor.min.js:2
 #: inc/classes/class-pages.php:212
 #: inc/classes/class-pages.php:213
-#: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:648
+#: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:649
 msgid "Media Editor"
 msgstr ""
 
 #: assets/build/pages/video-editor.min.js:2
-#: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:650
+#: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:651
 msgid "Upload media to the WordPress Media Library, GoDAM auto-syncs it here."
 msgstr ""
 
 #: assets/build/pages/video-editor.min.js:2
-#: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:659
+#: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:660
 #: pages/video-editor/onboarding/WelcomeChooserModal.jsx:138
 msgid "See how it works"
 msgstr ""
 
 #: assets/build/pages/video-editor.min.js:2
-#: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:670
+#: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:671
 msgid "Search"
 msgstr ""
 
 #: assets/build/pages/video-editor.min.js:2
-#: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:672
+#: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:673
 msgid "Search media"
 msgstr ""
 
 #: assets/build/pages/video-editor.min.js:2
-#: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:678
+#: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:679
 msgid "Filter by media type"
 msgstr ""
 
 #: assets/build/pages/video-editor.min.js:2
-#: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:686
+#: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:687
 msgid "Filter media"
 msgstr ""
 
 #: assets/build/pages/video-editor.min.js:2
-#: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:694
+#: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:695
 msgid "Sort media"
 msgstr ""
 
 #: assets/build/pages/video-editor.min.js:2
-#: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:707
+#: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:708
 msgid "You have no media yet!"
 msgstr ""
 
 #: assets/build/pages/video-editor.min.js:2
-#: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:709
+#: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:710
 msgid "Upload media to the"
 msgstr ""
 
 #: assets/build/pages/video-editor.min.js:2
-#: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:715
+#: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:716
 msgid "WordPress Media Library"
 msgstr ""
 
 #: assets/build/pages/video-editor.min.js:2
-#: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:717
+#: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:718
 msgid "and GoDAM will sync them here."
 msgstr ""
 
 #: assets/build/pages/video-editor.min.js:2
-#: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:720
+#: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:721
 msgid "You can start selling as soon as you add a product."
 msgstr ""
 
 #. translators: 1: number of loaded media items, 2: total media items.
 #: assets/build/pages/video-editor.min.js:2
-#: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:751
+#: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:752
 #, js-format
 msgid "Showing %1$d of %2$d media items"
 msgstr ""
 
 #: assets/build/pages/video-editor.min.js:2
-#: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:765
+#: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:766
 msgid "Load more"
 msgstr ""
 
@@ -9978,43 +9990,43 @@ msgid "Get started by adding interactive layers to your video"
 msgstr ""
 
 #: assets/build/pages/video-editor.min.js:2
-#: pages/video-editor/onboarding/ProductGuide.jsx:227
+#: pages/video-editor/onboarding/ProductGuide.jsx:226
 msgid "Do you want to end the product guide?"
 msgstr ""
 
 #: assets/build/pages/video-editor.min.js:2
-#: pages/video-editor/onboarding/ProductGuide.jsx:228
+#: pages/video-editor/onboarding/ProductGuide.jsx:227
 msgid "End guide"
 msgstr ""
 
 #: assets/build/pages/video-editor.min.js:2
-#: pages/video-editor/onboarding/ProductGuide.jsx:234
+#: pages/video-editor/onboarding/ProductGuide.jsx:233
 msgid "You can start it anytime using the “See how it works” button on the Media Editor."
 msgstr ""
 
 #: assets/build/pages/video-editor.min.js:2
-#: pages/video-editor/onboarding/ProductGuide.jsx:239
+#: pages/video-editor/onboarding/ProductGuide.jsx:238
 msgid "Do you want to add it to a page?"
 msgstr ""
 
 #: assets/build/pages/video-editor.min.js:2
-#: pages/video-editor/onboarding/ProductGuide.jsx:240
+#: pages/video-editor/onboarding/ProductGuide.jsx:239
 msgid "Yes, Continue"
 msgstr ""
 
 #: assets/build/pages/video-editor.min.js:2
 #: inc/classes/class-dashboard-widget.php:1842
-#: pages/video-editor/onboarding/ProductGuide.jsx:241
+#: pages/video-editor/onboarding/ProductGuide.jsx:240
 msgid "Not now"
 msgstr ""
 
 #: assets/build/pages/video-editor.min.js:2
-#: pages/video-editor/onboarding/ProductGuide.jsx:191
+#: pages/video-editor/onboarding/ProductGuide.jsx:190
 msgid "GoDAM video"
 msgstr ""
 
 #: assets/build/pages/video-editor.min.js:2
-#: pages/video-editor/onboarding/ProductGuide.jsx:247
+#: pages/video-editor/onboarding/ProductGuide.jsx:246
 msgid "We’ll open a new draft page and drop the video right in."
 msgstr ""
 
@@ -10222,7 +10234,7 @@ msgid "Text"
 msgstr ""
 
 #: assets/build/pages/video-editor.min.js:2
-#: assets/src/layers/form/edit.js:82
+#: assets/src/layers/form/edit.js:123
 #: assets/src/layers/hotspot/edit.js:630
 #: assets/src/layers/poll/edit.js:75
 #: pages/video-editor/components/cta/CardCTA.js:494
@@ -10501,7 +10513,7 @@ msgid "Pulse colour"
 msgstr ""
 
 #: assets/build/pages/video-editor.min.js:2
-#: assets/src/layers/form/edit.js:63
+#: assets/src/layers/form/edit.js:104
 #: assets/src/layers/hotspot/edit.js:640
 #: assets/src/layers/poll/edit.js:57
 msgid "Behaviour"
@@ -10573,26 +10585,41 @@ msgstr ""
 msgid "Embed a lead form"
 msgstr ""
 
-#. translators: %s is a form provider name stored on the layer, e.g. "acme-forms".
+#. translators: %s is a form plugin name stored on the layer, e.g. "acme-forms".
 #: assets/build/pages/video-editor.min.js:2
-#: assets/src/layers/form/edit.js:56
+#: assets/src/layers/form/edit.js:81
 #, js-format
-msgid "This layer uses the \"%s\" form, which isn't available. Activate the add-on that provides it, or delete the layer."
+msgid "The form plugin stored on this layer (\"%s\") is not available. Choose a supported form plugin below, or activate the add-on that provides it."
 msgstr ""
 
 #: assets/build/pages/video-editor.min.js:2
-#: assets/src/layers/form/edit.js:66
+#: assets/src/layers/form/edit.js:84
+msgid "This layer has no form plugin set. Choose a supported form plugin below."
+msgstr ""
+
+#: assets/build/pages/video-editor.min.js:2
+#: assets/src/layers/form/edit.js:88
+msgid "Form plugin"
+msgstr ""
+
+#: assets/build/pages/video-editor.min.js:2
+#: assets/src/layers/form/edit.js:91
+msgid "Select a form plugin"
+msgstr ""
+
+#: assets/build/pages/video-editor.min.js:2
+#: assets/src/layers/form/edit.js:107
 #: assets/src/layers/poll/edit.js:60
 msgid "Allow user to skip"
 msgstr ""
 
 #: assets/build/pages/video-editor.min.js:2
-#: assets/src/layers/form/edit.js:71
+#: assets/src/layers/form/edit.js:112
 msgid "If enabled, the user will be able to skip the form submission."
 msgstr ""
 
 #: assets/build/pages/video-editor.min.js:2
-#: assets/src/layers/form/edit.js:77
+#: assets/src/layers/form/edit.js:118
 #: assets/src/layers/poll/edit.js:70
 msgid "Background Colour"
 msgstr ""

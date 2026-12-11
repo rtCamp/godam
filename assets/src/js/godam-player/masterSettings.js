@@ -181,7 +181,7 @@ function closeAndResetMenu( menuButton ) {
  * again once the click is done, so the menu stays open and a gear click, an
  * outside click or Escape closes it like the main menu.
  *
- * @since n.e.x.t
+ * @since 2.11.2
  *
  * @param {Object} menuButton Settings menu button.
  */
