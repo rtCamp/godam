@@ -120,6 +120,8 @@
 		"brace-expansion@>=2.0.0": "5.0.12",
 		"browserslist": "4.28.7",
 		"compression": "^1.8.2",
+		"cross-spawn@^6.0.0": "6.0.10",
+		"cross-spawn@^7.0.0": "7.1.0",
 		"dompurify": "3.5.0",
 		"fast-uri": "^3.1.9",
 		"fflate": "0.4.9",
@@ -154,8 +156,8 @@
 		"svgo@>=4.0.0 <4.1.0": "4.1.0",
 		"terser": "5.51.3",
 		"uuid@<11.1.1": "11.1.1",
-		"websocket-driver@<0.7.5": "0.7.5",
-		"ws@<8.21.0": "8.21.0",
+		"websocket-driver": "0.8.3",
+		"ws": "8.23.0",
 		"@wordpress/scripts": {
 			"minimatch@<3.1.5": "3.1.5"
 		},
