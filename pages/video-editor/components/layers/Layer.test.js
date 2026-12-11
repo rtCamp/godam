@@ -153,6 +153,12 @@ describe( 'Layer API contract: Layer editor dispatch', () => {
 		consoleError.mockRestore();
 	} );
 
+	it( 'renders nothing when there is no layer', () => {
+		render( undefined );
+
+		expect( container.innerHTML ).toBe( '' );
+	} );
+
 	it( 'does not blame an add-on when a core layer editor throws', () => {
 		const consoleError = jest.spyOn( console, 'error' ).mockImplementation( () => {} );
 		window.godamVideoEditorConfig.layerComponents = { form: 'BrokenForm' };

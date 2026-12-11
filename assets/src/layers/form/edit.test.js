@@ -52,6 +52,7 @@ window.videoData = { wpformsActive: true };
 window.godamVideoEditorConfig = {};
 registerEditorLayerTypes();
 registerLayerVariation( 'form', { name: 'acme-forms', title: 'Acme Forms', idField: 'acme_form_id' } );
+registerLayerVariation( 'form', { name: 'themed-forms', title: 'Themed Forms', idField: 'themed_form_id', attributes: { theme: 'dark' } } );
 
 describe( 'Layer API: FormLayer panel', () => {
 	let container, root, dispatched;
@@ -137,6 +138,19 @@ describe( 'Layer API: FormLayer panel', () => {
 		} );
 
 		expect( dispatched ).toContainEqual( { type: 'updateLayerField', payload: { id: 'l1', field: 'form_type', value: 'wpforms' } } );
+	} );
+
+	it( 'sets form_type when the picked provider was registered with its own attributes', () => {
+		render( { id: 'l1', type: 'form', form_type: 'mystery' } );
+
+		const select = picker();
+		act( () => {
+			select.value = 'themed-forms';
+			select.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+		} );
+
+		expect( dispatched ).toContainEqual( { type: 'updateLayerField', payload: { id: 'l1', field: 'form_type', value: 'themed-forms' } } );
+		expect( dispatched ).toContainEqual( { type: 'updateLayerField', payload: { id: 'l1', field: 'theme', value: 'dark' } } );
 	} );
 
 	it( 'renders nothing when the layer is missing from the store', () => {

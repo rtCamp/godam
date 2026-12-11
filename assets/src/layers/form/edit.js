@@ -58,7 +58,9 @@ const FormLayer = ( { layerID, goBack, duration } ) => {
 		if ( ! variation ) {
 			return;
 		}
-		Object.entries( variation.attributes || { form_type: variation.name } ).forEach( ( [ field, value ] ) =>
+		// Always write form_type, so a variation registered with its own
+		// attributes still matches its provider afterwards.
+		Object.entries( { form_type: variation.name, ...variation.attributes } ).forEach( ( [ field, value ] ) =>
 			dispatch( updateLayerField( { id: layer.id, field, value } ) ),
 		);
 	};
