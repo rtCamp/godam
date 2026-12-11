@@ -9,6 +9,9 @@
 import {
 	buildAnalyticsRequestBody,
 	groupBatchByHostPostId,
+	isAnalyticsOffPage,
+	isAutomatedBrowser,
+	shouldSkipAnalytics,
 } from './analytics-helpers';
 
 // Minimal shape buildAnalyticsRequestBody reads off the page.
@@ -210,5 +213,42 @@ describe( 'buildAnalyticsRequestBody — location', () => {
 	it( 'still sends the browser language', () => {
 		const { body } = build( {} );
 		expect( body.location_browser_lang ).toBe( window.navigator.language );
+	} );
+} );
+
+describe( 'automated browsers', () => {
+	const setWebdriver = ( value ) =>
+		Object.defineProperty( window.navigator, 'webdriver', { value, configurable: true } );
+
+	afterEach( () => {
+		delete window.navigator.webdriver;
+		delete window.videoAnalyticsParams;
+	} );
+
+	it( 'treats navigator.webdriver === true as automated', () => {
+		setWebdriver( true );
+		expect( isAutomatedBrowser() ).toBe( true );
+		expect( isAnalyticsOffPage() ).toBe( true );
+		expect( shouldSkipAnalytics() ).toBe( true );
+	} );
+
+	it( 'does not skip a normal browser', () => {
+		setParams();
+		setWebdriver( false );
+		expect( isAutomatedBrowser() ).toBe( false );
+		expect( isAnalyticsOffPage() ).toBe( false );
+		expect( shouldSkipAnalytics() ).toBe( false );
+	} );
+
+	it( 'does not skip when navigator.webdriver is missing', () => {
+		setParams();
+		expect( window.navigator.webdriver ).toBeUndefined();
+		expect( isAutomatedBrowser() ).toBe( false );
+		expect( shouldSkipAnalytics() ).toBe( false );
+	} );
+
+	it( 'only counts the boolean true, not a truthy string', () => {
+		setWebdriver( 'true' );
+		expect( isAutomatedBrowser() ).toBe( false );
 	} );
 } );

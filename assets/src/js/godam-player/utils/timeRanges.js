@@ -74,6 +74,37 @@ export function subtractRanges( ranges, remove ) {
 }
 
 /**
+ * Pieces shorter than this, left over after subtracting what was already sent,
+ * are dropped instead of sent. Subtracting decimal seconds can leave slivers
+ * such as `[ 19.9998, 20 ]`, and each one would cost a row on the server.
+ */
+export const MIN_RESEND_SECONDS = 0.5;
+
+/**
+ * The part of `ranges` that has not been sent yet.
+ *
+ * The heatmap is sent every time the tab is hidden. `player.played()` keeps
+ * everything watched since the page loaded, so without this every send would
+ * repeat what earlier sends already carried, one server row per range.
+ *
+ * With nothing sent yet, `ranges` is returned as it is, so the first send
+ * is the same as before.
+ *
+ * @param {Array<Array<number>>} ranges - Everything watched so far.
+ * @param {Array<Array<number>>} sent   - Ranges already sent (or being sent).
+ * @return {Array<Array<number>>} Ranges still to send; empty when nothing is new.
+ */
+export function getUnsentRanges( ranges, sent ) {
+	if ( ! Array.isArray( sent ) || sent.length === 0 ) {
+		return ranges || [];
+	}
+
+	return subtractRanges( ranges, sent ).filter(
+		( [ start, end ] ) => end - start >= MIN_RESEND_SECONDS,
+	);
+}
+
+/**
  * Ranges a player has played where the visitor could see it.
  *
  * Starts from `player.played()` and removes seconds that only played while

@@ -19,7 +19,7 @@ import {
 	clearLayerInteractions as bufferClearLayerInteractions,
 } from './utils/storage';
 import { LAYER_ACTIONS, LAYER_TYPE_WHITELIST, getLayerDisplayName } from './utils/layerActions';
-import { getWatchedRanges } from './utils/timeRanges';
+import { getUnsentRanges, getWatchedRanges, mergeRanges, subtractRanges } from './utils/timeRanges';
 import { consentAwareStorage, hasStatisticsConsent, holdUntilConsent, onStatisticsConsent } from './utils/consent';
 
 // Video instances whose view (type 1) is waiting for consent, so a video that
@@ -776,11 +776,12 @@ if ( ! window.godamUnloadListenerBound ) {
 	/**
 	 * Intermediate flush when the page is hidden (tab switch, window minimize, screen lock).
 	 *
-	 * visibilitychange fires before pagehide/beforeunload, so when a user closes a tab
-	 * BOTH events fire in sequence. To prevent sending the same data twice, we stamp a
-	 * fingerprint (JSON of ranges) on the entry after sending. The final unload handler
-	 * re-computes the current ranges — if they match the fingerprint, the user did not
-	 * watch anything new after returning, so we skip. If they differ, updated data is sent.
+	 * Each send carries only the ranges watched since the previous send for that
+	 * player (buildHeatmapPayload / `player.godamSentRanges`), so hiding the tab
+	 * again with no new playback sends nothing, and a later close sends only what
+	 * was watched after the visitor came back. visibilitychange fires before
+	 * pagehide/beforeunload when a tab closes; the fingerprint stamped on the
+	 * entry below is an older guard against that same double send and is kept.
 	 */
 	const handleVisibilityHidden = () => {
 		if ( document.visibilityState === 'hidden' ) {
@@ -826,10 +827,19 @@ if ( ! window.godamUnloadListenerBound ) {
  * where the iframe is about to be torn down and an in-context fetch would
  * be cancelled by the browser).
  *
+ * The payload carries only the ranges not sent before for this player (see
+ * `player.godamSentRanges` and markHeatmapRangesSent()). The analytics server
+ * stores one row per range and merges a page load's ranges when it computes
+ * watch time, so sending only the new part gives the same totals with fewer
+ * rows. Returns null when nothing new was watched since the last send.
+ *
+ * Building a payload changes nothing: the caller marks `newRanges` as sent
+ * once it actually sends them.
+ *
  * @param {Object}      player    - VideoJS player instance
  * @param {HTMLElement} video     - Video container element
  * @param {string|null} skipIfKey - Skip when current ranges fingerprint matches this key.
- * @return {{endpoint: string, body: Object, fingerprint: string}|null} - Payload data for the heatmap event, or null if no valid payload could be built or if skipped due to matching skipIfKey.
+ * @return {{endpoint: string, body: Object, fingerprint: string, newRanges: Array}|null} - Payload data for the heatmap event, or null if no valid payload could be built, nothing new was watched, or skipped due to matching skipIfKey.
  */
 function buildHeatmapPayload( player, video, skipIfKey = null ) {
 	if ( ! player || ! video ) {
@@ -848,6 +858,13 @@ function buildHeatmapPayload( player, video, skipIfKey = null ) {
 
 		const fingerprint = JSON.stringify( ranges );
 		if ( skipIfKey && fingerprint === skipIfKey ) {
+			return null;
+		}
+
+		// Only what was not sent before. Empty means a tab switch or close with
+		// no new playback since the last send: nothing to send.
+		const newRanges = getUnsentRanges( ranges, player.godamSentRanges );
+		if ( newRanges.length === 0 ) {
 			return null;
 		}
 
@@ -877,7 +894,7 @@ function buildHeatmapPayload( player, video, skipIfKey = null ) {
 			userToken: window.analytics?.user?.()?.anonymousId || '',
 			videoId: parseInt( videoId, 10 ),
 			jobId,
-			ranges,
+			ranges: newRanges,
 			videoLength,
 			reelPopId,
 			blockSource,
@@ -888,14 +905,45 @@ function buildHeatmapPayload( player, video, skipIfKey = null ) {
 			return null;
 		}
 
-		return { endpoint, body, fingerprint };
+		return { endpoint, body, fingerprint, newRanges };
 	} catch ( e ) {
 		return null;
 	}
 }
 
 /**
+ * Record that `ranges` were sent for this player, so later sends skip them.
+ *
+ * Stored on the player object because one player can be sent from several
+ * places (tab hidden, page close, player dispose, gallery close) and they
+ * must all agree on what has already gone.
+ *
+ * @param {Object}               player - VideoJS player instance
+ * @param {Array<Array<number>>} ranges - `[ start, end ]` pairs just sent.
+ */
+function markHeatmapRangesSent( player, ranges ) {
+	player.godamSentRanges = mergeRanges( [ ...( player.godamSentRanges || [] ), ...ranges ] );
+}
+
+/**
+ * Undo markHeatmapRangesSent() for a request that failed, so the next send
+ * carries these ranges again. They were not in `godamSentRanges` before (they
+ * came from getUnsentRanges), so removing them restores the earlier state.
+ *
+ * @param {Object}               player - VideoJS player instance
+ * @param {Array<Array<number>>} ranges - `[ start, end ]` pairs that failed.
+ */
+function unmarkHeatmapRangesSent( player, ranges ) {
+	player.godamSentRanges = subtractRanges( player.godamSentRanges || [], ranges );
+}
+
+/**
  * Send heatmap data for a single player via a keepalive fetch.
+ *
+ * Sends only the ranges not sent before (see buildHeatmapPayload()). They are
+ * marked as sent straight away, because the page may be frozen or closed
+ * before the response comes back; if the request fails they are unmarked so
+ * the next send retries them.
  *
  * Returns a string fingerprint of the ranges sent (used by the visibilitychange handler
  * to avoid re-sending identical data in the subsequent pagehide/beforeunload), or null
@@ -926,12 +974,24 @@ function sendPlayerHeatmap( player, video, skipIfKey = null ) {
 	 *
 	 * Reference: https://fetch.spec.whatwg.org/#keep-alive-flag
 	 */
-	fetch( payload.endpoint + '/analytics/', {
+	markHeatmapRangesSent( player, payload.newRanges );
+
+	const request = fetch( payload.endpoint + '/analytics/', {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
 		body: JSON.stringify( payload.body ),
 		keepalive: true,
 	} );
+
+	if ( request && typeof request.then === 'function' ) {
+		request
+			.then( ( response ) => {
+				if ( response && response.ok === false ) {
+					unmarkHeatmapRangesSent( player, payload.newRanges );
+				}
+			} )
+			.catch( () => unmarkHeatmapRangesSent( player, payload.newRanges ) );
+	}
 
 	return payload.fingerprint;
 }
@@ -977,6 +1037,8 @@ if ( isGalleryIframeContext ) {
 			if ( payload ) {
 				payloads.push( { endpoint: payload.endpoint, body: payload.body } );
 				entry.lastSentKey = payload.fingerprint;
+				// The parent window sends it; this iframe never sees the response.
+				markHeatmapRangesSent( playerInstance, payload.newRanges );
 			}
 			// Set unconditionally — even when buildHeatmapPayload returned null.
 			// Every null-return represents "nothing to send right now" (no ranges,
