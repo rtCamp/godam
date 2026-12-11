@@ -259,7 +259,7 @@ const cacheKey = ( attachmentId, blockName ) => `${ attachmentId }::${ blockName
  * Fetch the media and build (and cache) the block markup, sharing one request
  * per attachment and block.
  *
- * @since n.e.x.t
+ * @since 2.11.2
  *
  * @param {number} attachmentId Attachment ID.
  * @param {string} blockName    Block to emit.
@@ -307,7 +307,7 @@ export const prefetchMediaDataForCopy = async ( attachmentId, { blockName = 'god
  * the cache with as few requests as possible. A Copy click that lands while
  * this runs waits for it instead of starting its own request.
  *
- * @since n.e.x.t
+ * @since 2.11.2
  *
  * @param {number[]} attachmentIds       Attachment IDs.
  * @param {Object}   [options]           Options.

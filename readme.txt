@@ -2,9 +2,9 @@
 Contributors: rtcamp, elifvish, subodhrajpopat, kuldipchaudhary, prachigarg19, juzar, geekofshire, nazmulhassann20, joelabreo, mi5t4n, abhinavbelhekar03, gautam23, mukulsingh27, hbhalodia, kishu7270, opurockey, utsavladani, whiteshadow01, ahmarzaidi, im3dabasia1, rudrakshigupta, sabbir1991, shreyasikhar26, akrocks
 Tags: video hosting, vimeo, lms, online courses, lifterlms
 Requires at least: 6.5
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.11.1
+Stable tag: 2.11.2
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -273,6 +273,16 @@ If your banner does not support the WP Consent API, add `add_filter( 'godam_visi
 
 == Changelog ==
 
+= v2.11.2 (December 11, 2026) =
+
+- Fix: The `[godam_video]` shortcode now reserves the video's own aspect ratio, so the page no longer shifts when the player loads. Portrait and other non-16:9 videos used to get 16:9 space, and a hand-typed `aspectRatio` attribute was ignored. Videos with no stored dimensions keep the 16:9 default.
+- Fix: On touch devices, the player's bottom-row controls are easier to tap in every skin. They have bigger hit areas (44x40px), sit clear of the player's edges, and captions sit above the taller control bar. Mouse and trackpad users see no change.
+- Fix: The player's settings menu now opens on the first click after picking a speed or quality, stays open while a Speed or Quality submenu is shown, and closes with Escape or a click outside it.
+- Fix: Copy buttons now work on sites served over plain HTTP: "Copy GoDAM block" in the Media Editor and the transcript copy buttons in the player, the GoDAM Audio block and the audio editor. "Copied" shows only when the copy worked.
+- Fix: Admin screens no longer fail with "Cookie check failed" (403) after a tab has been open for a long time. GoDAM now refreshes the expired security token and retries the request once.
+- Fix: A Forms layer saved with a missing or unknown form plugin can now be opened in the Video Editor and switched to a supported form plugin. The error message no longer tells you to activate an add-on for a core layer.
+- Fix: On Single Video Analytics, if the video picked for an A/B comparison can't be loaded, the panel shows an error with a "Contact support" link instead of loading forever.
+
 = v2.11.1 (November 27, 2026) =
 
 - Feat: The Vimeo migration now also replaces Vimeo videos in Elementor's Video widget, WPBakery's Video element and, if you opt in, ACF oEmbed and URL fields. The completion screen shows how many it found and replaced in each place.
@@ -294,12 +304,6 @@ If your banner does not support the WP Consent API, add `add_filter( 'godam_visi
 - Fix: Fluent Forms and Ninja Forms recorder uploads accept only the form's recorder field, and only audio and video files.
 - Fix: A `[video]` shortcode for anything other than a `.mov` file rendered empty while GoDAM was active, including LearnDash's self-hosted lesson videos. Such shortcodes now play in WordPress's own player again.
 - Fix: Images served from GoDAM's CDN could appear cropped to a square or soft on large and high-DPI screens, because the `srcset` offered square crops for landscape and portrait images and left out the full-size file. The `srcset` now lists only sizes with the image's own shape and includes the full-size file, following WordPress's own rules.
-
-= v2.10.0 (November 17, 2026) =
-
-- Feat: AI agents such as Claude and Cursor can now use GoDAM through MCP. They can find and organise media, add layers and chapters, place GoDAM blocks on pages, change player settings, start processing and read analytics, as the connected WordPress user and within that user's permissions. Needs WordPress 6.9 or later and the MCP Adapter plugin.
-- Tweak: Administrators can turn off the changes an AI agent can make in Settings > Writing > GoDAM and AI agents, or turn MCP off entirely in GoDAM > Settings > General.
-- Tweak: When the MCP Adapter plugin is active, GoDAM's admin pages show a dismissible notice on connecting an AI agent.
 
 == External Services ==
 This plugin relies on third-party services to provide specific features. Below is a detailed explanation of the external services used, what data is sent, and under what conditions.

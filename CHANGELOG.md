@@ -1,5 +1,15 @@
 # Changelog #
 
+## v2.11.2 (December 11, 2026) ##
+
+- Fix: The `[godam_video]` shortcode now reserves the video's own aspect ratio, so the page no longer shifts when the player loads. Portrait and other non-16:9 videos used to get 16:9 space, and a hand-typed `aspectRatio` attribute was ignored. Videos with no stored dimensions keep the 16:9 default.
+- Fix: On touch devices, the player's bottom-row controls are easier to tap in every skin. They have bigger hit areas (44x40px), sit clear of the player's edges, and captions sit above the taller control bar. Mouse and trackpad users see no change.
+- Fix: The player's settings menu now opens on the first click after picking a speed or quality, stays open while a Speed or Quality submenu is shown, and closes with Escape or a click outside it.
+- Fix: Copy buttons now work on sites served over plain HTTP: "Copy GoDAM block" in the Media Editor and the transcript copy buttons in the player, the GoDAM Audio block and the audio editor. "Copied" shows only when the copy worked.
+- Fix: Admin screens no longer fail with "Cookie check failed" (403) after a tab has been open for a long time. GoDAM now refreshes the expired security token and retries the request once.
+- Fix: A Forms layer saved with a missing or unknown form plugin can now be opened in the Video Editor and switched to a supported form plugin. The error message no longer tells you to activate an add-on for a core layer.
+- Fix: On Single Video Analytics, if the video picked for an A/B comparison can't be loaded, the panel shows an error with a "Contact support" link instead of loading forever.
+
 ## v2.11.1 (November 27, 2026) ##
 
 - Feat: The Vimeo migration now also replaces Vimeo videos in Elementor's Video widget, WPBakery's Video element and, if you opt in, ACF oEmbed and URL fields. The completion screen shows how many it found and replaced in each place.

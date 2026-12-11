@@ -15,7 +15,7 @@
  *
  * Keep this file free of dependencies so the front-end bundles stay small.
  *
- * @since n.e.x.t
+ * @since 2.11.2
  */
 
 /**
@@ -27,7 +27,7 @@
  * can hold children; a fullscreen `<video>` or `<iframe>` cannot, so those fall
  * back to the body, as does iOS's CSS-only player fullscreen.
  *
- * @since n.e.x.t
+ * @since 2.11.2
  *
  * @param {Document} ownerDocument The document to copy in.
  * @return {HTMLElement} The element to append the textarea to.
@@ -46,7 +46,7 @@ function getCopyContainer( ownerDocument ) {
  * Restores focus and the page's previous selection afterwards, so keyboard
  * users stay where they were.
  *
- * @since n.e.x.t
+ * @since 2.11.2
  *
  * @param {string} text The text to copy.
  * @return {boolean} True when the browser reports the copy succeeded.
@@ -101,7 +101,7 @@ export function copyWithExecCommand( text ) {
  * Resolves (never rejects) with whether the text really reached the clipboard,
  * so callers can show "copied" only on success and an error otherwise.
  *
- * @since n.e.x.t
+ * @since 2.11.2
  *
  * @param {string} text The text to copy.
  * @return {Promise<boolean>} True when the copy succeeded.
