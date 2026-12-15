@@ -1,20 +1,24 @@
 /**
  * External dependencies
  */
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
+import { createApi } from '@reduxjs/toolkit/query/react';
+
+/**
+ * Internal dependencies
+ */
+import { restBaseQuery } from '../../../utils/rest-base-query';
 
 const restURL = window.godamRestRoute?.url || window.wpApiSettings?.root || '/wp-json/';
 
 export const generalAPI = createApi( {
 	reducerPath: 'generalAPI',
-	baseQuery: fetchBaseQuery( { baseUrl: window.pathJoin( [ restURL, '/godam/v1/settings/' ] ) } ),
+	baseQuery: restBaseQuery( { baseUrl: window.pathJoin( [ restURL, '/godam/v1/settings/' ] ) } ),
 	endpoints: ( builder ) => ( {
 		getMediaSettings: builder.query( {
 			query: () => ( {
 				url: 'godam-settings',
 				headers: {
 					'Content-Type': 'application/json',
-					'X-WP-Nonce': window.wpApiSettings.nonce,
 				},
 			} ),
 		} ),
@@ -24,7 +28,6 @@ export const generalAPI = createApi( {
 				method: 'POST',
 				headers: {
 					'Content-Type': 'application/json',
-					'X-WP-Nonce': window.wpApiSettings.nonce,
 				},
 				body: data,
 			} ),
@@ -35,7 +38,6 @@ export const generalAPI = createApi( {
 				method: 'POST',
 				headers: {
 					'Content-Type': 'application/json',
-					'X-WP-Nonce': window.wpApiSettings.nonce,
 				},
 				body: { api_key: apiKey },
 			} ),
@@ -46,7 +48,6 @@ export const generalAPI = createApi( {
 				method: 'POST',
 				headers: {
 					'Content-Type': 'application/json',
-					'X-WP-Nonce': window.wpApiSettings.nonce,
 				},
 			} ),
 		} ),
@@ -56,7 +57,6 @@ export const generalAPI = createApi( {
 				method: 'POST',
 				headers: {
 					'Content-Type': 'application/json',
-					'X-WP-Nonce': window.wpApiSettings.nonce,
 				},
 			} ),
 		} ),

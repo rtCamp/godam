@@ -153,8 +153,11 @@ class Pages {
 		add_action( 'admin_head', array( $this, 'handle_admin_head' ) );
 		add_filter( 'admin_body_class', array( $this, 'fold_admin_menu_in_media_editor' ) );
 		// The old slug is no longer a registered menu page, so WordPress' menu
-		// access check (wp-admin/menu.php) wp_die()s before `admin_init` fires.
-		// `admin_page_access_denied` runs at that exact point, so redirect there.
+		// check (wp-admin/includes/menu.php) wp_die()s before `admin_init` fires.
+		// Up to WP 7.1 that is the access check, which fires `admin_page_access_denied`.
+		// WP 7.2 checks first whether the page exists and fires `wp_admin_page_not_found`
+		// (then a 404) instead, so hook both to redirect on every version.
+		add_action( 'wp_admin_page_not_found', array( $this, 'redirect_legacy_video_editor_slug' ) );
 		add_action( 'admin_page_access_denied', array( $this, 'redirect_legacy_video_editor_slug' ) );
 
 		// "What's New" page related actions.
@@ -627,7 +630,7 @@ class Pages {
 			wp_register_script(
 				'godam-page-script-onboarding',
 				RTGODAM_URL . 'assets/build/pages/onboarding.min.js',
-				array( 'wp-element', 'wp-i18n', 'wp-components' ),
+				array( 'wp-element', 'wp-i18n', 'wp-components', 'wp-api-fetch' ),
 				file_exists( $onboarding_asset ) ? filemtime( $onboarding_asset ) : RTGODAM_VERSION,
 				true
 			);
@@ -934,7 +937,7 @@ class Pages {
 			wp_register_script(
 				'godam-page-script-dashboard',
 				RTGODAM_URL . 'assets/build/pages/dashboard.min.js',
-				array( 'wp-element' ),
+				array( 'wp-element', 'wp-api-fetch' ),
 				filemtime( RTGODAM_PATH . 'assets/build/pages/dashboard.min.js' ),
 				true
 			);
@@ -1190,7 +1193,7 @@ class Pages {
 			wp_register_script(
 				'godam-page-script-help',
 				RTGODAM_URL . 'assets/build/pages/help.min.js',
-				array( 'wp-element' ),
+				array( 'wp-element', 'wp-api-fetch' ),
 				filemtime( RTGODAM_PATH . 'assets/build/pages/help.min.js' ),
 				true
 			);
@@ -1328,7 +1331,7 @@ class Pages {
 			wp_register_script(
 				'godam-page-script-tools',
 				RTGODAM_URL . 'assets/build/pages/tools.min.js',
-				array( 'wp-element', 'wp-i18n' ),
+				array( 'wp-element', 'wp-i18n', 'wp-api-fetch' ),
 				filemtime( RTGODAM_PATH . 'assets/build/pages/tools.min.js' ),
 				true
 			);
@@ -1502,7 +1505,7 @@ class Pages {
 		wp_register_script(
 			'godam-media-library-tour',
 			RTGODAM_URL . 'assets/build/pages/media-library-tour.min.js',
-			array( 'wp-element', 'wp-components', 'wp-i18n' ),
+			array( 'wp-element', 'wp-components', 'wp-i18n', 'wp-api-fetch' ),
 			filemtime( $asset ),
 			true
 		);

@@ -1,7 +1,6 @@
 /**
  * External dependencies
  */
-import axios from 'axios';
 
 /**
  * WordPress dependencies
@@ -18,6 +17,7 @@ import { useState, useRef, useEffect, useMemo } from '@wordpress/element';
 /**
  * Internal dependencies
  */
+import restClient from '../../rest-client';
 import ProgressBar from '../ProgressBar.jsx';
 import { scrollToTop } from '../../../godam/utils';
 import { SUPPORTED_DOCUMENT_EXTENSIONS } from '../../../../assets/src/blocks/godam-pdf/constants';
@@ -128,14 +128,7 @@ const RetranscodeTab = () => {
 			setForceRetranscode( false );
 
 			// Check status of selected IDs
-			axios.get(
-				`${ window.godamRestRoute?.url }godam/v1/transcoding/check-transcoded-status?ids=${ selectedIds.join( ',' ) }`,
-				{
-					headers: {
-						'Content-Type': 'application/json',
-						'X-WP-Nonce': window.godamRestRoute?.nonce,
-					},
-				} )
+			restClient.get( `${ window.godamRestRoute?.url }godam/v1/transcoding/check-transcoded-status?ids=${ selectedIds.join( ',' ) }` )
 				.then( ( response ) => {
 					const transcodeCount = response.data?.transcode_count || 0;
 					const retranscodeCount = response.data?.retranscode_count || 0;
@@ -196,12 +189,7 @@ const RetranscodeTab = () => {
 
 		const url = `${ window.godamRestRoute?.url }godam/v1/transcoding/not-transcoded?${ params.toString() }`;
 
-		axios.get( url, {
-			headers: {
-				'Content-Type': 'application/json',
-				'X-WP-Nonce': window.godamRestRoute?.nonce,
-			},
-		} )
+		restClient.get( url )
 			.then( ( response ) => {
 				// The type the server actually queried, which may differ if it fell back to the default.
 				const fetchedMediaType = response.data?.media_type ?? mediaType;
@@ -274,13 +262,8 @@ const RetranscodeTab = () => {
 				try {
 					const url = `${ window.godamRestRoute?.url }godam/v1/transcoding/retranscode`;
 
-					const res = await axios.post( url, {
+					const res = await restClient.post( url, {
 						id: attachment,
-					}, {
-						headers: {
-							'Content-Type': 'application/json',
-							'X-WP-Nonce': window.godamRestRoute?.nonce,
-						},
 					} );
 
 					const data = res.data;

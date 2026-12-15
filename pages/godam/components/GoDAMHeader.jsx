@@ -49,9 +49,6 @@ const GodamHeader = () => {
 				const response = await apiFetch( {
 					url: siteDataUrl,
 					method: 'GET',
-					headers: {
-						'X-WP-Nonce': window.wpApiSettings.nonce,
-					},
 				} );
 				if ( 'success' === response?.status && response?.data?.message?.folder_id ) {
 					const mediaUrl = `${ godamMediaLink }?page=1&viewMode=grid&tab=Folder&folder=${ response.data.message.folder_id }`;

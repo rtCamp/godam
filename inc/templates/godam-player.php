@@ -292,6 +292,10 @@ if ( ! empty( $attributes['aspectRatio'] ) && 'responsive' === $attributes['aspe
 		$godam_aspect_ratio = $attributes['videoWidth'] . ':' . $attributes['videoHeight'];
 	} elseif ( ! empty( $godam_attachment_data['attachment_meta']['width'] ) && ! empty( $godam_attachment_data['attachment_meta']['height'] ) ) {
 		$godam_aspect_ratio = intval( $godam_attachment_data['attachment_meta']['width'] ) . ':' . intval( $godam_attachment_data['attachment_meta']['height'] );
+	} elseif ( $godam_is_shortcode && ! empty( $aspect_ratio_fallback ) ) {
+		// A shortcode with no ratio given keeps its long-standing default (set in
+		// GoDAM_Player::render()) when the video's dimensions are unknown.
+		$godam_aspect_ratio = $aspect_ratio_fallback;
 	} else {
 		// Fallback: let frontend JavaScript detect dimensions dynamically.
 		$godam_aspect_ratio = 'responsive';

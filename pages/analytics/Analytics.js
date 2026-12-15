@@ -24,7 +24,7 @@ import DateRangePicker, { triggerLabelFor } from './components/DateRangePicker';
  */
 import { __, sprintf, _n } from '@wordpress/i18n';
 import apiFetch from '@wordpress/api-fetch';
-import { Button, Spinner, Icon } from '@wordpress/components';
+import { Button, Spinner, Icon, Notice, ExternalLink } from '@wordpress/components';
 import SingleMetrics from './SingleMetrics.js';
 import VideoToCartCard from './VideoToCartCard.js';
 import VideoToPurchaseCard from './VideoToPurchaseCard.js';
@@ -85,6 +85,8 @@ const Analytics = ( { attachmentID } ) => {
 	const [ isABTestCompleted, setIsABTestCompleted ] = useState( false );
 	const [ mediaLibraryAttachment, setMediaLibraryAttachment ] = useState( null );
 	const [ mediaNotFound, setMediaNotFound ] = useState( false );
+	// Set when the A/B comparison video can't be loaded (deleted, network error).
+	const [ abComparisonError, setAbComparisonError ] = useState( false );
 
 	// Date range scoping the Viewer Retention Curve. Null start/end = all-time.
 	// The range-scoped heatmap is summed server-side (godam-analytics #235).
@@ -478,11 +480,20 @@ const Analytics = ( { attachmentID } ) => {
 		fileFrame.on( 'select', function() {
 			const attachment = fileFrame.state().get( 'selection' ).first().toJSON();
 
+			setAbComparisonError( false );
 			setAbComparisonUrl( attachment.url );
 
-			apiFetch( { path: `/wp/v2/media/${ attachment?.id }` } ).then( ( data ) => {
-				setMediaLibraryAttachment( data );
-			} );
+			apiFetch( { path: `/wp/v2/media/${ attachment?.id }` } )
+				.then( ( data ) => {
+					setMediaLibraryAttachment( data );
+				} )
+				.catch( () => {
+					// Reset the selection so the panel falls back to "Choose" instead
+					// of a spinner that never ends, and tell the user why.
+					setMediaLibraryAttachment( null );
+					setAbComparisonUrl( '' );
+					setAbComparisonError( true );
+				} );
 		} );
 
 		fileFrame.open();
@@ -902,6 +913,16 @@ const Analytics = ( { attachmentID } ) => {
 								</div>
 							) }
 							<div className="p-6">
+								{ abComparisonError && (
+									<div className="mb-4" data-test-id="godam-analytics-notice-ab-comparison-error">
+										<Notice status="error" isDismissible={ false }>
+											{ __( 'The selected video couldn’t be loaded for comparison. It may have been deleted, or the request failed. Please choose another video or try again.', 'godam' ) }{ ' ' }
+											<ExternalLink href="https://app.godam.io/helpdesk/my-tickets">
+												{ __( 'Contact support', 'godam' ) }
+											</ExternalLink>
+										</Notice>
+									</div>
+								) }
 								<div className="flex w-full overflow-scroll">
 									<div className="flex-1">
 										{ abTestComparisonUrl.length === 0 && (

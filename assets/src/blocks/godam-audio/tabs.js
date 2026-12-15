@@ -10,6 +10,7 @@ import apiFetch from '@wordpress/api-fetch';
 /**
  * Internal dependencies
  */
+import { copyTextToClipboard } from '../../js/utils/clipboard';
 import { formatTime } from '../../js/godam-player/utils/dataHelpers';
 import { parseCaptions } from '../../js/godam-player/utils/parseCaptions';
 
@@ -37,10 +38,13 @@ const AudioTabs = ( { id, showTranscript, showChapters = true, onRendered } ) =>
 	const [ copied, setCopied ] = useState( false );
 
 	const handleCopyTranscript = async () => {
-		if ( ! cues.length || ! navigator.clipboard?.writeText ) {
+		if ( ! cues.length ) {
 			return;
 		}
-		await navigator.clipboard.writeText( cues.map( ( cue ) => cue.text ).join( '\n' ) );
+		// Works on plain HTTP too; show the check mark only when the copy landed.
+		if ( ! await copyTextToClipboard( cues.map( ( cue ) => cue.text ).join( '\n' ) ) ) {
+			return;
+		}
 		setCopied( true );
 		setTimeout( () => setCopied( false ), 2000 );
 	};

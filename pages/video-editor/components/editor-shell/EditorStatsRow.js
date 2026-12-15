@@ -12,6 +12,7 @@ import {
 	useFetchProcessedAnalyticsHistoryQuery,
 } from '../../../analytics/redux/api/analyticsApi';
 import Tooltip from '../../../analytics/Tooltip';
+import { getRestNonce } from '../../../utils/rest-api';
 
 /**
  * Format a whole-number count (e.g. 12345 -> "12,345").
@@ -58,10 +59,9 @@ const formatWatchTime = ( seconds ) => {
 const EditorStatsRow = ( { attachmentID } ) => {
 	const siteUrl = window.location.origin;
 	const hasValidApiKey = Boolean( window?.userData?.validApiKey );
-	// The shared analyticsApi sets X-WP-Nonce from window.wpApiSettings.nonce;
-	// skip the queries entirely if it is not localised on this page so the
-	// request never throws — the row then degrades to 0 / —.
-	const skip = ! attachmentID || ! hasValidApiKey || ! window?.wpApiSettings?.nonce;
+	// Skip the queries without a REST nonce: they would be anonymous and fail,
+	// and the row then degrades to 0 / —.
+	const skip = ! attachmentID || ! hasValidApiKey || ! getRestNonce();
 
 	const { data: analytics, isLoading: isAnalyticsLoading } = useFetchAnalyticsDataQuery(
 		{ videoId: attachmentID, siteUrl },

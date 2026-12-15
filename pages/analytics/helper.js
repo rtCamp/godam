@@ -2,6 +2,7 @@
 /**
  * Internal dependencies
  */
+import { restFetch } from '../utils/rest-api';
 import { d3CountryToIso } from './countryFlagMapping';
 import ViewIcon from '../../assets/src/images/views.svg';
 import DurationIcon from '../../assets/src/images/duration.svg';
@@ -40,13 +41,12 @@ export async function fetchAnalyticsData( videoId, siteUrl ) {
 		} );
 
 		const restUrl = window.godamRestRoute?.url || '/wp-json/';
-		const response = await fetch(
+		const response = await restFetch(
 			`${ restUrl }godam/v1/analytics/fetch?${ params.toString() }`,
 			{
 				method: 'GET',
 				headers: {
 					'Content-Type': 'application/json',
-					'X-WP-Nonce': window.wpApiSettings.nonce,
 				},
 			},
 		);
