@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-11T12:12:57+00:00\n"
+"POT-Creation-Date: 2026-12-15T10:32:35+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: godam\n"
@@ -22,8 +22,8 @@ msgstr ""
 #: inc/classes/class-dashboard-widget.php:278
 #: inc/classes/class-dashboard-widget.php:293
 #: inc/classes/class-elementor-widgets.php:245
-#: inc/classes/class-pages.php:187
-#: inc/classes/class-pages.php:188
+#: inc/classes/class-pages.php:190
+#: inc/classes/class-pages.php:191
 #: inc/classes/wpbakery-elements/class-wpb-godam-audio.php:72
 #: inc/classes/wpbakery-elements/class-wpb-godam-document.php:106
 #: inc/classes/wpbakery-elements/class-wpb-godam-image.php:72
@@ -469,8 +469,8 @@ msgstr ""
 #: assets/build/blocks/godam-audio/index.js:2
 #: assets/build/pages/video-editor.min.js:2
 #: godam.php:110
-#: inc/classes/class-pages.php:245
-#: inc/classes/class-pages.php:246
+#: inc/classes/class-pages.php:248
+#: inc/classes/class-pages.php:249
 #: assets/src/blocks/godam-audio/edit.js:602
 #: pages/video-editor/components/appearance/Appearance.js:113
 #: pages/video-editor/components/editor-shell/EditorTabRail.js:19
@@ -2989,8 +2989,8 @@ msgstr ""
 
 #: assets/build/js/media-library.min.js:1
 #: assets/build/pages/video-editor.min.js:2
-#: inc/classes/class-pages.php:222
-#: inc/classes/class-pages.php:223
+#: inc/classes/class-pages.php:225
+#: inc/classes/class-pages.php:226
 #: inc/templates/video-preview.php:103
 #: assets/src/js/media-library/views/attachment-detail-two-column.js:778
 #: assets/src/js/media-library/views/attachment-detail-two-column.js:785
@@ -5538,8 +5538,8 @@ msgid "vs prev %d days"
 msgstr ""
 
 #: assets/build/pages/dashboard.min.js:2
-#: inc/classes/class-pages.php:202
-#: inc/classes/class-pages.php:203
+#: inc/classes/class-pages.php:205
+#: inc/classes/class-pages.php:206
 #: pages/dashboard/Dashboard.js:436
 msgid "Dashboard"
 msgstr ""
@@ -5647,8 +5647,8 @@ msgstr ""
 #: assets/build/pages/godam.min.js:2
 #: assets/build/pages/help.min.js:2
 #: assets/build/pages/tools.min.js:1
-#: inc/classes/class-pages.php:271
-#: inc/classes/class-pages.php:272
+#: inc/classes/class-pages.php:274
+#: inc/classes/class-pages.php:275
 #: pages/dashboard/components/MarketingCarousel.jsx:94
 #: pages/godam/components/GoDAMFooter.jsx:31
 msgid "What's New"
@@ -9860,8 +9860,8 @@ msgid "Last edited %s"
 msgstr ""
 
 #: assets/build/pages/video-editor.min.js:2
-#: inc/classes/class-pages.php:212
-#: inc/classes/class-pages.php:213
+#: inc/classes/class-pages.php:215
+#: inc/classes/class-pages.php:216
 #: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:649
 msgid "Media Editor"
 msgstr ""
@@ -13491,29 +13491,29 @@ msgstr ""
 msgid "You are not allowed to dismiss this offer."
 msgstr ""
 
-#: inc/classes/class-pages.php:234
-#: inc/classes/class-pages.php:235
+#: inc/classes/class-pages.php:237
+#: inc/classes/class-pages.php:238
 msgid "Tools"
 msgstr ""
 
-#: inc/classes/class-pages.php:255
-#: inc/classes/class-pages.php:256
+#: inc/classes/class-pages.php:258
+#: inc/classes/class-pages.php:259
 msgid "Help"
 msgstr ""
 
-#: inc/classes/class-pages.php:468
+#: inc/classes/class-pages.php:471
 msgid "Sorry, you are not allowed to edit this item."
 msgstr ""
 
-#: inc/classes/class-pages.php:917
+#: inc/classes/class-pages.php:920
 msgid "Your last request is still being processed. Please wait a while ..."
 msgstr ""
 
-#: inc/classes/class-pages.php:918
+#: inc/classes/class-pages.php:921
 msgid "Please choose a valid poll answer."
 msgstr ""
 
-#: inc/classes/class-pages.php:919
+#: inc/classes/class-pages.php:922
 msgid "Maximum number of choices allowed: "
 msgstr ""
 
