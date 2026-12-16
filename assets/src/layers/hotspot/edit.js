@@ -465,7 +465,7 @@ const HotspotLayer = ( { layerID, goBack, duration } ) => {
 					{ hotspots.length > 0 && (
 						<p className="godam-ve-hint">
 							<Icon className="godam-ve-hint__icon" icon={ dragHandle } size={ 18 } />
-							{ __( 'Drag the hotspot in video to reposition it.', 'godam' ) }
+							{ __( 'Drag the hotspot in the preview to reposition it.', 'godam' ) }
 						</p>
 					) }
 

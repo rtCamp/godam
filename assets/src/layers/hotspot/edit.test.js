@@ -22,10 +22,10 @@ jest.mock( '../../../../pages/video-editor/redux/slice/videoSlice', () => ( {
 	updateLayerField: ( payload ) => ( { type: 'updateLayerField', payload } ),
 } ) );
 
-const renderLayer = ( hotspots ) => {
+const renderLayer = ( hotspots, mediaType = 'video' ) => {
 	const layer = { id: 'L1', type: 'hotspot', styleType: 'pulse', displayTime: 0, duration: 5, hotspots };
 	const store = configureStore( {
-		reducer: { videoReducer: ( state = { layers: [ layer ], mediaType: 'video' } ) => state },
+		reducer: { videoReducer: ( state = { layers: [ layer ], mediaType } ) => state },
 	} );
 	const placeholder = document.createElement( 'div' );
 	placeholder.id = 'easydam-layer-placeholder';
@@ -40,6 +40,7 @@ const renderLayer = ( hotspots ) => {
 
 	return {
 		placeholder,
+		container,
 		unmount: () => {
 			act( () => root.unmount() );
 			placeholder.remove();
@@ -62,6 +63,12 @@ const tooltipOf = ( hotspot ) => {
 describe( 'HotspotLayer preview', () => {
 	beforeEach( () => {
 		global.IS_REACT_ACT_ENVIRONMENT = true;
+	} );
+
+	it.each( [ 'video', 'image' ] )( 'describes repositioning a hotspot in the %s preview', ( mediaType ) => {
+		const { container, unmount } = renderLayer( [ { id: 'A', position: { x: 10, y: 10 } } ], mediaType );
+		expect( container.querySelector( '.godam-ve-hint' ).textContent ).toBe( 'Drag the hotspot in the preview to reposition it.' );
+		unmount();
 	} );
 
 	it.each( [
