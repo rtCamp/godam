@@ -448,7 +448,9 @@ const SidebarLayers = ( { currentTime, onSelectLayer, onPauseVideo, duration } )
 				<div className="godam-ve-layers__empty">
 					<p className="godam-ve-layers__empty-title">{ __( 'No layers yet', 'godam' ) }</p>
 					<p className="godam-ve-layers__empty-text">
-						{ __( 'Add interactive elements like CTAs, polls, and forms to your video', 'godam' ) }
+						{ mediaType === 'image'
+							? __( 'Add hotspots to make your image interactive', 'godam' )
+							: __( 'Add interactive elements like CTAs, polls, and forms to your video', 'godam' ) }
 					</p>
 				</div>
 			) }
