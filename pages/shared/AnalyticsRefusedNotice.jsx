@@ -15,7 +15,7 @@ import './analytics-unavailable.scss';
  * request: its API key or licence (`invalid_key`), or too many key checks
  * (`rate_limited`). An outage (`microservice_error`) has its own notice.
  *
- * @since 2.12.0
+ * @since n.e.x.t
  *
  * @param {Object|undefined} data The proxy's answer, as the query's transformResponse returns it.
  * @return {boolean} True when AnalyticsRefusedNotice should show.
@@ -28,7 +28,7 @@ export const isAnalyticsRefused = ( data ) =>
  * says why instead of showing nothing. The message is the service's own text, such
  * as "the licence is not active, or the site is not on the licence's whitelist".
  *
- * @since 2.12.0
+ * @since n.e.x.t
  *
  * @param {Object} props
  * @param {Object} props.data The proxy's answer: `errorType` and `message`.

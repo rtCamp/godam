@@ -14,7 +14,7 @@
  *
  * The analytics service is faked through the wp_remote_get() stub in tests/bootstrap.php.
  *
- * @since 2.12.0
+ * @since n.e.x.t
  *
  * @package GoDAM
  */

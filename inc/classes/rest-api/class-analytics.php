@@ -819,7 +819,7 @@ class Analytics extends Base {
 	 * unhandled status used to fall through to the zero-data success, so a site with
 	 * a lapsed licence saw "0 plays" as if it were real.
 	 *
-	 * @since 2.12.0
+	 * @since n.e.x.t
 	 *
 	 * @param int   $http_code The service's HTTP status.
 	 * @param mixed $body      The decoded JSON body (null when it was not JSON).
@@ -865,7 +865,7 @@ class Analytics extends Base {
 	 * Sent with HTTP 200 like every other analytics proxy error, so the page reads
 	 * `errorType` instead of RTK Query treating it as a failed request.
 	 *
-	 * @since 2.12.0
+	 * @since n.e.x.t
 	 *
 	 * @param array $error `errorType` and `message`.
 	 * @return WP_REST_Response
