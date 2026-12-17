@@ -805,6 +805,83 @@ class Analytics extends Base {
 	}
 
 	/**
+	 * The error a page shows for an answer from the analytics service, or null for a usable 200.
+	 *
+	 * The service answers a refused API key in two ways, and the plugin reads both.
+	 * Until godam-analytics#427 ships it answers 404 for an unknown key (older
+	 * godam-core) and 500 for every other refusal or failure. After it, it answers
+	 * 400 (site_url missing), 401 (unknown key), 403 (licence not active, or this
+	 * site not on the licence's whitelist), 404 (older godam-core's unknown key),
+	 * 429 (too many key checks), 503 (account setup in progress) and 502 (godam-core
+	 * not responding), each with `{"detail": "<what to fix>"}`.
+	 *
+	 * Every answer other than a 200 with a JSON body is an error, never data: an
+	 * unhandled status used to fall through to the zero-data success, so a site with
+	 * a lapsed licence saw "0 plays" as if it were real.
+	 *
+	 * @since 2.12.0
+	 *
+	 * @param int   $http_code The service's HTTP status.
+	 * @param mixed $body      The decoded JSON body (null when it was not JSON).
+	 * @param int[] $key_codes Statuses that mean the API key or licence was refused.
+	 * @return array|null `errorType` and `message` for an error, null for a usable 200.
+	 */
+	public static function analytics_error_for( $http_code, $body, array $key_codes = array( 400, 401, 403, 404 ) ) {
+		$http_code = (int) $http_code;
+
+		if ( 200 === $http_code && is_array( $body ) ) {
+			return null;
+		}
+
+		// FastAPI sends a list as `detail` for a validation error; only text is shown.
+		$detail = ( is_array( $body ) && isset( $body['detail'] ) && is_string( $body['detail'] ) && '' !== trim( $body['detail'] ) )
+			? $body['detail']
+			: '';
+
+		if ( in_array( $http_code, $key_codes, true ) ) {
+			return array(
+				'errorType' => 'invalid_key',
+				'message'   => '' !== $detail ? $detail : __( 'The GoDAM analytics service did not accept this site\'s API key. Check the key in GoDAM > Settings.', 'godam' ),
+			);
+		}
+
+		if ( 429 === $http_code ) {
+			return array(
+				'errorType' => 'rate_limited',
+				'message'   => '' !== $detail ? $detail : __( 'Too many analytics requests right now. Wait a minute and try again.', 'godam' ),
+			);
+		}
+
+		// 5xx (503 included), any other status, and a 200 whose body is not JSON.
+		return array(
+			'errorType' => 'microservice_error',
+			'message'   => '' !== $detail ? $detail : __( 'Unexpected error from analytics server.', 'godam' ),
+		);
+	}
+
+	/**
+	 * Wrap analytics_error_for()'s result as the proxy's error response.
+	 *
+	 * Sent with HTTP 200 like every other analytics proxy error, so the page reads
+	 * `errorType` instead of RTK Query treating it as a failed request.
+	 *
+	 * @since 2.12.0
+	 *
+	 * @param array $error `errorType` and `message`.
+	 * @return WP_REST_Response
+	 */
+	private function analytics_error_response( array $error ) {
+		return new WP_REST_Response(
+			array(
+				'status'    => 'error',
+				'message'   => $error['message'],
+				'errorType' => $error['errorType'],
+			),
+			200
+		);
+	}
+
+	/**
 	 * Proxy /processed-layer-analytics/ from the analytics microservice.
 	 *
 	 * Looks up the transcoded job_id from the attachment ID so callers only
@@ -911,39 +988,20 @@ class Analytics extends Base {
 			);
 		}
 
-		$http_code = wp_remote_retrieve_response_code( $response );
+		$http_code = (int) wp_remote_retrieve_response_code( $response );
 		$body      = json_decode( wp_remote_retrieve_body( $response ), true );
-		$detail    = $body['detail'] ?? __( 'Unexpected error from analytics server.', 'godam' );
 
+		// 400 here is also a bad date range (days, start_date, end_date), so it stays
+		// a request error. 401, 403 and 404 come only from the API key check.
 		if ( 400 === $http_code ) {
-			return new WP_REST_Response(
-				array(
-					'status'    => 'error',
-					'message'   => $detail,
-					'errorType' => 'bad_request',
-				),
-				200
-			);
+			$error              = self::analytics_error_for( $http_code, $body, array() );
+			$error['errorType'] = 'bad_request';
+			return $this->analytics_error_response( $error );
 		}
-		if ( 404 === $http_code ) {
-			return new WP_REST_Response(
-				array(
-					'status'    => 'error',
-					'message'   => $detail,
-					'errorType' => 'not_found',
-				),
-				200
-			);
-		}
-		if ( 200 !== $http_code ) {
-			return new WP_REST_Response(
-				array(
-					'status'    => 'error',
-					'message'   => $detail,
-					'errorType' => 'microservice_error',
-				),
-				200
-			);
+
+		$error = self::analytics_error_for( $http_code, $body, array( 401, 403, 404 ) );
+		if ( null !== $error ) {
+			return $this->analytics_error_response( $error );
 		}
 
 		$layer_analytics = $body['layer_analytics'] ?? array();
@@ -1154,29 +1212,13 @@ class Analytics extends Base {
 		$body = wp_remote_retrieve_body( $response );
 		$data = json_decode( $body, true );
 
-		$http_code = wp_remote_retrieve_response_code( $response );
-		$detail    = $data['detail'] ?? __( 'Unexpected error from analytics server.', 'godam' );
+		$http_code = (int) wp_remote_retrieve_response_code( $response );
 
-		if ( 404 === $http_code || 400 === $http_code ) {
-			return new WP_REST_Response(
-				array(
-					'status'    => 'error',
-					'message'   => $detail,
-					'errorType' => 'invalid_key',
-				),
-				200
-			);
-		}
-
-		if ( $http_code >= 500 ) {
-			return new WP_REST_Response(
-				array(
-					'status'    => 'error',
-					'message'   => $detail,
-					'errorType' => 'microservice_error',
-				),
-				200
-			);
+		// Only a 200 is data. A refused key (400/401/403/404), too many key checks
+		// (429) or anything else used to reach the zero-data success below.
+		$error = self::analytics_error_for( $http_code, $data );
+		if ( null !== $error ) {
+			return $this->analytics_error_response( $error );
 		}
 
 		// Return analytics data if available.
@@ -1402,50 +1444,25 @@ class Analytics extends Base {
 			);
 		}
 
-		$http_code = wp_remote_retrieve_response_code( $response );
+		$http_code = (int) wp_remote_retrieve_response_code( $response );
 		$body      = json_decode( wp_remote_retrieve_body( $response ), true );
-		$detail    = $body['detail'] ?? __( 'Unexpected error from analytics server.', 'godam' );
 
-		if ( 404 === $http_code || 400 === $http_code ) {
-			return new WP_REST_Response(
-				array(
-					'status'    => 'error',
-					'message'   => $detail,
-					'errorType' => 'invalid_key',
-				),
-				200
-			);
+		// A refused key (400/401/403/404), too many key checks (429), a 5xx or any
+		// other non-200 is a failed call, not an empty set of metrics.
+		$error = self::analytics_error_for( $http_code, $body );
+		if ( null !== $error ) {
+			return $this->analytics_error_response( $error );
 		}
 
-		if ( $http_code >= 500 ) {
-			return new WP_REST_Response(
-				array(
-					'status'    => 'error',
-					'message'   => $detail,
-					'errorType' => 'microservice_error',
-				),
-				200
-			);
-		}
-
-		// Any other non-2xx answer (401/403/429, …), or a 2xx without the metrics
-		// payload, is a failed call — not an empty set of metrics. Returning
-		// success here would show real tiles as "0" and cache that for 15 minutes.
-		// A `dashboard_metrics: null` key is different: it is how the service says
-		// the site has no data yet (no video played), so it is a real zero.
+		// A 200 without the metrics payload is a failed call too: returning success
+		// here would show real tiles as "0" and cache that for 15 minutes. A
+		// `dashboard_metrics: null` key is different: it is how the service says the
+		// site has no data yet (no video played), so it is a real zero.
 		if (
-			$http_code < 200 || $http_code >= 300 || ! is_array( $body )
-			|| ! array_key_exists( 'dashboard_metrics', $body )
+			! array_key_exists( 'dashboard_metrics', $body )
 			|| ( null !== $body['dashboard_metrics'] && ! is_array( $body['dashboard_metrics'] ) )
 		) {
-			return new WP_REST_Response(
-				array(
-					'status'    => 'error',
-					'message'   => $detail,
-					'errorType' => 'microservice_error',
-				),
-				200
-			);
+			return $this->analytics_error_response( self::analytics_error_for( 500, $body ) );
 		}
 
 		$dashboard_metrics = array_merge( $empty_metrics, $body['dashboard_metrics'] ?? array() );

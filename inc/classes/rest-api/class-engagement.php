@@ -425,9 +425,16 @@ class Engagement extends Base {
 		// Send request to analytics microservice.
 		$analytics_response = wp_remote_get( $analytics_url );
 
+		// Only a 200 is views data. A refused key (401/403), too many key checks
+		// (429) or an outage shows no count and is not cached, so the count comes
+		// back as soon as the key or the service is fixed, not 15 minutes later.
+		if ( is_wp_error( $analytics_response ) || 200 !== (int) wp_remote_retrieve_response_code( $analytics_response ) ) {
+			return array();
+		}
+
 		$analytics_data = $this->process_response( $analytics_response );
 
-		if ( ! $analytics_data instanceof WP_REST_Response ) {
+		if ( is_array( $analytics_data ) ) {
 			// Cache the response data for future requests.
 			rtgodam_cache_set( $cache_key, $analytics_data );
 			return $analytics_data;

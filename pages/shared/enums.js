@@ -28,4 +28,5 @@ export const ERROR_TYPE = Object.freeze( {
 	INVALID_KEY: 'invalid_key',
 	MISSING_KEY: 'missing_key',
 	MICROSERVICE_ERROR: 'microservice_error',
+	RATE_LIMITED: 'rate_limited',
 } );
