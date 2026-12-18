@@ -154,7 +154,7 @@ const formatSize = ( bytes ) => {
  */
 export const isMediaGone = ( error ) => 'rest_post_invalid_id' === error?.code;
 
-const CardCTA = ( { layerID, triggerSlot } ) => {
+const CardCTA = ( { layerID, triggerSlot, imageMedia } ) => {
 	const [ notice, setNotice ] = useState( { message: '', status: 'success', isVisible: false } );
 	const [ selectedImageUrl, setSelectedImageUrl ] = useState( '' );
 	const [ selectedImageName, setSelectedImageName ] = useState( '' );
@@ -248,6 +248,13 @@ const CardCTA = ( { layerID, triggerSlot } ) => {
 			return;
 		}
 
+		if ( imageMedia !== undefined ) {
+			setSelectedImageUrl( imageMedia?.source_url || '' );
+			setSelectedImageName( imageMedia?.title?.rendered || fileNameFromUrl( imageMedia?.source_url ) );
+			setSelectedImageSize( formatSize( imageMedia?.media_details?.filesize ) );
+			return;
+		}
+
 		// For regular WordPress media, fetch from the API.
 		apiFetch( { path: `/wp/v2/media/${ mediaId }` } )
 			.then( ( media ) => {
@@ -265,7 +272,7 @@ const CardCTA = ( { layerID, triggerSlot } ) => {
 				}
 			} );
 	},
-	[ layer?.imageUrlExt ] );
+	[ layer?.imageUrlExt, imageMedia ] );
 
 	useEffect( () => {
 		if ( 'image' === layer?.cta_type && layer?.image && layer?.image !== 0 ) {
@@ -275,7 +282,7 @@ const CardCTA = ( { layerID, triggerSlot } ) => {
 			setSelectedImageName( '' );
 			setSelectedImageSize( '' );
 		}
-	}, [ layer?.cta_type, layer?.image ] );
+	}, [ layer?.cta_type, layer?.image, imageMedia ] );
 
 	// Validate the existing button link on load and whenever the selected layer
 	// changes, so a previously-saved invalid URL surfaces its error immediately.
