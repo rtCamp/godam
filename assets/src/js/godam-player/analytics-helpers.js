@@ -69,20 +69,38 @@ export function shouldSkipAnalytics() {
 }
 
 /**
- * Pages that never send analytics, whatever the visitor's consent: wp-admin and
- * video previews. Events from these are dropped, not held for consent.
+ * Pages that never send analytics, whatever the visitor's consent: wp-admin,
+ * video previews, and any page open in an automated browser. Events from these
+ * are dropped, not held for consent.
  *
- * @return {boolean} True on admin pages and video previews.
+ * @return {boolean} True on admin pages, video previews and automated browsers.
  */
 export function isAnalyticsOffPage() {
 	const { isAdminPage } = window.videoAnalyticsParams || {};
 
-	if ( isAdminPage ) {
+	if ( isAdminPage || isAutomatedBrowser() ) {
 		return true;
 	}
 
 	const urlParams = new URLSearchParams( window.location.search );
 	return urlParams.get( 'godam_page' ) === 'video-preview';
+}
+
+/**
+ * Whether the page is open in a browser driven by automation (Puppeteer,
+ * Playwright, Selenium, headless Chrome under a driver). These set
+ * `navigator.webdriver` to true. They are scrapers and test runs, not viewers.
+ * Search crawlers such as Googlebot do not set it; the analytics server
+ * filters those.
+ *
+ * @return {boolean} True when `navigator.webdriver` is true.
+ */
+export function isAutomatedBrowser() {
+	try {
+		return window.navigator?.webdriver === true;
+	} catch ( e ) {
+		return false;
+	}
 }
 
 /**
