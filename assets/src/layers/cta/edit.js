@@ -18,7 +18,7 @@ import apiFetch from '@wordpress/api-fetch';
  * Internal dependencies
  */
 import { updateLayerField } from '../../../../pages/video-editor/redux/slice/videoSlice';
-import CardCTA from '../../../../pages/video-editor/components/cta/CardCTA';
+import CardCTA, { isMediaGone } from '../../../../pages/video-editor/components/cta/CardCTA';
 import HtmlCTA from '../../../../pages/video-editor/components/cta/HtmlCTA';
 import LayerControls from '../../../../pages/video-editor/components/LayerControls';
 import ColorPickerButton from '../../../../pages/video-editor/components/shared/color-picker/ColorPickerButton.jsx';
@@ -45,6 +45,7 @@ const wpKsesAllowed = {
 const CTALayer = ( { layerID, goBack, duration } ) => {
 	const [ formHTML, setFormHTML ] = useState( '' );
 	const [ imageCtaUrl, setImageCtaUrl ] = useState( '' );
+	const [ imageMedia, setImageMedia ] = useState( null );
 	const dispatch = useDispatch();
 
 	const layer = useSelector( ( state ) =>
@@ -59,35 +60,10 @@ const CTALayer = ( { layerID, goBack, duration } ) => {
 
 	// Normalize legacy / unknown types (e.g. the removed "text" type) to "image".
 	const ctaType = layer?.cta_type === 'html' ? 'html' : 'image';
+	const externalImageUrl = typeof layer?.image === 'string' && layer.image.startsWith( 'godam_' ) ? layer?.imageUrlExt : undefined;
 
 	const handleCTATypeSelect = ( val ) => {
 		dispatch( updateLayerField( { id: layer.id, field: 'cta_type', value: val } ) );
-	};
-
-	const fetchOverlayMediaURL = ( mediaId ) => {
-		if ( 0 === mediaId || ! mediaId ) {
-			setImageCtaUrl( '' );
-			return;
-		}
-
-		// Handle GoDAM hosted media.
-		if ( typeof mediaId === 'string' && mediaId.startsWith( 'godam_' ) ) {
-			if ( layer?.imageUrlExt ) {
-				setImageCtaUrl( layer.imageUrlExt );
-			} else {
-				setImageCtaUrl( '' );
-			}
-			return;
-		}
-
-		// For regular WordPress media, fetch from the API
-		apiFetch( { path: `/wp/v2/media/${ mediaId }` } )
-			.then( ( media ) => {
-				setImageCtaUrl( media.source_url );
-			} )
-			.catch( () => {
-				setImageCtaUrl( '' );
-			} );
 	};
 
 	const renderImageCTA = () => {
@@ -183,14 +159,34 @@ const CTALayer = ( { layerID, goBack, duration } ) => {
 		}
 	}, [ layer ] );
 
-	// Fetch the media URL when the image ID changes
+	// Share the WordPress attachment with the card controls and the layer preview.
 	useEffect( () => {
-		if ( 'html' !== ctaType && layer?.image && layer?.image !== 0 ) {
-			fetchOverlayMediaURL( layer.image );
+		let cancelled = false;
+		const mediaId = layer?.image;
+		setImageMedia( null );
+		if ( 'html' === ctaType || ! mediaId ) {
+			setImageCtaUrl( '' );
+		} else if ( typeof mediaId === 'string' && mediaId.startsWith( 'godam_' ) ) {
+			setImageCtaUrl( externalImageUrl || '' );
 		} else {
 			setImageCtaUrl( '' );
+			apiFetch( { path: `/wp/v2/media/${ mediaId }` } )
+				.then( ( media ) => {
+					if ( ! cancelled ) {
+						setImageMedia( { id: mediaId, attachment: media } );
+						setImageCtaUrl( media.source_url );
+					}
+				} )
+				.catch( ( error ) => {
+					if ( ! cancelled && isMediaGone( error ) ) {
+						dispatch( updateLayerField( { id: layerID, field: 'image', value: 0 } ) );
+					}
+				} );
 		}
-	}, [ ctaType, layer?.image ] );
+		return () => {
+			cancelled = true;
+		};
+	}, [ ctaType, layer?.image, externalImageUrl, dispatch, layerID ] );
 
 	return (
 		<>
@@ -213,6 +209,7 @@ const CTALayer = ( { layerID, goBack, duration } ) => {
 				) : (
 					<CardCTA
 						layerID={ layer.id }
+						imageMedia={ imageMedia && imageMedia.id === layer.image ? imageMedia.attachment : null }
 						triggerSlot={ <TriggerSection layerID={ layer.id } duration={ duration } /> }
 					/>
 				) }
