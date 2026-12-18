@@ -39,6 +39,7 @@ import videojs from 'video.js';
 import { arrowLeft, info } from '@wordpress/icons';
 import { ERROR_TYPE } from '../shared/enums';
 import AnalyticsUnavailableNotice from '../shared/AnalyticsUnavailableNotice';
+import AnalyticsRefusedNotice from '../shared/AnalyticsRefusedNotice';
 import AnalyticsForbiddenNotice, { isAnalyticsForbidden } from './AnalyticsForbiddenNotice';
 import { canViewStoreData } from '../shared/canViewStoreData';
 import { formatWatchTime } from '../utils/formatters';
@@ -573,6 +574,7 @@ const Analytics = ( { attachmentID } ) => {
 
 			{ analyticsUnreachable && <AnalyticsUnavailableNotice area="analytics" /> }
 			{ analyticsForbidden && <AnalyticsForbiddenNotice /> }
+			{ ! shouldSkipAnalytics && <AnalyticsRefusedNotice data={ analyticsDataFetched } area="analytics" /> }
 
 			<div
 				id="media-not-found-overlay"

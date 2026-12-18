@@ -15,6 +15,7 @@ import { info } from '@wordpress/icons';
  */
 import { ERROR_TYPE } from '../shared/enums';
 import AnalyticsUnavailableNotice from '../shared/AnalyticsUnavailableNotice';
+import AnalyticsRefusedNotice from '../shared/AnalyticsRefusedNotice';
 import TrialDaysNotice from '../shared/TrialDaysNotice';
 import AnalyticsSectionError from '../shared/AnalyticsSectionError';
 import { generateCountryHeatmap } from '../analytics/helper';
@@ -427,6 +428,7 @@ const Dashboard = () => {
 			</div>
 
 			{ analyticsUnreachable && <AnalyticsUnavailableNotice area="dashboard" /> }
+			{ ! shouldSkipAnalytics && <AnalyticsRefusedNotice data={ dashboardMetrics } area="dashboard" /> }
 
 			{ /* On a GoDAM trial: how many days are left, with a link to upgrade (#114). */ }
 			<TrialDaysNotice area="dashboard" />

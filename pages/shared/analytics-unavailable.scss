@@ -1,9 +1,11 @@
 /* Analytics-backend-unreachable notice (connected user). Shared by the
    Dashboard and Analytics apps via AnalyticsUnavailableNotice. */
 
-/* Also the "you can't view analytics for this video" notice (AnalyticsForbiddenNotice). */
+/* Also the "you can't view analytics for this video" notice (AnalyticsForbiddenNotice)
+   and the key refused / rate limited notice (AnalyticsRefusedNotice). */
 .godam-analytics-unavailable,
-.godam-analytics-forbidden {
+.godam-analytics-forbidden,
+.godam-analytics-refused {
 	margin: 16px 0;
 }
 
