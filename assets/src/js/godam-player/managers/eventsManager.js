@@ -149,7 +149,13 @@ export default class EventsManager {
 
 		// Check container width constraint for other skins
 		const videoContainer = this.video.closest( '.easydam-video-container' );
-		if ( videoContainer?.offsetWidth > 480 ) {
+		// In fullscreen the player fills the screen, but the container stays in
+		// the page at its original width (a 260px card, say). Treat fullscreen
+		// as wide, or a small card would keep its narrow control layout,
+		// stretched to the screen size.
+		const isFullscreen = this.player.isFullscreen() ||
+			videoContainer?.classList.contains( 'godam-video-fullscreen' );
+		if ( isFullscreen || videoContainer?.offsetWidth > 480 ) {
 			// Wide player: restore the default (desktop) control layout, clearing
 			// any inline positions applied for a narrow player. Needed when the
 			// container grows back — e.g. Mobile -> Desktop in the media preview.
