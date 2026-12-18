@@ -313,6 +313,107 @@ describe( 'VisibilityManager', () => {
 		expect( player.pause ).toHaveBeenCalledTimes( 1 );
 	} );
 
+	describe( 'player started again while fading in', () => {
+		const setup = () => {
+			const clock = { now: 0 };
+			const player = createPlayer();
+			let cssVisible = true;
+			player.el().checkVisibility = () => cssVisible;
+			const manager = createManager( clock );
+			const entry = manager.register( player );
+			const advance = ( ms ) => {
+				clock.now += ms;
+				jest.advanceTimersByTime( ms );
+			};
+			const setCssVisible = ( value ) => ( cssVisible = value );
+
+			// A popup closes with a fade-out: the player is CSS-hidden long
+			// enough to be flagged, and the popup pauses it.
+			setCssVisible( false );
+			manager.refreshStyleVisibility( entry );
+			advance( 400 );
+			expect( entry.styleVisible ).toBe( false );
+			player.pause();
+			advance( 0 );
+			player.pause.mockClear();
+
+			return { player, entry, advance, setCssVisible };
+		};
+
+		it( 'does not pause a popup video that a script plays during its fade-in', () => {
+			const { player, advance, setCssVisible } = setup();
+
+			// Re-opened: the script plays it while the popup is still at opacity 0.
+			player.play();
+			advance( 0 );
+			advance( 150 );
+			setCssVisible( true ); // fade-in done
+			advance( 500 );
+
+			expect( player.pause ).not.toHaveBeenCalled();
+			expect( player.paused() ).toBe( false );
+		} );
+
+		it( 'still pauses it when it stays CSS-hidden past the debounce', () => {
+			const { player, advance } = setup();
+
+			player.play();
+			advance( 0 );
+			expect( player.pause ).not.toHaveBeenCalled();
+			advance( 400 );
+			expect( player.pause ).toHaveBeenCalledTimes( 1 );
+		} );
+	} );
+
+	describe( 'player moved into a popup before the observer reports it', () => {
+		const setup = ( rect ) => {
+			const player = createPlayer();
+			player.el().getBoundingClientRect = () => rect;
+			const manager = new VisibilityManager( {
+				win: {
+					IntersectionObserver: FakeObserver,
+					setTimeout,
+					clearTimeout,
+					setInterval,
+					clearInterval,
+					innerWidth: 375,
+					innerHeight: 812,
+				},
+				doc: document,
+				getPlayers: () => [],
+			} );
+			const entry = manager.register( player );
+
+			// An off-screen carousel card: the observer flags it hidden and the
+			// preview is paused.
+			FakeObserver.instance.fire( player.el(), false );
+			jest.runOnlyPendingTimers();
+			player.pause.mockClear();
+			return { player, entry };
+		};
+		const onScreen = { left: 0, top: 100, right: 375, bottom: 700, width: 375, height: 600 };
+		const offScreen = { left: 400, top: 100, right: 620, bottom: 490, width: 220, height: 390 };
+
+		it( 'does not pause it when it is now on screen', () => {
+			const { player, entry } = setup( onScreen );
+
+			player.play(); // the popup script plays it
+			jest.runOnlyPendingTimers();
+
+			expect( player.pause ).not.toHaveBeenCalled();
+			expect( entry.inViewport ).toBe( true );
+		} );
+
+		it( 'still pauses it when it is really off screen', () => {
+			const { player } = setup( offScreen );
+
+			player.play();
+			jest.runOnlyPendingTimers();
+
+			expect( player.pause ).toHaveBeenCalledTimes( 1 );
+		} );
+	} );
+
 	it( 'counts a lightbox / keyboard interaction via markInteraction', () => {
 		const manager = createManager();
 		const player = createPlayer();
