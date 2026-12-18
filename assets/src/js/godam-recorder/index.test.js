@@ -61,7 +61,11 @@ jest.mock( '@uppy/dashboard', () => class MockDashboard {
 	}
 } );
 jest.mock( '@uppy/webcam', () => class MockWebcam {} );
-jest.mock( '@uppy/screen-capture', () => class MockScreenCapture {} );
+jest.mock( '@uppy/screen-capture', () => class MockScreenCapture {
+	constructor() {
+		this.id = 'ScreenCapture';
+	}
+} );
 jest.mock( '@uppy/audio', () => class MockAudio {} );
 jest.mock( '@uppy/golden-retriever', () => class MockGoldenRetriever {} );
 
@@ -70,19 +74,20 @@ const SAVED_FILES = JSON.stringify( { input_3: [ { uploaded_filename: 'clip.webm
 /**
  * Markup of one Record field as the Gravity Forms field class prints it.
  *
- * @param {string} buttonId The button id; the server makes a new one on every render.
+ * @param {string} buttonId  The button id; the server makes a new one on every render.
+ * @param {string} selectors The recording sources the field offers.
  * @return {string} The field markup.
  */
-const fieldMarkup = ( buttonId ) => `
+const fieldMarkup = ( buttonId, selectors = 'webcam' ) => `
 	<input type="file" name="input_3" id="input_1_3" />
 	<div id="uppy_container_1_3" class="uppy-video-upload" data-max-size="1000000" data-input-id="input_1_3"
-		data-video-upload-button-id="${ buttonId }" data-file-selectors="webcam" data-max-duration="0">
+		data-video-upload-button-id="${ buttonId }" data-file-selectors="${ selectors }" data-max-duration="0">
 		<button type="button" id="${ buttonId }" class="uppy-video-upload-button">Start Recording</button>
 		<div id="uppy_preview_1_3" class="uppy-video-upload-preview"></div>
 		<div id="uppy_filename_1_3" class="upp-video-upload-filename"></div>
 	</div>`;
 
-const pageMarkup = ( buttonId ) => `<div id="gform_page_1_2" class="gform_page">${ fieldMarkup( buttonId ) }</div>`;
+const pageMarkup = ( buttonId, selectors ) => `<div id="gform_page_1_2" class="gform_page">${ fieldMarkup( buttonId, selectors ) }</div>`;
 
 const heldRecording = () => ( {
 	id: 'uppy-clip',
@@ -97,16 +102,17 @@ let handlers = {};
 /**
  * Loads the form, lets the recorder start as it does on page load, and gives it a recording.
  *
- * @param {Object}  options          Options.
- * @param {string}  options.buttonId The first render's button id.
- * @param {boolean} options.saved    Whether Gravity Forms holds a saved copy of the recording, as 2.9.18+ does after a page change.
+ * @param {Object}  options           Options.
+ * @param {string}  options.buttonId  The first render's button id.
+ * @param {boolean} options.saved     Whether Gravity Forms holds a saved copy of the recording, as 2.9.18+ does after a page change.
+ * @param {string}  options.selectors The recording sources the field offers.
  * @return {Object} The recorder's Uppy instance.
  */
-const loadForm = ( { buttonId = 'uppy-video-upload-1', saved = true } = {} ) => {
+const loadForm = ( { buttonId = 'uppy-video-upload-1', saved = true, selectors = 'webcam' } = {} ) => {
 	document.body.innerHTML = `
 		<form id="gform_1">
 			<input type="hidden" name="gform_uploaded_files" />
-			${ pageMarkup( buttonId ) }
+			${ pageMarkup( buttonId, selectors ) }
 		</form>`;
 
 	document.dispatchEvent( new Event( 'DOMContentLoaded' ) );
@@ -293,5 +299,89 @@ describe( 'recorder after Gravity Forms renders the field again', () => {
 		click( 'uppy-video-upload-1' );
 
 		expect( uppy.getPlugin( 'Dashboard' ).openModal ).toHaveBeenCalledTimes( 1 );
+	} );
+} );
+
+describe( 'screen recording option', () => {
+	afterEach( () => {
+		delete global.MediaRecorder;
+		delete global.navigator.mediaDevices;
+	} );
+
+	/**
+	 * Gives the test window the media features of a desktop browser or of a phone.
+	 *
+	 * @param {boolean} canRecordScreen Whether getDisplayMedia exists.
+	 */
+	const setBrowser = ( canRecordScreen ) => {
+		global.MediaRecorder = class {};
+		Object.defineProperty( global.navigator, 'mediaDevices', {
+			configurable: true,
+			value: {
+				getUserMedia: jest.fn(),
+				getDisplayMedia: canRecordScreen ? jest.fn() : undefined,
+			},
+		} );
+	};
+
+	it( 'offers screen recording where the browser supports it', () => {
+		setBrowser( true );
+
+		const uppy = loadForm( { selectors: 'webcam,screen_capture' } );
+		const { options } = uppy.getPlugin( 'Dashboard' );
+
+		expect( options.plugins ).toEqual( [ 'Webcam', 'ScreenCapture' ] );
+		expect( options.note ).toBeNull();
+		expect( uppy.getPlugin( 'ScreenCapture' ) ).toBeDefined();
+	} );
+
+	it( 'leaves screen recording out and says why on a mobile browser without getDisplayMedia', () => {
+		setBrowser( false );
+
+		const uppy = loadForm( { selectors: 'webcam,screen_capture' } );
+		const { options } = uppy.getPlugin( 'Dashboard' );
+
+		expect( options.plugins ).toEqual( [ 'Webcam' ] );
+		expect( options.note ).toBe( 'Screen recording is not supported on this device or browser.' );
+		expect( uppy.getPlugin( 'ScreenCapture' ) ).toBeUndefined();
+	} );
+
+	it( 'lets the visitor pick a file when the field offers only screen recording on a mobile browser', () => {
+		setBrowser( false );
+
+		const uppy = loadForm( { selectors: 'screen_capture' } );
+		const { options } = uppy.getPlugin( 'Dashboard' );
+
+		expect( options.plugins ).toEqual( [] );
+		expect( options.disableLocalFiles ).toBe( false );
+		expect( options.note ).toBe( 'Screen recording is not supported on this device or browser. You can upload a video file instead.' );
+		expect( uppy.getPlugin( 'ScreenCapture' ) ).toBeUndefined();
+	} );
+
+	it( 'keeps local files off for a screen-only field where the browser can record the screen', () => {
+		setBrowser( true );
+
+		const uppy = loadForm( { selectors: 'screen_capture' } );
+		const { options } = uppy.getPlugin( 'Dashboard' );
+
+		expect( options.plugins ).toEqual( [ 'ScreenCapture' ] );
+		expect( options.disableLocalFiles ).toBe( true );
+		expect( options.note ).toBeNull();
+	} );
+
+	it( 'does not add the file picker when the webcam is still offered', () => {
+		setBrowser( false );
+
+		const uppy = loadForm( { selectors: 'webcam,screen_capture' } );
+
+		expect( uppy.getPlugin( 'Dashboard' ).options.disableLocalFiles ).toBe( true );
+	} );
+
+	it( 'shows no note when the field does not offer screen recording', () => {
+		setBrowser( false );
+
+		const uppy = loadForm( { selectors: 'webcam' } );
+
+		expect( uppy.getPlugin( 'Dashboard' ).options.note ).toBeNull();
 	} );
 } );
