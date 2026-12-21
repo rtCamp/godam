@@ -218,6 +218,16 @@ if ( ! function_exists( 'wp_parse_url' ) ) {
 	}
 }
 
+if ( ! function_exists( 'get_site_url' ) ) {
+
+	/**
+	 * @return string The site URL the test set, or https://site.example.
+	 */
+	function get_site_url() { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound -- stub mirroring the WP function.
+		return isset( $GLOBALS['rtgodam_stub']['site_url'] ) ? (string) $GLOBALS['rtgodam_stub']['site_url'] : 'https://site.example';
+	}
+}
+
 // Stand-in for the WP core base so Video_Editor's parent chain resolves
 // without a WordPress install; the constructor is never run (tests build the
 // object with ReflectionClass::newInstanceWithoutConstructor()). The route

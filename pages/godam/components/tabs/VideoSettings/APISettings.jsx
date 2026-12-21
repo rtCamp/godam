@@ -26,11 +26,14 @@ const APISettings = ( { setNotice } ) => {
 	const [ deactivateAPIKey, { isLoading: isDeactivateLoading } ] = useDeactivateAPIKeyMutation();
 	const [ refreshAPIKeyStatus, { isLoading: isRefreshLoading } ] = useRefreshAPIKeyStatusMutation();
 	const [ validationError, setValidationError ] = useState( null );
+	// Links that help fix the error, e.g. the Site Allowlist page in GoDAM Central.
+	const [ validationHelp, setValidationHelp ] = useState( null );
 
 	// Update the API key value and clear any inline validation error.
 	const handleAPIKeyChange = ( value ) => {
 		setAPIKey( value );
 		setValidationError( null );
+		setValidationHelp( null );
 	};
 
 	// Function to handle saving the API key
@@ -43,11 +46,13 @@ const APISettings = ( { setNotice } ) => {
 		try {
 			await verifyAPIKey( apiKey ).unwrap();
 			setValidationError( null );
+			setValidationHelp( null );
 
 			// Reload so the verified state and Plan Usage reflect the new key.
 			window.location.reload();
 		} catch ( error ) {
 			setValidationError( error.data?.message || __( 'The API key you’ve entered is incorrect. Please enter a valid key', 'godam' ) );
+			setValidationHelp( error.data?.help || null );
 		}
 	};
 
@@ -113,6 +118,7 @@ const APISettings = ( { setNotice } ) => {
 								setAPIKey={ handleAPIKeyChange }
 								apiKeyStatus={ apiKeyStatus }
 								validationError={ validationError }
+								validationHelp={ validationHelp }
 							/>
 						</div>
 						<div className="godam-api-key-row__actions">

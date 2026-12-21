@@ -825,12 +825,12 @@ function rtgodam_get_job_refusal( $status_code, $body ) {
 		'Invalid License'        => __( 'This site\'s API key wasn\'t recognised. Check the key in GoDAM settings.', 'godam' ),
 		'License Inactive'       => __( 'Your GoDAM licence is inactive. Renew your plan to transcode new uploads.', 'godam' ),
 		'Storage limit exceeded' => __( 'Your GoDAM storage is full. Upgrade your plan or delete unused files.', 'godam' ),
-		'not whitelisted'        => __( 'This site isn\'t on your GoDAM account\'s list of allowed sites. Ask your GoDAM admin to add it.', 'godam' ),
 	);
 
-	$message = '';
+	// Not in $known: its message names this site, so it's only built when it's needed.
+	$message = rtgodam_is_site_not_allowlisted( $reason ) ? rtgodam_get_site_not_allowlisted_message() : '';
 
-	foreach ( $known as $needle => $plain ) {
+	foreach ( '' === $message ? $known : array() as $needle => $plain ) {
 		if ( false !== stripos( $reason, $needle ) ) {
 			$message = $plain;
 			break;
@@ -1000,6 +1000,66 @@ function rtgodam_remove_from_retry_queue( $attachment_id ) {
  */
 function rtgodam_refusal_needs_plan( $detail ) {
 	return false !== stripos( (string) $detail, 'Storage limit exceeded' ) || false !== stripos( (string) $detail, 'License Inactive' );
+}
+
+/**
+ * Whether Central turned this site away because it isn't on the licence's Site Allowlist.
+ *
+ * Central answers "Site is not whitelisted" when verifying the key, and "Site Whitelisting
+ * is enabled and … is not whitelisted" when refusing a job.
+ *
+ * @since n.e.x.t
+ *
+ * @param string $reason Central's own wording.
+ *
+ * @return bool
+ */
+function rtgodam_is_site_not_allowlisted( $reason ) {
+	return false !== stripos( (string) $reason, 'not whitelisted' );
+}
+
+/**
+ * Where a customer adds this site to their Site Allowlist, and the guide that explains it.
+ *
+ * @since n.e.x.t
+ *
+ * @return array{sites_url: string, doc_url: string}
+ */
+function rtgodam_get_site_allowlist_help() {
+	$help = array(
+		'sites_url' => RTGODAM_API_BASE . '/web/sites',
+		'doc_url'   => 'https://godam.io/docs/central/sites-in-godam-central/#h-4-site-whitelisting',
+	);
+
+	/**
+	 * Filters the links shown when this site isn't on the GoDAM Site Allowlist.
+	 *
+	 * @since n.e.x.t
+	 *
+	 * @param array{sites_url: string, doc_url: string} $help The Sites page in GoDAM Central, and its guide.
+	 */
+	$help = (array) apply_filters( 'rtgodam_site_allowlist_help', $help );
+
+	return array(
+		'sites_url' => (string) ( $help['sites_url'] ?? '' ),
+		'doc_url'   => (string) ( $help['doc_url'] ?? '' ),
+	);
+}
+
+/**
+ * The message shown when this site isn't on the GoDAM Site Allowlist.
+ *
+ * @since n.e.x.t
+ *
+ * @return string
+ */
+function rtgodam_get_site_not_allowlisted_message() {
+	$host = (string) wp_parse_url( get_site_url(), PHP_URL_HOST );
+
+	return '' !== $host
+		/* translators: %s: this site's domain, e.g. example.com. */
+		? sprintf( __( '%s isn\'t on your GoDAM Site Allowlist. An owner or manager can add it in GoDAM Central under Sites > Site Allowlist.', 'godam' ), $host )
+		: __( 'This site isn\'t on your GoDAM Site Allowlist. An owner or manager can add it in GoDAM Central under Sites > Site Allowlist.', 'godam' );
 }
 
 /**
@@ -1226,9 +1286,9 @@ function rtgodam_describe_failed_transcode( $attachment_id, $error_code ) {
 			'kind'    => 'refusal',
 			'code'    => $error_code,
 			'message' => '' !== $msg ? $msg : __( 'This file can\'t be transcoded.', 'godam' ),
-			// Central refuses the same file again unless the plan changes, so only a plan
-			// problem gets a next step (Upgrade plan); otherwise its reason says it all.
-			'action'  => rtgodam_refusal_needs_plan( $detail ) ? 'upgrade' : '',
+			// Central refuses the same file again until the plan or the allowlist changes, so
+			// only those get a next step; otherwise its reason says it all.
+			'action'  => rtgodam_refusal_needs_plan( $detail ) ? 'upgrade' : ( rtgodam_is_site_not_allowlisted( $detail ) ? 'allowlist' : '' ),
 			'support' => false,
 		);
 	}
@@ -1391,7 +1451,7 @@ function rtgodam_is_in_retry_queue( $attachment_id ) {
  * @param int $attachment_id Attachment ID.
  *
  * @return array Empty when the file isn't failed or stuck. Otherwise rtgodam_get_transcoding_failure()'s
- *               fields, plus `support_url`, `next_step` and `next_step_url`.
+ *               fields, plus `support_url`, `next_step`, `next_step_url`, `help_text` and `help_url`.
  */
 function rtgodam_get_transcoding_failure_for_display( $attachment_id ) {
 	$failure = rtgodam_get_transcoding_failure( $attachment_id );
@@ -1410,7 +1470,48 @@ function rtgodam_get_transcoding_failure_for_display( $attachment_id ) {
 	$failure['next_step']     = $next_step['text'];
 	$failure['next_step_url'] = $next_step['url'];
 
+	$help                 = rtgodam_get_transcoding_help( $failure['code'] );
+	$failure['help_text'] = $help['text'];
+	$failure['help_url']  = $help['url'];
+
 	return $failure;
+}
+
+/**
+ * A guide for a failure that a firewall in front of the site can cause, as a link.
+ *
+ * Central fetches the source file from the site and calls back to it when it's done. A
+ * firewall, a Cloudflare country rule or a security plugin that blocks Central's IPs breaks
+ * both: the download fails, or the file waits for a callback that never comes.
+ *
+ * @since n.e.x.t
+ *
+ * @param string $code A failure's `code`, from rtgodam_get_transcoding_failure().
+ *
+ * @return array{text: string, url: string} Empty strings when no guide applies.
+ */
+function rtgodam_get_transcoding_help( $code ) {
+	if ( ! in_array( $code, array( 'stalled', 'download' ), true ) ) {
+		return array(
+			'text' => '',
+			'url'  => '',
+		);
+	}
+
+	/**
+	 * Filters the guide linked when a firewall may be blocking GoDAM from the site.
+	 *
+	 * @since n.e.x.t
+	 *
+	 * @param string $url  Guide URL.
+	 * @param string $code The failure's code: `stalled` or `download`.
+	 */
+	$url = (string) apply_filters( 'rtgodam_firewall_help_url', 'https://godam.io/docs/central/ip-whitelisting/', $code );
+
+	return array(
+		'text' => '' !== $url ? __( 'Is a firewall blocking GoDAM?', 'godam' ) : '',
+		'url'  => $url,
+	);
 }
 
 /**
@@ -1453,6 +1554,11 @@ function rtgodam_get_transcoding_next_step( $action ) {
 			return array(
 				'text' => __( 'Upgrade plan', 'godam' ),
 				'url'  => 'https://app.godam.io/web/billing?tab=Plans',
+			);
+		case 'allowlist':
+			return array(
+				'text' => __( 'Add this site to your Site Allowlist', 'godam' ),
+				'url'  => rtgodam_get_site_allowlist_help()['sites_url'],
 			);
 		default:
 			return array(

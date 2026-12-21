@@ -217,14 +217,18 @@ class Settings extends Base {
 			// For 500 errors, return as warning instead of error to indicate temporary issue.
 			$response_status = ( HTTP_Status_Code::INTERNAL_SERVER_ERROR === $status_code ) ? 'warning' : 'error';
 
-			return new \WP_REST_Response(
-				array(
-					'status'  => $response_status,
-					'message' => $result->get_error_message(),
-					'code'    => $result->get_error_code(),
-				),
-				$status_code
+			$response = array(
+				'status'  => $response_status,
+				'message' => $result->get_error_message(),
+				'code'    => $result->get_error_code(),
 			);
+
+			// Links that help fix it, such as the Site Allowlist page in GoDAM Central.
+			if ( is_array( $error_data ) && ! empty( $error_data['help'] ) ) {
+				$response['help'] = $error_data['help'];
+			}
+
+			return new \WP_REST_Response( $response, $status_code );
 		}
 
 		if ( ! empty( $result['data']['api_key'] ) ) {
