@@ -988,6 +988,7 @@ class Pages {
 				'godamPluginData',
 				array(
 					'flagBasePath' => RTGODAM_URL . 'assets/src/images/flags',
+					'worldMapUrl'  => RTGODAM_URL . 'assets/src/geo/world-countries.json?ver=' . RTGODAM_VERSION,
 				)
 			);
 
@@ -1071,6 +1072,7 @@ class Pages {
 				'godamPluginData',
 				array(
 					'flagBasePath' => RTGODAM_URL . 'assets/src/images/flags',
+					'worldMapUrl'  => RTGODAM_URL . 'assets/src/geo/world-countries.json?ver=' . RTGODAM_VERSION,
 				)
 			);
 
