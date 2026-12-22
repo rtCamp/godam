@@ -975,7 +975,7 @@ class Analytics extends Base {
 		// Bounded timeout: useVideoLayerData fires one of these per layer type
 		// (5 in parallel) on page load, so a hung upstream must not pin a PHP
 		// worker for the full default (5s) — and certainly not 5s × 5.
-		$response = wp_remote_get( $endpoint, array( 'timeout' => 3 ) );
+		$response = wp_remote_get( $endpoint, $this->analytics_request_args( array( 'timeout' => 3 ) ) );
 
 		if ( is_wp_error( $response ) ) {
 			return new WP_REST_Response(
@@ -1195,7 +1195,7 @@ class Analytics extends Base {
 		$analytics_url = add_query_arg( $query_params, $analytics_endpoint );
 
 		// Send request to analytics microservice.
-		$response = wp_remote_get( $analytics_url );
+		$response = wp_remote_get( $analytics_url, $this->analytics_request_args() );
 
 		// Handle response errors.
 		if ( is_wp_error( $response ) ) {
@@ -1347,7 +1347,7 @@ class Analytics extends Base {
 		$params = $this->append_range_params( $request, $params );
 
 		$history_url = add_query_arg( $params, $microservice_url );
-		$response    = wp_remote_get( $history_url );
+		$response    = wp_remote_get( $history_url, $this->analytics_request_args() );
 
 		if ( is_wp_error( $response ) ) {
 			return new WP_REST_Response(
@@ -1432,7 +1432,7 @@ class Analytics extends Base {
 			'unique_viewers'        => 0,
 		);
 
-		$response = wp_remote_get( $endpoint );
+		$response = wp_remote_get( $endpoint, $this->analytics_request_args() );
 		if ( is_wp_error( $response ) ) {
 			return new WP_REST_Response(
 				array(
@@ -1521,7 +1521,7 @@ class Analytics extends Base {
 			RTGODAM_ANALYTICS_BASE . '/dashboard/metrics/history/'
 		);
 
-		$response = wp_remote_get( $endpoint );
+		$response = wp_remote_get( $endpoint, $this->analytics_request_args() );
 		if ( is_wp_error( $response ) ) {
 			return new WP_REST_Response(
 				array(
@@ -1609,14 +1609,16 @@ class Analytics extends Base {
 		if ( is_array( $video_ids ) ) {
 			$response = wp_remote_post(
 				$endpoint,
-				array(
-					'timeout' => 3,
-					'headers' => array( 'Content-Type' => 'application/json' ),
-					'body'    => wp_json_encode( array( 'video_ids' => array_values( array_map( 'intval', $video_ids ) ) ) ),
+				$this->analytics_request_args(
+					array(
+						'timeout' => 3,
+						'headers' => array( 'Content-Type' => 'application/json' ),
+						'body'    => wp_json_encode( array( 'video_ids' => array_values( array_map( 'intval', $video_ids ) ) ) ),
+					)
 				)
 			);
 		} else {
-			$response = wp_remote_get( $endpoint, array( 'timeout' => 3 ) );
+			$response = wp_remote_get( $endpoint, $this->analytics_request_args( array( 'timeout' => 3 ) ) );
 		}
 		if ( is_wp_error( $response ) ) {
 			return new WP_REST_Response(
@@ -1827,7 +1829,7 @@ class Analytics extends Base {
 			RTGODAM_ANALYTICS_BASE . '/dashboard/placement-funnels/'
 		);
 
-		$response = wp_remote_get( $endpoint );
+		$response = wp_remote_get( $endpoint, $this->analytics_request_args() );
 		if ( is_wp_error( $response ) ) {
 			return new WP_REST_Response(
 				array(
@@ -1910,7 +1912,7 @@ class Analytics extends Base {
 			RTGODAM_ANALYTICS_BASE . '/dashboard/revenue-summary/'
 		);
 
-		$response = wp_remote_get( $endpoint );
+		$response = wp_remote_get( $endpoint, $this->analytics_request_args() );
 		if ( is_wp_error( $response ) ) {
 			return new WP_REST_Response(
 				array(
@@ -1987,7 +1989,7 @@ class Analytics extends Base {
 			RTGODAM_ANALYTICS_BASE . '/dashboard/video-funnel/'
 		);
 
-		$response = wp_remote_get( $endpoint );
+		$response = wp_remote_get( $endpoint, $this->analytics_request_args() );
 		if ( is_wp_error( $response ) ) {
 			return new WP_REST_Response(
 				array(
@@ -2093,14 +2095,16 @@ class Analytics extends Base {
 		if ( is_array( $product_ids ) ) {
 			$response = wp_remote_post(
 				$endpoint,
-				array(
-					'timeout' => 3,
-					'headers' => array( 'Content-Type' => 'application/json' ),
-					'body'    => wp_json_encode( array( 'product_ids' => array_values( array_map( 'intval', $product_ids ) ) ) ),
+				$this->analytics_request_args(
+					array(
+						'timeout' => 3,
+						'headers' => array( 'Content-Type' => 'application/json' ),
+						'body'    => wp_json_encode( array( 'product_ids' => array_values( array_map( 'intval', $product_ids ) ) ) ),
+					)
 				)
 			);
 		} else {
-			$response = wp_remote_get( $endpoint, array( 'timeout' => 3 ) );
+			$response = wp_remote_get( $endpoint, $this->analytics_request_args( array( 'timeout' => 3 ) ) );
 		}
 
 		if ( is_wp_error( $response ) ) {

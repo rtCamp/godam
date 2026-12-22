@@ -423,7 +423,7 @@ class Engagement extends Base {
 		$analytics_url      = add_query_arg( $query_params, $analytics_endpoint );
 
 		// Send request to analytics microservice.
-		$analytics_response = wp_remote_get( $analytics_url );
+		$analytics_response = wp_remote_get( $analytics_url, $this->analytics_request_args() );
 
 		// Only a 200 is views data. A refused key (401/403), too many key checks
 		// (429) or an outage shows no count and is not cached, so the count comes
