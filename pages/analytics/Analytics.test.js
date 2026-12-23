@@ -10,10 +10,12 @@
  */
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
+import { Provider } from 'react-redux';
 
 global.IS_REACT_ACT_ENVIRONMENT = true;
 
 jest.mock( './redux/api/analyticsApi', () => ( {
+	analyticsApi: { reducerPath: 'analyticsApi' },
 	useFetchAnalyticsDataQuery: jest.fn(),
 	useFetchProcessedAnalyticsHistoryQuery: jest.fn( () => ( {} ) ),
 } ) );
@@ -59,6 +61,8 @@ const OTHER_ID = 9;
 const numbers = ( heatmap ) => ( { plays: 3, page_load: 6, play_time: 9, video_length: 10, all_time_heatmap: heatmap } );
 const loaded = ( data ) => ( { data, currentData: data, isLoading: false, isError: false } );
 const ORIGINAL = loaded( numbers( '[1,2]' ) );
+// The queries are faked above; the page only needs a store to be there.
+const STORE = { getState: () => ( {} ), subscribe: () => () => {}, dispatch: jest.fn() };
 const NOT_ASKED = { data: undefined, currentData: undefined, isLoading: false, isError: false };
 
 describe( 'Single Video Analytics — Performance Comparison', () => {
@@ -112,7 +116,7 @@ describe( 'Single Video Analytics — Performance Comparison', () => {
 			}
 			return OTHER_ID === videoId ? comparison : ORIGINAL;
 		} );
-		await act( async () => root.render( <Analytics attachmentID={ ORIGINAL_ID } /> ) );
+		await act( async () => root.render( <Provider store={ STORE }><Analytics attachmentID={ ORIGINAL_ID } /></Provider> ) );
 		await act( async () => button( 'Choose' ).click() );
 		await act( async () => selectVideo() );
 		await act( async () => button( 'Start Test' ).click() );

@@ -13,6 +13,7 @@ import { getAPIKeyErrorInfo, hasAPIKey } from '../godam/utils';
 import {
 	useFetchAnalyticsDataQuery,
 	useFetchProcessedAnalyticsHistoryQuery,
+	analyticsApi,
 } from './redux/api/analyticsApi';
 import { calculateEngagementRate, calculatePlayRate, generateLineChart, generateRetentionCurve } from './helper';
 import DOMPurify from 'isomorphic-dompurify';
@@ -37,9 +38,8 @@ import VideoLayerTimeline from './VideoLayerTimeline.js';
 import Placements from './components/Placements';
 import videojs from 'video.js';
 import { arrowLeft, info } from '@wordpress/icons';
-import { ERROR_TYPE } from '../shared/enums';
 import AnalyticsUnavailableNotice from '../shared/AnalyticsUnavailableNotice';
-import AnalyticsRefusedNotice, { isAnalyticsRefused } from '../shared/AnalyticsRefusedNotice';
+import useAnalyticsOutage, { isAnalyticsRefused } from '../shared/useAnalyticsOutage';
 import AnalyticsSectionError from '../shared/AnalyticsSectionError';
 import AnalyticsForbiddenNotice, { isAnalyticsForbidden } from './AnalyticsForbiddenNotice';
 import { canViewStoreData } from '../shared/canViewStoreData';
@@ -163,15 +163,16 @@ const Analytics = ( { attachmentID } ) => {
 
 	// All-time query — feeds the always-all-time surfaces: the heatmap, the
 	// video length used by the layer timeline, and the A/B comparison baseline.
+	const allTimeQuery = useFetchAnalyticsDataQuery(
+		{ videoId: attachmentID, siteUrl },
+		{ skip: ! attachmentID || shouldSkipAnalytics },
+	);
 	const {
 		data: analyticsDataFetched,
 		isLoading: isAnalyticsDataLoading,
 		isError: isAnalyticsDataError,
 		error: analyticsDataError,
-	} = useFetchAnalyticsDataQuery(
-		{ videoId: attachmentID, siteUrl },
-		{ skip: ! attachmentID || shouldSkipAnalytics },
-	);
+	} = allTimeQuery;
 
 	// Range-scoped copy of the analytics payload, used only for the retention
 	// curve. Skipped unless a range is picked, so the all-time request above keeps
@@ -243,12 +244,25 @@ const Analytics = ( { attachmentID } ) => {
 		? { error: true }
 		: purchaseFunnelRangeQuery.data?.video_funnel;
 
-	// Connected, but the analytics backend is unreachable (server down) or returned
-	// a microservice error. Gated on a valid key so it never shows for a
-	// disconnected site — that case is handled by the onboarding overlay.
 	// The route refused this video for this user (an Author opening someone else's video), not an outage.
 	const analyticsForbidden = isAnalyticsDataError && isAnalyticsForbidden( analyticsDataError );
-	const analyticsUnreachable = !! window.userData?.validApiKey && !! attachmentID && ! shouldSkipAnalytics && ! analyticsForbidden && ( isAnalyticsDataError || analyticsDataFetched?.errorType === ERROR_TYPE.MICROSERVICE_ERROR );
+
+	// The service refused this site's key, is limiting its key checks, or can't be reached.
+	const analyticsError = useAnalyticsOutage( {
+		query: allTimeQuery,
+		api: analyticsApi,
+		enabled: !! attachmentID && ! shouldSkipAnalytics && ! analyticsForbidden,
+		connected: !! window.userData?.validApiKey,
+	} );
+
+	// Try again just worked: bring the loading bar back until the charts have drawn
+	// and hide it again.
+	useEffect( () => {
+		const loadingEl = document.getElementById( 'loading-analytics-animation' );
+		if ( analyticsError.recoveries && ! mediaNotFound && loadingEl ) {
+			loadingEl.style.display = '';
+		}
+	}, [ analyticsError.recoveries ] ); // eslint-disable-line react-hooks/exhaustive-deps
 
 	// charts.js (KPIs + geography + Views-by-Source) renders from this global.
 	window.analyticsDataFetched = rangedAnalyticsData ?? analyticsDataFetched;
@@ -624,7 +638,7 @@ const Analytics = ( { attachmentID } ) => {
 	const failedRangeStyle = rangedAnalyticsFailed ? { display: 'none' } : undefined;
 
 	return (
-		<div className="godam-analytics-container">
+		<div className="godam-analytics-container" ref={ analyticsError.pageRef } tabIndex={ -1 }>
 			<GodamHeader />
 
 			<div id="loading-analytics-animation" className="progress-bar-wrapper">
@@ -635,9 +649,18 @@ const Analytics = ( { attachmentID } ) => {
 				</div>
 			</div>
 
-			{ analyticsUnreachable && <AnalyticsUnavailableNotice area="analytics" /> }
+			{ analyticsError.errorType && (
+				<AnalyticsUnavailableNotice
+					area="analytics"
+					errorType={ analyticsError.errorType }
+					message={ analyticsError.message }
+					onRetry={ allTimeQuery.refetch }
+					checking={ analyticsError.checking }
+					lastChecked={ analyticsError.lastChecked }
+					errorCode={ analyticsError.errorCode }
+				/>
+			) }
 			{ analyticsForbidden && <AnalyticsForbiddenNotice /> }
-			{ ! shouldSkipAnalytics && <AnalyticsRefusedNotice data={ analyticsDataFetched } area="analytics" /> }
 
 			<div
 				id="media-not-found-overlay"

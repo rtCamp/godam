@@ -258,6 +258,66 @@ describe( 'Single Video Analytics: answers that fail after the page has loaded',
 		} );
 	} );
 
+	describe( 'Try again on the page\'s error card', () => {
+		const retry = () => find( 'godam-analytics-button-analytics-retry' );
+		const layerRequests = () => mockRequest.mock.calls.filter( ( [ { url } ] ) => url.includes( 'layer' ) ).length;
+
+		it.each( [
+			[ 'a rate limit', refusal( 'rate_limited' ), 'rate-limited' ],
+			[ 'an outage', refusal( 'microservice_error' ), 'unavailable' ],
+			[ 'a failed request', FAILED_REQUEST, 'unavailable' ],
+		] )( 'keeps the card while it checks, then draws the page after %s', async ( label, failure, card ) => {
+			answers.allTime = failure;
+			await open();
+			const notice = `godam-analytics-notice-analytics-${ card }`;
+			expect( find( notice ) ).not.toBeNull();
+			expect( renderCharts ).not.toHaveBeenCalled();
+
+			let send;
+			answers.allTime = new Promise( ( resolve ) => {
+				send = () => resolve( success( 40 ) );
+			} );
+			retry().focus();
+			await click( retry() );
+			expect( find( notice ) ).not.toBeNull();
+			expect( retry().textContent ).toBe( 'Checking…' );
+
+			// The history is asked for only once the numbers are there.
+			await settle( send );
+			await settle( () => {} );
+			expect( find( notice ) ).toBeNull();
+			expect( document.getElementById( 'play-rate' ).textContent ).toBe( 'rate of 40' );
+			expect( document.activeElement ).toBe( container.querySelector( '.godam-analytics-container' ) );
+		} );
+
+		it( 'offers GoDAM Settings, not Try again, for a refused key', async () => {
+			window.godamRestRoute = { isAdmin: '1' };
+			answers.allTime = refusal( 'invalid_key', 'The licence is not active.' );
+			await open();
+			delete window.godamRestRoute;
+
+			expect( find( 'godam-analytics-notice-analytics-key-refused' ).textContent ).toContain( 'The licence is not active.' );
+			expect( find( 'godam-analytics-link-open-settings' ) ).not.toBeNull();
+			expect( retry() ).toBeNull();
+		} );
+
+		it( 'fetches again the layer numbers that failed next to it', async () => {
+			let layers = refusal( 'microservice_error' );
+			const reply = mockRequest.getMockImplementation();
+			mockRequest.mockImplementation( ( args ) => ( args.url.includes( 'layer' ) ? Promise.resolve( layers ) : reply( args ) ) );
+			answers.allTime = refusal( 'microservice_error' );
+			await open();
+			await settle( () => store.dispatch( analyticsApi.endpoints.fetchProcessedLayerAnalytics.initiate( { layerType: 'cta', videoId: ORIGINAL_ID, siteUrl: 'x' } ) ) );
+			expect( layerRequests() ).toBe( 1 );
+
+			answers.allTime = success( 40 );
+			layers = { data: { status: 'success', layer_analytics: {} } };
+			await click( retry() );
+
+			expect( layerRequests() ).toBe( 2 );
+		} );
+	} );
+
 	it( 'still draws the charts when only the history could not be loaded', async () => {
 		// RTK Query logs an error thrown while reading an answer.
 		const log = jest.spyOn( console, 'error' ).mockImplementation( () => {} );

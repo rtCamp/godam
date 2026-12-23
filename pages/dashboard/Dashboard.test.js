@@ -13,10 +13,12 @@
  */
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
+import { Provider } from 'react-redux';
 
 global.IS_REACT_ACT_ENVIRONMENT = true;
 
 jest.mock( './redux/api/dashboardAnalyticsApi', () => ( {
+	dashboardAnalyticsApi: { reducerPath: 'dashboardAnalyticsApi' },
 	useFetchDashboardMetricsQuery: jest.fn(),
 	useFetchDashboardMetricsHistoryQuery: jest.fn( () => ( {} ) ),
 	useFetchRevenueSummaryQuery: jest.fn( () => ( {} ) ),
@@ -54,6 +56,8 @@ jest.mock( './components/GA4ConnectionWidget', () => () => null );
 import Dashboard from './Dashboard';
 import { useFetchDashboardMetricsQuery } from './redux/api/dashboardAnalyticsApi';
 
+// The queries are faked above; the page only needs a store to be there.
+const STORE = { getState: () => ( {} ), subscribe: () => () => {}, dispatch: jest.fn() };
 const METRICS = { plays: 42, unique_viewers: 7, total_videos: 3 };
 const answer = ( data ) => ( { data, currentData: data, isLoading: false, isError: false, refetch: jest.fn() } );
 const refused = ( errorType ) => answer( { errorType, message: 'The licence is not active.' } );
@@ -77,7 +81,7 @@ describe( 'Dashboard — cards and tables only show with numbers behind them', (
 
 	const show = ( result ) => {
 		useFetchDashboardMetricsQuery.mockReturnValue( result );
-		act( () => root.render( <Dashboard /> ) );
+		act( () => root.render( <Provider store={ STORE }><Dashboard /></Provider> ) );
 	};
 	const isHidden = () => container.querySelector( '#dashboard-container' ).classList.contains( 'hidden' );
 	const isLoaderHidden = () => 'none' === container.querySelector( '#loading-analytics-animation' ).style.display;
