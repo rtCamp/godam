@@ -1,9 +1,10 @@
 <?php
 /**
- * Seasonal offer notice shown in wp-admin to free and trial sites.
+ * Seasonal offer notice shown in wp-admin to sites without a working paid plan.
  *
- * Each campaign has fixed dates, a code and its own dismissal: today only the
- * Black Friday and Cyber Monday 2026 offer (BFCM2026, November 13 to December 3).
+ * Each campaign has fixed dates, a code, its own copy and its own dismissal:
+ * Black Friday and Cyber Monday 2026 (BFCM2026, November 13 to December 3), then
+ * Christmas and New Year (HOLIDAY50, December 23, 2026 to January 4, 2027).
  * Nothing shows outside a campaign's dates, so nothing repeats next year. The
  * message names the integrations the site already uses, so a LifterLMS site
  * reads about course videos and a WooCommerce store about shoppable video.
@@ -26,17 +27,19 @@ class Offer_Notice {
 	/**
 	 * The campaigns, in date order.
 	 *
-	 * `start` and `end` are the first and last moment the notice shows, in the site's time zone,
-	 * matching the offer on godam.io. Each campaign has its own dismiss option, so a site that
-	 * dismissed an earlier offer still sees the next one. `path` is the godam.io page the Claim
-	 * button opens, and `utm` its tracking (`utm_content` is added per placement and message).
+	 * `start` and `end` are the first and last moment the notice shows. With an offset such as
+	 * `+05:30` (IST) they are the same moment on every site, matching the offer on godam.io;
+	 * without one they are read in the site's time zone. Each campaign has its own dismiss option,
+	 * so a site that dismissed an earlier offer still sees the next one. `path` is the godam.io page
+	 * the Claim button opens, and `utm` its tracking (`utm_content` is added per placement and message).
+	 * The words are in get_copy(), because a constant cannot hold translated text.
 	 *
 	 * @since 2.8.1
 	 *
 	 * @var array
 	 */
 	const CAMPAIGNS = array(
-		'bfcm-2026' => array(
+		'bfcm-2026'    => array(
 			'start'          => '2026-11-13 00:00:00',
 			'end'            => '2026-12-03 23:59:59',
 			'code'           => 'BFCM2026',
@@ -46,6 +49,18 @@ class Offer_Notice {
 				'utm_source'   => 'godam-plugin',
 				'utm_medium'   => 'admin-notice',
 				'utm_campaign' => 'bfcm2026',
+			),
+		),
+		'holiday-2026' => array(
+			'start'          => '2026-12-23 00:00:00+05:30',
+			'end'            => '2027-01-04 23:59:59+05:30',
+			'code'           => 'HOLIDAY50',
+			'dismiss_option' => 'rtgodam_offer_holiday_2026_dismissed',
+			'path'           => '/pricing/',
+			'utm'            => array(
+				'utm_source'   => 'godam-plugin',
+				'utm_medium'   => 'admin-notice',
+				'utm_campaign' => 'holiday-2026',
 			),
 		),
 	);
@@ -60,7 +75,7 @@ class Offer_Notice {
 	/**
 	 * Whether the notice should show to the current user right now.
 	 *
-	 * Only site administrators of free or trial sites see it, never paid sites,
+	 * Only site administrators see it, never on a site with a working paid plan (is_offer_site()),
 	 * and only until the campaign ends or an administrator dismisses it.
 	 *
 	 * @since 2.5.2
@@ -80,11 +95,11 @@ class Offer_Notice {
 			return false;
 		}
 
-		return self::is_free_or_trial_site( $user_data );
+		return self::is_offer_site( $user_data );
 	}
 
 	/**
-	 * The campaign running at the given moment, in the site's time zone.
+	 * The campaign running at the given moment. Dates without an offset are in the site's time zone.
 	 *
 	 * @since 2.8.1
 	 *
@@ -106,33 +121,31 @@ class Offer_Notice {
 	}
 
 	/**
-	 * Whether the site has no API key at all, or is on the free trial.
+	 * Whether the offer is meant for this site: one without a working paid plan.
 	 *
-	 * The 60-day trial is a Free plan on GoDAM Central, so it is told apart by
-	 * `active_plan` "Free" with an end date still ahead, the same test as the
-	 * trial banner on GoDAM's own pages.
+	 * That is a site with no API key, with an expired key (a lapsed paid customer may use the
+	 * offer too), or on the Free plan, whether its 60-day trial is running or has ended. Central
+	 * keeps the key valid and `active_plan` "Free" after the trial ends.
 	 *
-	 * @since 2.5.2
+	 * @since 2.11.3
 	 *
 	 * @param array|null $user_data The site's GoDAM account data, read from rtgodam_get_user_data() when null.
 	 *
 	 * @return bool
 	 */
-	public static function is_free_or_trial_site( $user_data = null ) {
+	public static function is_offer_site( $user_data = null ) {
 		$user_data = is_array( $user_data ) ? $user_data : rtgodam_get_user_data();
 
-		// Free means no API key at all. A stored key that is not valid right now is a paid or
-		// lapsed account, or a paid site during a short Central outage (`verification_failed`):
-		// none of them should be offered a first payment.
+		// `verification_failed` is left out: Central could not be reached, so it can be a paying site.
 		if ( empty( $user_data['valid_api_key'] ) ) {
-			return isset( $user_data['api_key_status'] ) && \RTGODAM\Inc\Enums\Api_Key_Status::NO_API_KEY === $user_data['api_key_status'];
+			$status = isset( $user_data['api_key_status'] ) ? $user_data['api_key_status'] : '';
+
+			return in_array( $status, array( \RTGODAM\Inc\Enums\Api_Key_Status::NO_API_KEY, \RTGODAM\Inc\Enums\Api_Key_Status::EXPIRED ), true );
 		}
 
 		$api_data = isset( $user_data['user_data'] ) && is_array( $user_data['user_data'] ) ? $user_data['user_data'] : array();
-		$plan     = isset( $api_data['active_plan'] ) ? strtolower( (string) $api_data['active_plan'] ) : '';
-		$end_date = isset( $api_data['end_date'] ) ? strtotime( (string) $api_data['end_date'] . ' UTC' ) : false;
 
-		return 'free' === $plan && $end_date && $end_date > time();
+		return isset( $api_data['active_plan'] ) && 'free' === strtolower( (string) $api_data['active_plan'] );
 	}
 
 	/**
@@ -238,6 +251,90 @@ class Offer_Notice {
 	}
 
 	/**
+	 * The words of a campaign's notice, unescaped.
+	 *
+	 * @since 2.11.3
+	 *
+	 * @param string $campaign_key A key of CAMPAIGNS.
+	 *
+	 * @return array `eyebrow`, `title` (with %s where the highlight goes), `highlight`, `claim` and `ends`.
+	 */
+	public static function get_copy( $campaign_key ) {
+		$copy = array(
+			'bfcm-2026'    => array(
+				'eyebrow'   => __( 'Black Friday and Cyber Monday offer', 'godam' ),
+				/* translators: %s: the discount, shown in the accent colour, for example "Get 50% off". */
+				'title'     => __( 'Black Friday and Cyber Monday deal: %s GoDAM', 'godam' ),
+				'highlight' => __( 'Get 50% off', 'godam' ),
+				'claim'     => __( 'Claim 50% off', 'godam' ),
+				'ends'      => __( 'Ends December 3 at 11:59 p.m. 50% off your first month or year on any plan.', 'godam' ),
+			),
+			'holiday-2026' => array(
+				'eyebrow'   => __( 'Christmas and New Year offer', 'godam' ),
+				/* translators: %s: the discount, shown in the accent colour: "50% off GoDAM". */
+				'title'     => __( 'This Christmas and New Year, get %s', 'godam' ),
+				'highlight' => __( '50% off GoDAM', 'godam' ),
+				'claim'     => __( 'Claim 50% off', 'godam' ),
+				'ends'      => __( 'Ends January 4 at 11:59 p.m. IST. 50% off your first month or year on any plan.', 'godam' ),
+			),
+		);
+
+		return $copy[ $campaign_key ];
+	}
+
+	/**
+	 * Print a campaign's drawing, if it has one.
+	 *
+	 * Inline, so there is no image URL to index or break. Always set `width` and `height` on the
+	 * SVG: without them it fills the whole notice when admin.css is missing or stale.
+	 *
+	 * @since 2.11.3
+	 *
+	 * @param string $campaign_key A key of CAMPAIGNS.
+	 *
+	 * @return void
+	 */
+	private static function render_art( $campaign_key ) {
+		if ( 'holiday-2026' !== $campaign_key ) {
+			return;
+		}
+
+		// The sky and some snow go above the viewBox: admin.css lets them show when the notice is taller than the drawing.
+		?>
+		<svg class="rtgodam-offer-notice__art" viewBox="0 0 380 186" width="380" height="186" aria-hidden="true" focusable="false">
+			<path d="M100 -180H380V186H0Q40 90 60 0Z" fill="#17104a"/>
+			<path d="M172 125h0M92 126h0M248 79h0M371 22h0M80 125h0M222 125h0M247 134h0M99 125h0M214 103h0M85 40h0M320 76h0M181 59h0M140 -22h0M306 -38h0" stroke="#fff" stroke-width="4.4" stroke-linecap="round" opacity="0.8"/>
+			<path d="M191 52h0M88 111h0M162 53h0M68 40h0M79 3h0M288 132h0M137 5h0M260 102h0M295 146h0M265 12h0M320 145h0M138 135h0M67 74h0M178 64h0M143 40h0M190 -14h0M345 -16h0M120 -52h0M262 -30h0" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity="0.5"/>
+			<path d="M153 36h0M115 67h0M368 82h0M213 75h0M293 122h0M313 112h0M275 44h0M369 140h0M131 142h0M110 52h0M98 125h0M232 -58h0M330 -66h0" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity="0.8"/>
+			<path d="M270 10h0M89 40h0M296 46h0M211 18h0M110 79h0M67 113h0M353 107h0" stroke="#fff" stroke-width="4.4" stroke-linecap="round" opacity="0.5"/>
+			<path d="M10.5 160Q180 120 380 150V186H0Q5.4 173 10.5 160Z" fill="#e6f7ff"/>
+			<rect x="117.2" y="158" width="5.6" height="8" fill="#7a4a2b"/>
+			<path d="M120 86L132.4 119.6Q120 123.6 107.6 119.6Z" fill="#4a34d6"/>
+			<path d="M120 86L125.2 100.1Q122.5 97.4 120.6 101.5Q117.5 97.4 114.8 100.1Z" fill="#e6f7ff"/>
+			<path d="M120 103.6L138.8 138.8Q120 142.8 101.2 138.8Z" fill="#4a34d6"/>
+			<path d="M120 103.6L127.9 118.4Q123.8 115.6 120.9 119.8Q116.2 115.6 112.1 118.4Z" fill="#e6f7ff"/>
+			<path d="M120 122.8L144.8 159.6Q120 163.6 95.2 159.6Z" fill="#4a34d6"/>
+			<path d="M120 122.8L130.4 138.3Q125 135.3 121.2 139.7Q115 135.3 109.6 138.3Z" fill="#e6f7ff"/>
+			<rect x="316.8" y="154.8" width="6.4" height="9.2" fill="#7a4a2b"/>
+			<path d="M320 72L334.3 110.6Q320 115.2 305.7 110.6Z" fill="#4a34d6"/>
+			<path d="M320 72L326 88.2Q322.9 85.1 320.7 89.8Q317.1 85.1 314 88.2Z" fill="#e6f7ff"/>
+			<path d="M320 92.2L341.7 132.7Q320 137.3 298.3 132.7Z" fill="#4a34d6"/>
+			<path d="M320 92.2L329.1 109.2Q324.3 106 321.1 110.9Q315.7 106 310.9 109.2Z" fill="#e6f7ff"/>
+			<path d="M320 114.3L348.5 156.6Q320 161.2 291.5 156.6Z" fill="#4a34d6"/>
+			<path d="M320 114.3L332 132.1Q325.7 128.7 321.4 133.8Q314.3 128.7 308 132.1Z" fill="#e6f7ff"/>
+			<rect x="214.8" y="161" width="10.5" height="15" fill="#7a4a2b"/>
+			<path d="M220 26L243.2 89Q220 96.5 196.8 89Z" fill="#5d31ff"/>
+			<path d="M220 26L229.8 52.5Q224.7 47.4 221.2 55Q215.3 47.4 210.2 52.5Z" fill="#fff"/>
+			<path d="M220 59L255.3 125Q220 132.5 184.7 125Z" fill="#5d31ff"/>
+			<path d="M220 59L234.8 86.7Q227.1 81.4 221.8 89.4Q212.9 81.4 205.2 86.7Z" fill="#fff"/>
+			<path d="M220 95L266.5 164Q220 171.5 173.5 164Z" fill="#5d31ff"/>
+			<path d="M220 95L239.5 124Q229.3 118.5 222.3 126.7Q210.7 118.5 200.5 124Z" fill="#fff"/>
+			<polygon points="220,14.8 223,21.9 230.7,22.5 224.8,27.6 226.6,35.1 220,31.1 213.4,35.1 215.2,27.6 209.3,22.5 217,21.9" fill="#ffc94d" stroke="#ffc94d" stroke-width="2" stroke-linejoin="round"/>
+		</svg>
+		<?php
+	}
+
+	/**
 	 * Print the notice.
 	 *
 	 * @since 2.5.2
@@ -260,23 +357,22 @@ class Offer_Notice {
 		$campaign     = self::CAMPAIGNS[ $campaign_key ];
 		$integrations = self::get_active_integrations();
 		$message      = self::get_message( $integrations );
+		$copy         = self::get_copy( $campaign_key );
 		$chips        = array_slice( array_unique( array_column( $integrations, 'name' ) ), 0, 3 );
 		$utm          = $campaign['utm'];
 
 		$utm['utm_content'] = $placement . '-' . $message['key'];
 		$claim_url          = add_query_arg( $utm, RTGODAM_IO_API_BASE . $campaign['path'] );
 		?>
-		<div class="notice rtgodam-offer-notice" data-nonce="<?php echo esc_attr( wp_create_nonce( self::DISMISS_ACTION ) ); ?>">
+		<div class="notice rtgodam-offer-notice rtgodam-offer-notice--<?php echo esc_attr( $campaign_key ); ?>" data-nonce="<?php echo esc_attr( wp_create_nonce( self::DISMISS_ACTION ) ); ?>">
 			<div class="rtgodam-offer-notice__body">
 				<p class="rtgodam-offer-notice__eyebrow">
-					<?php esc_html_e( 'Black Friday and Cyber Monday offer', 'godam' ); ?>
+					<?php echo esc_html( $copy['eyebrow'] ); ?>
 				</p>
 				<p class="rtgodam-offer-notice__title">
 					<?php
-					/* translators: %s: the discount, shown in the accent colour, for example "Get 50% off". */
-					$title = esc_html__( 'Black Friday and Cyber Monday deal: %s GoDAM', 'godam' );
 					echo wp_kses(
-						sprintf( $title, '<span>' . esc_html__( 'Get 50% off', 'godam' ) . '</span>' ),
+						sprintf( esc_html( $copy['title'] ), '<span>' . esc_html( $copy['highlight'] ) . '</span>' ),
 						array( 'span' => array() )
 					);
 					?>
@@ -296,7 +392,7 @@ class Offer_Notice {
 				<?php endif; ?>
 				<p class="rtgodam-offer-notice__actions">
 					<a class="rtgodam-offer-notice__claim" href="<?php echo esc_url( $claim_url ); ?>" target="_blank" rel="noopener noreferrer">
-						<?php esc_html_e( 'Claim 50% off', 'godam' ); ?>
+						<?php echo esc_html( $copy['claim'] ); ?>
 						<span aria-hidden="true">&rarr;</span>
 					</a>
 					<?php
@@ -314,9 +410,10 @@ class Offer_Notice {
 				</p>
 				<p class="rtgodam-offer-notice__ends">
 					<span class="dashicons dashicons-calendar-alt" aria-hidden="true"></span>
-					<?php esc_html_e( 'Ends December 3 at 11:59 p.m. 50% off your first month or year on any plan.', 'godam' ); ?>
+					<?php echo esc_html( $copy['ends'] ); ?>
 				</p>
 			</div>
+			<?php self::render_art( $campaign_key ); ?>
 			<button type="button" class="notice-dismiss rtgodam-offer-notice__dismiss"><span class="screen-reader-text"><?php esc_html_e( 'Dismiss this offer', 'godam' ); ?></span></button>
 		</div>
 		<?php
