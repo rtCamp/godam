@@ -4,6 +4,8 @@ Country borders for the "Views by Location" map on the analytics screens.
 
 Source:  Natural Earth 5.1.1, admin 0 countries, India point of view, 1:10m
          https://github.com/nvkelso/natural-earth-vector
+         East Jerusalem: Natural Earth admin 0 disputed areas, 1:10m, same place.
+         Drawn with Palestine, as in Natural Earth's Palestine point of view.
 License: public domain, https://www.naturalearthdata.com/about/terms-of-use/
 Changes: simplified, Antarctica removed, countries named as GoDAM Analytics
          names them.

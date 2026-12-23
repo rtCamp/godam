@@ -46,6 +46,8 @@ describe( 'world-countries.json', () => {
 		[ 'Gaza City', 'West Bank', [ 34.46, 31.51 ] ],
 		[ 'Khan Yunis', 'West Bank', [ 34.31, 31.35 ] ],
 		[ 'Ramallah', 'West Bank', [ 35.2, 31.9 ] ],
+		[ 'East Jerusalem', 'West Bank', [ 35.234, 31.777 ] ],
+		[ 'West Jerusalem', 'Israel', [ 35.21, 31.78 ] ],
 		[ 'Tel Aviv', 'Israel', [ 34.79, 32.08 ] ],
 		[ 'Ashkelon', 'Israel', [ 34.58, 31.67 ] ],
 		[ 'El Arish', 'Egypt', [ 33.8, 31.1 ] ],

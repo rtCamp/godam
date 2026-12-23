@@ -1,11 +1,14 @@
 """Build assets/src/geo/world-countries.json (the "Views by Location" map).
 
-Usage: python3 -I bin/geo/build_world_countries.py ne_10m_admin_0_countries_ind.geojson world.geojson OUT.json
+Usage: python3 -I bin/geo/build_world_countries.py ne_10m_admin_0_countries_ind.geojson \
+           ne_10m_admin_0_disputed_areas.geojson world.geojson OUT.json
 
 Inputs (download into an empty directory first):
 - ne_10m_admin_0_countries_ind.geojson: Natural Earth 5.1.1, India point of view, public domain,
   https://github.com/nvkelso/natural-earth-vector/raw/master/geojson/ne_10m_admin_0_countries_ind.geojson
   (last changed upstream in commit 9380cca).
+- ne_10m_admin_0_disputed_areas.geojson: Natural Earth, public domain, same folder. Gives the boundary of
+  East Jerusalem, see MOVED_LAND.
 - world.geojson: the old holtzy/D3-graph-gallery file, used only for country names, so features keep
   the names the analytics service keys country_views by ("USA", "England", ...):
   https://github.com/holtzy/D3-graph-gallery/raw/master/DATA/world.geojson
@@ -29,11 +32,18 @@ BASE_TOL = 0.15  # degrees, about 0.3 px on the 800 px wide map
 FINE_TOL = 0.05
 # India, China, Pakistan: keeps Shaksgam/Aksai Chin/PoK edges accurate.
 # Malaysia: keeps its coast clear of Singapore.
-# Israel, West Bank (the service's name for Palestine): keeps Gaza and the coast next to it accurate.
-FINE_NAMES = ("India", "China", "Pakistan", "Israel", "West Bank", "Malaysia")
+# Israel: keeps the coast next to Gaza accurate.
+FINE_NAMES = ("India", "China", "Pakistan", "Israel", "Malaysia")
+# West Bank (the service's name for Palestine, Gaza included): keeps East and West Jerusalem, about 2 km
+# apart, on their own sides, and Gaza accurate.
+CLOSE_TOL = 0.01
 MIN_AREA = BASE_TOL * BASE_TOL  # islands smaller than this (square degrees) are dropped
 # Islands kept although they are small: without its own shape, over a third of Singapore is drawn as Malaysia.
 KEPT_ISLANDS = ("Singapore",)
+# Land the India point of view gives to another country than the map GoDAM used before: (areas, from, to).
+# The India file has East Jerusalem in Israel. These two areas move it to Palestine along the same line as
+# Natural Earth's Palestine point of view (ne_10m_admin_0_countries_pse.geojson).
+MOVED_LAND = ((("East Jerusalem", "No Man's Land (Jerusalem)"), "Israel", "West Bank"),)
 # Places the analytics service has no name for. They are left blank.
 NOT_DRAWN = (
     "Akrotiri Sovereign Base Area",
@@ -199,7 +209,55 @@ def drawn_elsewhere(name, polygon, drawn):
     return {n: c / len(points) for n, c in counts.items()}
 
 
-def main(src, names_src, out_path):
+def rings_from_edges(edges):
+    """Join loose segments into closed rings."""
+    nexts = {}
+    for p, q in edges:
+        nexts.setdefault(p, []).append(q)
+        nexts.setdefault(q, []).append(p)
+    if any(len(n) != 2 for n in nexts.values()):
+        sys.exit("Moved land does not line up with the borders around it")
+    rings = []
+    while nexts:
+        start = min(nexts)
+        ring, p = [start], nexts[start][0]
+        while p != start:
+            a, b = nexts[p]
+            ring.append(p)
+            p = b if a == ring[-2] else a
+        for p in ring:
+            del nexts[p]
+        rings.append([list(p) for p in [*ring, start]])
+    return rings
+
+
+def move_land(source, areas, giver, taker):
+    """Give `areas` (polygons) from one country to another. Segments used twice cancel out, so no point moves."""
+    moved = set()
+    for pl in areas:
+        for ring in pl:
+            moved ^= {edge(p, q) for p, q in zip(ring, ring[1:], strict=False)}
+    out = []
+    for name, pl in source:
+        edges = {edge(p, q) for ring in pl for p, q in zip(ring, ring[1:], strict=False)}
+        # Only the two polygons the land lies between share segments with it.
+        if name not in (giver, taker) or not edges & moved:
+            out.append((name, pl))
+            continue
+        rings = sorted(rings_from_edges(edges ^ moved), key=lambda ring: -abs(area(ring)))
+        polys = []
+        for ring in rings:
+            x, y = ((ring[0][k] + ring[1][k]) / 2 for k in (0, 1))
+            around = next((p for p in polys if inside(p, x, y)), None)
+            if around:
+                around.append(ring)
+            else:
+                polys.append([ring])
+        out += [(name, p) for p in polys]
+    return out
+
+
+def main(src, disputed_src, names_src, out_path):
     with open(names_src) as f:
         names = json.load(f)
     by_code = {f.get("id"): f["properties"]["name"] for f in names["features"]}
@@ -213,6 +271,11 @@ def main(src, names_src, out_path):
             name = feature_name(f["properties"], by_code, known_names)
             source += [(name, pl) for pl in polygons(f["geometry"])]
 
+    with open(disputed_src) as f:
+        disputed = {f["properties"]["NAME"]: polygons(f["geometry"]) for f in json.load(f)["features"]}
+    for names, giver, taker in MOVED_LAND:
+        source = move_land(source, [pl for n in names for pl in disputed[n]], giver, taker)
+
     edge_users = {}
     for i, (_, pl) in enumerate(source):
         for ring in pl:
@@ -224,7 +287,7 @@ def main(src, names_src, out_path):
         biggest[name] = max(biggest.get(name, 0), abs(area(pl[0])))
     tols, has_neighbour = [], []
     for i, (name, pl) in enumerate(source):
-        tol = FINE_TOL if name in FINE_NAMES else BASE_TOL
+        tol = CLOSE_TOL if name == "West Bank" else FINE_TOL if name in FINE_NAMES else BASE_TOL
         users = frozenset().union(*(edge_users[edge(p, q)] for ring in pl for p, q in zip(ring, ring[1:], strict=False)))
         has_neighbour.append(any(source[u][0] != name for u in users))
         # A small territory between its neighbours gets a tolerance it can survive.
@@ -272,6 +335,6 @@ def main(src, names_src, out_path):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 4:
+    if len(sys.argv) != 5:
         sys.exit(__doc__)
     main(*sys.argv[1:])
