@@ -1,7 +1,7 @@
 /**
  * Internal dependencies
  */
-import { playsMilestone, roundWatchTime, scaleBars } from './utils';
+import { playsMilestone, roundWatchTime, scaleBars, failureMessage } from './utils';
 
 describe( 'scaleBars', () => {
 	it( 'scales each day against the busiest one', () => {
@@ -86,5 +86,33 @@ describe( 'roundWatchTime', () => {
 	it( 'reads any positive sub-minute time as at least 1 second, and zero stays 0 minutes', () => {
 		expect( roundWatchTime( 0.4, { allowSeconds: true } ) ).toEqual( { amount: 1, unit: 'seconds' } );
 		expect( roundWatchTime( 0, { allowSeconds: true } ) ).toEqual( { amount: 0, unit: 'minutes' } );
+	} );
+} );
+
+describe( 'failureMessage', () => {
+	const outage = 'GoDAM analytics is unavailable right now. Your videos keep playing as usual.';
+
+	it.each( [
+		[ 'no answer', null ],
+		[ 'an outage', { status: 'error', errorType: 'microservice_error' } ],
+		[ 'too many key checks', { status: 'error', errorType: 'rate_limited' } ],
+	] )( 'says playback is not affected for %s', ( label, summary ) => {
+		expect( failureMessage( summary, true ) ).toBe( outage );
+		expect( failureMessage( summary, false ) ).toBe( outage );
+	} );
+
+	it( 'sends someone who can open GoDAM Settings to the API key', () => {
+		expect( failureMessage( { status: 'error', errorType: 'invalid_key' }, true ) )
+			.toBe( 'GoDAM analytics could not load. Check the API key in GoDAM Settings.' );
+	} );
+
+	it( 'sends everyone else to an administrator', () => {
+		expect( failureMessage( { status: 'error', errorType: 'invalid_key' }, false ) )
+			.toBe( 'GoDAM analytics could not load. Ask a site administrator to check the API key in GoDAM Settings.' );
+	} );
+
+	it( 'gives no reason for an error it does not know', () => {
+		expect( failureMessage( { status: 'error', errorType: 'missing_key' }, true ) )
+			.toBe( 'GoDAM analytics could not load right now.' );
 	} );
 } );

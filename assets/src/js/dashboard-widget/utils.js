@@ -3,6 +3,11 @@
  */
 
 /**
+ * WordPress dependencies
+ */
+import { __ } from '@wordpress/i18n';
+
+/**
  * Play counts that count as milestones, largest first.
  *
  * @type {number[]}
@@ -74,4 +79,26 @@ export function roundWatchTime( seconds, { allowSeconds = false } = {} ) {
 	const minutes = allowSeconds ? Math.floor( seconds / 60 ) : Math.round( seconds / 60 );
 
 	return { amount: Math.max( 1, minutes ), unit: 'minutes' };
+}
+
+/**
+ * What the widget says when its numbers did not load.
+ *
+ * @param {Object|null} summary   The summary answer, or null when there was none.
+ * @param {boolean}     canManage Whether the user can open GoDAM Settings.
+ * @return {string} The message.
+ */
+export function failureMessage( summary, canManage ) {
+	// An outage, too many key checks, or no response: none of them affects playback.
+	if ( ! summary || [ 'microservice_error', 'rate_limited' ].includes( summary.errorType ) ) {
+		return __( 'GoDAM analytics is unavailable right now. Your videos keep playing as usual.', 'godam' );
+	}
+
+	if ( 'invalid_key' === summary.errorType ) {
+		return canManage
+			? __( 'GoDAM analytics could not load. Check the API key in GoDAM Settings.', 'godam' )
+			: __( 'GoDAM analytics could not load. Ask a site administrator to check the API key in GoDAM Settings.', 'godam' );
+	}
+
+	return __( 'GoDAM analytics could not load right now.', 'godam' );
 }
