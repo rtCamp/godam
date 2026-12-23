@@ -101,18 +101,18 @@ describe( 'failureMessage', () => {
 		expect( failureMessage( summary, false ) ).toBe( outage );
 	} );
 
-	it( 'sends someone who can open GoDAM Settings to the API key', () => {
-		expect( failureMessage( { status: 'error', errorType: 'invalid_key' }, true ) )
+	it.each( [ 'invalid_key', 'missing_key' ] )( 'sends someone who can open GoDAM Settings to the API key for %s', ( errorType ) => {
+		expect( failureMessage( { status: 'error', errorType }, true ) )
 			.toBe( 'GoDAM analytics could not load. Check the API key in GoDAM Settings.' );
 	} );
 
-	it( 'sends everyone else to an administrator', () => {
-		expect( failureMessage( { status: 'error', errorType: 'invalid_key' }, false ) )
+	it.each( [ 'invalid_key', 'missing_key' ] )( 'sends everyone else to an administrator for %s', ( errorType ) => {
+		expect( failureMessage( { status: 'error', errorType }, false ) )
 			.toBe( 'GoDAM analytics could not load. Ask a site administrator to check the API key in GoDAM Settings.' );
 	} );
 
 	it( 'gives no reason for an error it does not know', () => {
-		expect( failureMessage( { status: 'error', errorType: 'missing_key' }, true ) )
+		expect( failureMessage( { status: 'error', errorType: 'something_new' }, true ) )
 			.toBe( 'GoDAM analytics could not load right now.' );
 	} );
 } );

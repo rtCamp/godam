@@ -94,7 +94,8 @@ export function failureMessage( summary, canManage ) {
 		return __( 'GoDAM analytics is unavailable right now. Your videos keep playing as usual.', 'godam' );
 	}
 
-	if ( 'invalid_key' === summary.errorType ) {
+	// The key was refused, or the site has no complete key saved.
+	if ( [ 'invalid_key', 'missing_key' ].includes( summary.errorType ) ) {
 		return canManage
 			? __( 'GoDAM analytics could not load. Check the API key in GoDAM Settings.', 'godam' )
 			: __( 'GoDAM analytics could not load. Ask a site administrator to check the API key in GoDAM Settings.', 'godam' );
