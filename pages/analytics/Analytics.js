@@ -233,7 +233,8 @@ const Analytics = ( { attachmentID } ) => {
 	window.processedAnalyticsHistory = processedAnalyticsHistory;
 
 	const {
-		data: abTestComparisonAnalyticsDataFetched,
+		currentData: abTestComparisonAnalyticsDataFetched,
+		isError: isAbTestComparisonAnalyticsError,
 	} = useFetchAnalyticsDataQuery(
 		{
 			videoId: abTestComparisonAttachmentData?.id,
@@ -271,12 +272,22 @@ const Analytics = ( { attachmentID } ) => {
 
 	// Sync A/B test comparison data
 	useEffect( () => {
+		// No numbers for the other video (refused, outage or a failed request): say so
+		// and go back to choosing a video, as when the video itself can't be loaded.
+		if ( isAbTestComparisonAnalyticsError || abTestComparisonAnalyticsDataFetched?.errorType ) {
+			setMediaLibraryAttachment( null );
+			setAbTestComparisonAttachmentData( null );
+			setAbComparisonUrl( '' );
+			setIsABResultsLoading( false );
+			setAbComparisonError( true );
+			return;
+		}
 		if ( abTestComparisonAnalyticsDataFetched ) {
 			setAbTestComparisonAnalyticsData( abTestComparisonAnalyticsDataFetched );
 			setIsABResultsLoading( false );
 			setIsABTestCompleted( true );
 		}
-	}, [ abTestComparisonAnalyticsDataFetched ] );
+	}, [ abTestComparisonAnalyticsDataFetched, isAbTestComparisonAnalyticsError ] );
 
 	useEffect( () => {
 		if ( attachmentID ) {
@@ -868,7 +879,7 @@ const Analytics = ( { attachmentID } ) => {
 												return (
 													<p className="flex items-center">
 														{ __( 'In Progress', 'godam' ) }
-														<div className="mt-0"><Spinner /></div>
+														<span className="mt-0"><Spinner /></span>
 													</p>
 												);
 											}
