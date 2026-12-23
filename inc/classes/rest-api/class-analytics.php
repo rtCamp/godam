@@ -805,6 +805,105 @@ class Analytics extends Base {
 	}
 
 	/**
+	 * The error a page shows for an answer from the analytics service, or null for a usable 200.
+	 *
+	 * The service answers a refused API key in two ways, and the plugin reads both.
+	 * Until godam-analytics#427 ships it answers 404 for an unknown key (older
+	 * godam-core) and 500 for every other refusal or failure. After it, it answers
+	 * 400 (site_url missing), 401 (unknown key), 403 (licence not active, or this
+	 * site not on the licence's whitelist), 404 (older godam-core's unknown key),
+	 * 429 (too many key checks), 503 (account setup in progress) and 502 (godam-core
+	 * not responding), each with `{"detail": "<what to fix>"}`.
+	 *
+	 * Every answer other than a 200 with a JSON body is an error, never data: an
+	 * unhandled status used to fall through to the zero-data success, so a site with
+	 * a lapsed licence saw "0 plays" as if it were real.
+	 *
+	 * @since n.e.x.t
+	 *
+	 * @param int   $http_code The service's HTTP status.
+	 * @param mixed $body      The decoded JSON body (null when it was not JSON).
+	 * @param int[] $key_codes Statuses that mean the API key or licence was refused.
+	 * @return array|null `errorType` and `message` for an error, null for a usable 200.
+	 */
+	public static function analytics_error_for( $http_code, $body, array $key_codes = array( 400, 401, 403, 404 ) ) {
+		$http_code = (int) $http_code;
+
+		if ( 200 === $http_code && is_array( $body ) ) {
+			return null;
+		}
+
+		// FastAPI sends a list as `detail` for a validation error; only text is shown.
+		$detail = ( is_array( $body ) && isset( $body['detail'] ) && is_string( $body['detail'] ) && '' !== trim( $body['detail'] ) )
+			? $body['detail']
+			: '';
+
+		if ( in_array( $http_code, $key_codes, true ) ) {
+			return array(
+				'errorType' => 'invalid_key',
+				'message'   => '' !== $detail ? $detail : __( 'The GoDAM analytics service did not accept this site\'s API key.', 'godam' ),
+			);
+		}
+
+		if ( 429 === $http_code ) {
+			return array(
+				'errorType' => 'rate_limited',
+				'message'   => '' !== $detail ? $detail : __( 'Too many analytics requests right now. Wait a minute and try again.', 'godam' ),
+			);
+		}
+
+		// 5xx (503 included), any other status, and a 200 whose body is not JSON.
+		return array(
+			'errorType' => 'microservice_error',
+			'message'   => '' !== $detail ? $detail : __( 'Unexpected error from analytics server.', 'godam' ),
+		);
+	}
+
+	/**
+	 * Sort an answer the way analytics_error_for() does, for a route that takes a date range.
+	 *
+	 * There a 400 is also a bad date range (days, start_date, end_date), so it stays a
+	 * request error. 401, 403 and 404 come only from the API key check.
+	 *
+	 * @since n.e.x.t
+	 *
+	 * @param int   $http_code The service's HTTP status.
+	 * @param mixed $body      The decoded JSON body (null when it was not JSON).
+	 * @return array|null `errorType` and `message` for an error, null for a usable 200.
+	 */
+	private static function range_request_error_for( $http_code, $body ) {
+		$error = self::analytics_error_for( $http_code, $body, array( 401, 403, 404 ) );
+
+		if ( null !== $error && 400 === (int) $http_code ) {
+			$error['errorType'] = 'bad_request';
+		}
+
+		return $error;
+	}
+
+	/**
+	 * Wrap analytics_error_for()'s result as the proxy's error response.
+	 *
+	 * Sent with HTTP 200 like every other analytics proxy error, so the page reads
+	 * `errorType` instead of RTK Query treating it as a failed request.
+	 *
+	 * @since n.e.x.t
+	 *
+	 * @param array $error `errorType` and `message`.
+	 * @return WP_REST_Response
+	 */
+	private function analytics_error_response( array $error ) {
+		return new WP_REST_Response(
+			array(
+				'status'    => 'error',
+				'message'   => $error['message'],
+				'errorType' => $error['errorType'],
+			),
+			200
+		);
+	}
+
+	/**
 	 * Proxy /processed-layer-analytics/ from the analytics microservice.
 	 *
 	 * Looks up the transcoded job_id from the attachment ID so callers only
@@ -898,7 +997,7 @@ class Analytics extends Base {
 		// Bounded timeout: useVideoLayerData fires one of these per layer type
 		// (5 in parallel) on page load, so a hung upstream must not pin a PHP
 		// worker for the full default (5s) — and certainly not 5s × 5.
-		$response = wp_remote_get( $endpoint, array( 'timeout' => 3 ) );
+		$response = wp_remote_get( $endpoint, $this->analytics_request_args( array( 'timeout' => 3 ) ) );
 
 		if ( is_wp_error( $response ) ) {
 			return new WP_REST_Response(
@@ -911,39 +1010,12 @@ class Analytics extends Base {
 			);
 		}
 
-		$http_code = wp_remote_retrieve_response_code( $response );
+		$http_code = (int) wp_remote_retrieve_response_code( $response );
 		$body      = json_decode( wp_remote_retrieve_body( $response ), true );
-		$detail    = $body['detail'] ?? __( 'Unexpected error from analytics server.', 'godam' );
 
-		if ( 400 === $http_code ) {
-			return new WP_REST_Response(
-				array(
-					'status'    => 'error',
-					'message'   => $detail,
-					'errorType' => 'bad_request',
-				),
-				200
-			);
-		}
-		if ( 404 === $http_code ) {
-			return new WP_REST_Response(
-				array(
-					'status'    => 'error',
-					'message'   => $detail,
-					'errorType' => 'not_found',
-				),
-				200
-			);
-		}
-		if ( 200 !== $http_code ) {
-			return new WP_REST_Response(
-				array(
-					'status'    => 'error',
-					'message'   => $detail,
-					'errorType' => 'microservice_error',
-				),
-				200
-			);
+		$error = self::range_request_error_for( $http_code, $body );
+		if ( null !== $error ) {
+			return $this->analytics_error_response( $error );
 		}
 
 		$layer_analytics = $body['layer_analytics'] ?? array();
@@ -1137,7 +1209,7 @@ class Analytics extends Base {
 		$analytics_url = add_query_arg( $query_params, $analytics_endpoint );
 
 		// Send request to analytics microservice.
-		$response = wp_remote_get( $analytics_url );
+		$response = wp_remote_get( $analytics_url, $this->analytics_request_args() );
 
 		// Handle response errors.
 		if ( is_wp_error( $response ) ) {
@@ -1154,34 +1226,24 @@ class Analytics extends Base {
 		$body = wp_remote_retrieve_body( $response );
 		$data = json_decode( $body, true );
 
-		$http_code = wp_remote_retrieve_response_code( $response );
-		$detail    = $data['detail'] ?? __( 'Unexpected error from analytics server.', 'godam' );
+		$http_code = (int) wp_remote_retrieve_response_code( $response );
 
-		if ( 404 === $http_code || 400 === $http_code ) {
-			return new WP_REST_Response(
-				array(
-					'status'    => 'error',
-					'message'   => $detail,
-					'errorType' => 'invalid_key',
-				),
-				200
-			);
+		// Only a 200 is data. A refused key (400/401/403/404), too many key checks
+		// (429) or anything else used to reach the zero-data success below.
+		$error = self::analytics_error_for( $http_code, $data );
+		if ( null !== $error ) {
+			return $this->analytics_error_response( $error );
 		}
 
-		if ( $http_code >= 500 ) {
-			return new WP_REST_Response(
-				array(
-					'status'    => 'error',
-					'message'   => $detail,
-					'errorType' => 'microservice_error',
-				),
-				200
-			);
+		// Null is the service's answer for a video with no data yet, a real zero. A 200
+		// without the key, or with anything else in it, is a failed call.
+		if ( ! array_key_exists( 'processed_analytics', $data ) || ( null !== $data['processed_analytics'] && ! is_array( $data['processed_analytics'] ) ) ) {
+			return $this->analytics_error_response( self::analytics_error_for( 500, $data ) );
 		}
 
 		// Return analytics data if available.
 		if ( isset( $data['processed_analytics'] ) ) {
-			if ( ! $this->can_view_store_data() && is_array( $data['processed_analytics'] ) ) {
+			if ( ! $this->can_view_store_data() ) {
 				$data['processed_analytics'] = $this->video_data_in_video_record( $data['processed_analytics'] );
 			}
 
@@ -1305,7 +1367,7 @@ class Analytics extends Base {
 		$params = $this->append_range_params( $request, $params );
 
 		$history_url = add_query_arg( $params, $microservice_url );
-		$response    = wp_remote_get( $history_url );
+		$response    = wp_remote_get( $history_url, $this->analytics_request_args() );
 
 		if ( is_wp_error( $response ) ) {
 			return new WP_REST_Response(
@@ -1318,8 +1380,18 @@ class Analytics extends Base {
 			);
 		}
 
-		$body = wp_remote_retrieve_body( $response );
-		$data = json_decode( $body, true );
+		$http_code = (int) wp_remote_retrieve_response_code( $response );
+		$data      = json_decode( wp_remote_retrieve_body( $response ), true );
+
+		// Only a 200 with a history is data. Anything else used to come back as an
+		// empty history, which looks like a video nobody has played.
+		$error = self::range_request_error_for( $http_code, $data );
+		if ( null === $error && ( ! array_key_exists( 'processed_analytics', $data ) || ( null !== $data['processed_analytics'] && ! is_array( $data['processed_analytics'] ) ) ) ) {
+			$error = self::analytics_error_for( 500, $data );
+		}
+		if ( null !== $error ) {
+			return $this->analytics_error_response( $error );
+		}
 
 		return new WP_REST_Response(
 			array(
@@ -1390,7 +1462,7 @@ class Analytics extends Base {
 			'unique_viewers'        => 0,
 		);
 
-		$response = wp_remote_get( $endpoint );
+		$response = wp_remote_get( $endpoint, $this->analytics_request_args() );
 		if ( is_wp_error( $response ) ) {
 			return new WP_REST_Response(
 				array(
@@ -1402,50 +1474,25 @@ class Analytics extends Base {
 			);
 		}
 
-		$http_code = wp_remote_retrieve_response_code( $response );
+		$http_code = (int) wp_remote_retrieve_response_code( $response );
 		$body      = json_decode( wp_remote_retrieve_body( $response ), true );
-		$detail    = $body['detail'] ?? __( 'Unexpected error from analytics server.', 'godam' );
 
-		if ( 404 === $http_code || 400 === $http_code ) {
-			return new WP_REST_Response(
-				array(
-					'status'    => 'error',
-					'message'   => $detail,
-					'errorType' => 'invalid_key',
-				),
-				200
-			);
+		// A refused key (400/401/403/404), too many key checks (429), a 5xx or any
+		// other non-200 is a failed call, not an empty set of metrics.
+		$error = self::analytics_error_for( $http_code, $body );
+		if ( null !== $error ) {
+			return $this->analytics_error_response( $error );
 		}
 
-		if ( $http_code >= 500 ) {
-			return new WP_REST_Response(
-				array(
-					'status'    => 'error',
-					'message'   => $detail,
-					'errorType' => 'microservice_error',
-				),
-				200
-			);
-		}
-
-		// Any other non-2xx answer (401/403/429, …), or a 2xx without the metrics
-		// payload, is a failed call — not an empty set of metrics. Returning
-		// success here would show real tiles as "0" and cache that for 15 minutes.
-		// A `dashboard_metrics: null` key is different: it is how the service says
-		// the site has no data yet (no video played), so it is a real zero.
+		// A 200 without the metrics payload is a failed call too: returning success
+		// here would show real tiles as "0" and cache that for 15 minutes. A
+		// `dashboard_metrics: null` key is different: it is how the service says the
+		// site has no data yet (no video played), so it is a real zero.
 		if (
-			$http_code < 200 || $http_code >= 300 || ! is_array( $body )
-			|| ! array_key_exists( 'dashboard_metrics', $body )
+			! array_key_exists( 'dashboard_metrics', $body )
 			|| ( null !== $body['dashboard_metrics'] && ! is_array( $body['dashboard_metrics'] ) )
 		) {
-			return new WP_REST_Response(
-				array(
-					'status'    => 'error',
-					'message'   => $detail,
-					'errorType' => 'microservice_error',
-				),
-				200
-			);
+			return $this->analytics_error_response( self::analytics_error_for( 500, $body ) );
 		}
 
 		$dashboard_metrics = array_merge( $empty_metrics, $body['dashboard_metrics'] ?? array() );
@@ -1504,7 +1551,7 @@ class Analytics extends Base {
 			RTGODAM_ANALYTICS_BASE . '/dashboard/metrics/history/'
 		);
 
-		$response = wp_remote_get( $endpoint );
+		$response = wp_remote_get( $endpoint, $this->analytics_request_args() );
 		if ( is_wp_error( $response ) ) {
 			return new WP_REST_Response(
 				array(
@@ -1519,15 +1566,12 @@ class Analytics extends Base {
 		$body = json_decode( wp_remote_retrieve_body( $response ), true );
 
 		// An error status, or a body without the history, is a failed call, not an empty history.
-		if ( $code < 200 || $code >= 300 || ! is_array( $body ) || ! isset( $body['dashboard_metrics_history'] ) ) {
-			return new WP_REST_Response(
-				array(
-					'status'    => 'error',
-					'errorType' => 'microservice_error',
-					'message'   => __( 'Could not load the analytics history.', 'godam' ),
-				),
-				200
-			);
+		$error = self::range_request_error_for( $code, $body );
+		if ( null === $error && ! isset( $body['dashboard_metrics_history'] ) ) {
+			$error = self::analytics_error_for( 500, $body );
+		}
+		if ( null !== $error ) {
+			return $this->analytics_error_response( $error );
 		}
 
 		return new WP_REST_Response(
@@ -1592,14 +1636,16 @@ class Analytics extends Base {
 		if ( is_array( $video_ids ) ) {
 			$response = wp_remote_post(
 				$endpoint,
-				array(
-					'timeout' => 3,
-					'headers' => array( 'Content-Type' => 'application/json' ),
-					'body'    => wp_json_encode( array( 'video_ids' => array_values( array_map( 'intval', $video_ids ) ) ) ),
+				$this->analytics_request_args(
+					array(
+						'timeout' => 3,
+						'headers' => array( 'Content-Type' => 'application/json' ),
+						'body'    => wp_json_encode( array( 'video_ids' => array_values( array_map( 'intval', $video_ids ) ) ) ),
+					)
 				)
 			);
 		} else {
-			$response = wp_remote_get( $endpoint, array( 'timeout' => 3 ) );
+			$response = wp_remote_get( $endpoint, $this->analytics_request_args( array( 'timeout' => 3 ) ) );
 		}
 		if ( is_wp_error( $response ) ) {
 			return new WP_REST_Response(
@@ -1614,24 +1660,15 @@ class Analytics extends Base {
 		$http_code = (int) wp_remote_retrieve_response_code( $response );
 		$body      = json_decode( wp_remote_retrieve_body( $response ), true );
 
-		if ( 200 !== $http_code || ! is_array( $body ) ) {
+		$error = self::range_request_error_for( $http_code, $body );
+		if ( null !== $error ) {
 			// Surface a non-2xx OR a 200-with-unparseable-body (e.g. an HTML error
 			// page that decodes to null) as an error rather than an empty "no data"
 			// table (mirrors fetch_layer_analytics / fetch_placement_funnels).
-			$detail = ( is_array( $body ) && isset( $body['detail'] ) )
-				? $body['detail']
-				: __( 'Unexpected error from analytics server.', 'godam' );
-			return new WP_REST_Response(
-				array(
-					'status'    => 'error',
-					'message'   => $detail,
-					'errorType' => 400 === $http_code ? 'bad_request' : 'microservice_error',
-				),
-				200
-			);
+			return $this->analytics_error_response( $error );
 		}
 
-		$top_videos = is_array( $body ) ? ( $body['top_videos'] ?? array() ) : array();
+		$top_videos = $body['top_videos'] ?? array();
 
 		/**
 		 * Fires before enriching each top-video row with local attachment
@@ -1810,7 +1847,7 @@ class Analytics extends Base {
 			RTGODAM_ANALYTICS_BASE . '/dashboard/placement-funnels/'
 		);
 
-		$response = wp_remote_get( $endpoint );
+		$response = wp_remote_get( $endpoint, $this->analytics_request_args() );
 		if ( is_wp_error( $response ) ) {
 			return new WP_REST_Response(
 				array(
@@ -1822,18 +1859,12 @@ class Analytics extends Base {
 			);
 		}
 
-		$http_code = wp_remote_retrieve_response_code( $response );
+		$http_code = (int) wp_remote_retrieve_response_code( $response );
 		$body      = json_decode( wp_remote_retrieve_body( $response ), true );
 
-		if ( 200 !== $http_code || ! is_array( $body ) ) {
-			$detail = ( is_array( $body ) && isset( $body['detail'] ) ) ? $body['detail'] : __( 'Unexpected error from analytics server.', 'godam' );
-			return new WP_REST_Response(
-				array(
-					'status'  => 'error',
-					'message' => $detail,
-				),
-				200
-			);
+		$error = self::range_request_error_for( $http_code, $body );
+		if ( null !== $error ) {
+			return $this->analytics_error_response( $error );
 		}
 
 		return new WP_REST_Response(
@@ -1893,7 +1924,7 @@ class Analytics extends Base {
 			RTGODAM_ANALYTICS_BASE . '/dashboard/revenue-summary/'
 		);
 
-		$response = wp_remote_get( $endpoint );
+		$response = wp_remote_get( $endpoint, $this->analytics_request_args() );
 		if ( is_wp_error( $response ) ) {
 			return new WP_REST_Response(
 				array(
@@ -1905,18 +1936,12 @@ class Analytics extends Base {
 			);
 		}
 
-		$http_code = wp_remote_retrieve_response_code( $response );
+		$http_code = (int) wp_remote_retrieve_response_code( $response );
 		$body      = json_decode( wp_remote_retrieve_body( $response ), true );
 
-		if ( 200 !== $http_code || ! is_array( $body ) ) {
-			$detail = ( is_array( $body ) && isset( $body['detail'] ) ) ? $body['detail'] : __( 'Unexpected error from analytics server.', 'godam' );
-			return new WP_REST_Response(
-				array(
-					'status'  => 'error',
-					'message' => $detail,
-				),
-				200
-			);
+		$error = self::range_request_error_for( $http_code, $body );
+		if ( null !== $error ) {
+			return $this->analytics_error_response( $error );
 		}
 
 		return new WP_REST_Response(
@@ -1970,7 +1995,7 @@ class Analytics extends Base {
 			RTGODAM_ANALYTICS_BASE . '/dashboard/video-funnel/'
 		);
 
-		$response = wp_remote_get( $endpoint );
+		$response = wp_remote_get( $endpoint, $this->analytics_request_args() );
 		if ( is_wp_error( $response ) ) {
 			return new WP_REST_Response(
 				array(
@@ -1982,18 +2007,12 @@ class Analytics extends Base {
 			);
 		}
 
-		$http_code = wp_remote_retrieve_response_code( $response );
+		$http_code = (int) wp_remote_retrieve_response_code( $response );
 		$body      = json_decode( wp_remote_retrieve_body( $response ), true );
 
-		if ( 200 !== $http_code || ! is_array( $body ) ) {
-			$detail = ( is_array( $body ) && isset( $body['detail'] ) ) ? $body['detail'] : __( 'Unexpected error from analytics server.', 'godam' );
-			return new WP_REST_Response(
-				array(
-					'status'  => 'error',
-					'message' => $detail,
-				),
-				200
-			);
+		$error = self::range_request_error_for( $http_code, $body );
+		if ( null !== $error ) {
+			return $this->analytics_error_response( $error );
 		}
 
 		return new WP_REST_Response(
@@ -2076,14 +2095,16 @@ class Analytics extends Base {
 		if ( is_array( $product_ids ) ) {
 			$response = wp_remote_post(
 				$endpoint,
-				array(
-					'timeout' => 3,
-					'headers' => array( 'Content-Type' => 'application/json' ),
-					'body'    => wp_json_encode( array( 'product_ids' => array_values( array_map( 'intval', $product_ids ) ) ) ),
+				$this->analytics_request_args(
+					array(
+						'timeout' => 3,
+						'headers' => array( 'Content-Type' => 'application/json' ),
+						'body'    => wp_json_encode( array( 'product_ids' => array_values( array_map( 'intval', $product_ids ) ) ) ),
+					)
 				)
 			);
 		} else {
-			$response = wp_remote_get( $endpoint, array( 'timeout' => 3 ) );
+			$response = wp_remote_get( $endpoint, $this->analytics_request_args( array( 'timeout' => 3 ) ) );
 		}
 
 		if ( is_wp_error( $response ) ) {
@@ -2099,26 +2120,17 @@ class Analytics extends Base {
 		$http_code = (int) wp_remote_retrieve_response_code( $response );
 		$body      = json_decode( wp_remote_retrieve_body( $response ), true );
 
-		if ( 200 !== $http_code || ! is_array( $body ) ) {
+		$error = self::range_request_error_for( $http_code, $body );
+		if ( null !== $error ) {
 			// A non-2xx (bad request, service down, HTML error page) or a
 			// 200-with-unparseable-body (decodes to null) must NOT be rendered as an
 			// empty "no product activity" table. Surface it as an error so the
 			// frontend RTK Query layer can show it, mirroring fetch_layer_analytics /
 			// fetch_placement_funnels.
-			$detail = ( is_array( $body ) && isset( $body['detail'] ) )
-				? $body['detail']
-				: __( 'Unexpected error from analytics server.', 'godam' );
-			return new WP_REST_Response(
-				array(
-					'status'    => 'error',
-					'message'   => $detail,
-					'errorType' => 400 === $http_code ? 'bad_request' : 'microservice_error',
-				),
-				200
-			);
+			return $this->analytics_error_response( $error );
 		}
 
-		$top_products = is_array( $body ) ? ( $body['top_products'] ?? array() ) : array();
+		$top_products = $body['top_products'] ?? array();
 
 		// Products, their permalinks and the WooCommerce placeholder image live on
 		// this site, so they are looked up here, OUTSIDE the attachment-lookup

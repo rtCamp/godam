@@ -2,11 +2,13 @@
 /**
  * The seasonal offer notice: who sees it, when, and which message.
  *
- * Joel's rules from the 2.5.2 release thread: a WP-admin notice, only for free
- * and trial sites (never paid), gone after each offer ends, and a message
+ * A WP-admin notice for sites without a working paid plan: no API key, an expired
+ * key, or the Free plan with its trial running or ended. Never on a paid site, or
+ * while GoDAM Central cannot be reached. Gone after each offer ends, with a message
  * picked by the integrations the site uses. Black Friday and Cyber Monday runs
- * from November 13 to December 3 (the BFCM 2026 campaign doc). The Halloween 2026
- * campaign is removed: it ended on November 9 and must never show again.
+ * from November 13 to December 3 (the BFCM 2026 campaign doc), Christmas and New
+ * Year from December 23 to January 4. The Halloween 2026 campaign is removed: it
+ * ended on November 9 and must never show again.
  *
  * @package GoDAM
  */
@@ -115,20 +117,29 @@ class OfferNoticeTest extends TestCase {
 	public function test_a_trial_site_sees_it() {
 		$this->connect( 'Free', gmdate( 'Y-m-d H:i:s', time() + 10 * DAY_IN_SECONDS ) );
 
-		$this->assertTrue( Offer_Notice::is_free_or_trial_site( $this->user_data() ) );
+		$this->assertTrue( Offer_Notice::is_offer_site( $this->user_data() ) );
 	}
 
 	public function test_a_paid_site_never_sees_it() {
 		$this->connect( 'Starter', gmdate( 'Y-m-d H:i:s', time() + 300 * DAY_IN_SECONDS ) );
 
-		$this->assertFalse( Offer_Notice::is_free_or_trial_site( $this->user_data() ) );
+		$this->assertFalse( Offer_Notice::is_offer_site( $this->user_data() ) );
 		$this->assertFalse( Offer_Notice::should_show( $this->moment( '2026-11-20 12:00:00' ), $this->user_data() ) );
 	}
 
-	public function test_a_connected_free_plan_whose_trial_has_ended_does_not_see_it() {
+	public function test_a_connected_free_plan_whose_trial_has_ended_sees_it() {
 		$this->connect( 'Free', gmdate( 'Y-m-d H:i:s', time() - DAY_IN_SECONDS ) );
 
-		$this->assertFalse( Offer_Notice::is_free_or_trial_site( $this->user_data() ) );
+		$this->assertTrue( Offer_Notice::is_offer_site( $this->user_data() ) );
+		$this->assertTrue( Offer_Notice::should_show( $this->moment( '2026-12-25 12:00:00' ), $this->user_data() ) );
+	}
+
+	public function test_a_valid_key_without_a_known_plan_does_not_see_it() {
+		$this->connect( '', '' );
+		$this->assertFalse( Offer_Notice::is_offer_site( $this->user_data() ) );
+
+		unset( $GLOBALS['rtgodam_stub']['user_data']['user_data'] );
+		$this->assertFalse( Offer_Notice::is_offer_site( $this->user_data() ) );
 	}
 
 	public function test_only_administrators_see_it() {
@@ -186,14 +197,23 @@ class OfferNoticeTest extends TestCase {
 		$this->assertStringContainsString( 'Video hosting, transcoding and analytics', $message['message'] );
 	}
 
-	public function test_a_site_with_a_stored_key_that_is_not_valid_never_sees_it() {
-		foreach ( array( 'expired', 'verification_failed' ) as $status ) {
+	public function test_a_site_with_an_expired_key_sees_it_but_not_while_central_is_unreachable() {
+		foreach (
+			array(
+				'expired'             => true,
+				'verification_failed' => false,
+				'valid'               => false,
+			) as $status => $expected
+		) {
 			$GLOBALS['rtgodam_stub']['user_data'] = array(
 				'valid_api_key'  => false,
 				'api_key_status' => $status,
+				// A lapsed key keeps its last plan data: the status decides, not the plan.
+				'user_data'      => array( 'active_plan' => 'Starter' ),
 			);
 
-			$this->assertFalse( Offer_Notice::is_free_or_trial_site( $this->user_data() ), $status );
+			$this->assertSame( $expected, Offer_Notice::is_offer_site( $this->user_data() ), $status );
+			$this->assertSame( $expected, Offer_Notice::should_show( $this->moment( '2026-12-25 12:00:00' ), $this->user_data() ), $status );
 		}
 	}
 
@@ -310,6 +330,70 @@ class OfferNoticeTest extends TestCase {
 
 		// WordPress's do_action() passes '' to a one-argument callback: it must read the real clock, not fail.
 		$this->assertSame( 'success', $this->call_dismiss( '' ) );
+	}
+
+	public function test_the_holiday_offer_starts_and_ends_at_the_same_ist_moment_on_every_site() {
+		// In UTC: 23 Dec 00:00:00 IST is 22 Dec 18:30:00, and 4 Jan 23:59:59 IST is 4 Jan 18:29:59.
+		foreach ( array( 'America/New_York', 'Asia/Kolkata', 'Australia/Sydney' ) as $zone ) {
+			$GLOBALS['rtgodam_stub']['timezone'] = new \DateTimeZone( $zone );
+
+			$this->assertNull( Offer_Notice::get_campaign( $this->moment( '2026-12-22 18:29:59' ) ), $zone );
+			$this->assertFalse( Offer_Notice::should_show( $this->moment( '2026-12-22 18:29:59' ), $this->user_data() ), $zone );
+			$this->assertSame( 'holiday-2026', Offer_Notice::get_campaign( $this->moment( '2026-12-22 18:30:00' ) ), $zone );
+			$this->assertTrue( Offer_Notice::should_show( $this->moment( '2026-12-22 18:30:00' ), $this->user_data() ), $zone );
+			$this->assertTrue( Offer_Notice::should_show( $this->moment( '2027-01-01 12:00:00' ), $this->user_data() ), $zone );
+			$this->assertTrue( Offer_Notice::should_show( $this->moment( '2027-01-04 18:29:59' ), $this->user_data() ), $zone );
+			$this->assertFalse( Offer_Notice::should_show( $this->moment( '2027-01-04 18:30:00' ), $this->user_data() ), $zone );
+			$this->assertFalse( Offer_Notice::should_show( $this->moment( '2027-12-25 12:00:00' ), $this->user_data() ), $zone );
+		}
+	}
+
+	public function test_a_black_friday_dismissal_does_not_hide_the_holiday_offer_and_its_own_dismissal_does() {
+		$this->stub_ajax();
+		$GLOBALS['rtgodam_stub']['nonce_ok'] = true;
+		$now                                 = $this->moment( '2026-12-25 12:00:00' );
+
+		$GLOBALS['rtgodam_stub']['options']['rtgodam_offer_bfcm_2026_dismissed'] = 1793170000;
+		$this->assertTrue( Offer_Notice::should_show( $now, $this->user_data() ) );
+
+		$GLOBALS['rtgodam_stub']['options'] = array();
+		$this->assertSame( 'success', $this->call_dismiss( $now ) );
+		$this->assertSame( array( 'rtgodam_offer_holiday_2026_dismissed' ), array_keys( $GLOBALS['rtgodam_stub']['options'] ) );
+		$this->assertFalse( Offer_Notice::should_show( $now, $this->user_data() ) );
+	}
+
+	public function test_a_paid_site_never_sees_the_holiday_offer() {
+		$this->connect( 'Starter', gmdate( 'Y-m-d H:i:s', time() + 300 * DAY_IN_SECONDS ) );
+
+		$this->assertFalse( Offer_Notice::should_show( $this->moment( '2026-12-25 12:00:00' ), $this->user_data() ) );
+	}
+
+	public function test_holiday_render_has_its_code_copy_pricing_link_and_decorative_art() {
+		$this->stub_render();
+
+		ob_start();
+		Offer_Notice::render( 'dashboard', $this->moment( '2026-12-25 12:00:00' ), $this->user_data() );
+		$html = ob_get_clean();
+
+		$this->assertStringContainsString( 'https://godam.io/pricing/?utm_source=godam-plugin&utm_medium=admin-notice&utm_campaign=holiday-2026&utm_content=dashboard-general', $html );
+		$this->assertStringContainsString( 'data-code="HOLIDAY50"', $html );
+		$this->assertStringContainsString( 'Christmas and New Year offer', $html );
+		$this->assertStringContainsString( 'This Christmas and New Year, get <span>50% off GoDAM</span>', $html );
+		$this->assertStringContainsString( 'Claim 50% off', $html );
+		$this->assertStringContainsString( 'Ends January 4 at 11:59 p.m. IST. 50% off your first month or year on any plan.', $html );
+		$this->assertStringNotContainsString( 'Black Friday', $html );
+		// Sized in the markup, so a missing or stale admin.css cannot blow the drawing up to full width.
+		$this->assertStringContainsString( 'viewBox="0 0 380 186" width="380" height="186" aria-hidden="true"', $html );
+		$this->assertStringNotContainsString( '<img', $html );
+	}
+
+	public function test_every_campaign_has_its_own_copy() {
+		foreach ( array_keys( Offer_Notice::CAMPAIGNS ) as $key ) {
+			$copy = Offer_Notice::get_copy( $key );
+
+			$this->assertSame( array( 'eyebrow', 'title', 'highlight', 'claim', 'ends' ), array_keys( $copy ), $key );
+			$this->assertStringContainsString( '%s', $copy['title'], $key );
+		}
 	}
 
 	/**
