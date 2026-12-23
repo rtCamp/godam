@@ -819,7 +819,7 @@ class Analytics extends Base {
 	 * unhandled status used to fall through to the zero-data success, so a site with
 	 * a lapsed licence saw "0 plays" as if it were real.
 	 *
-	 * @since n.e.x.t
+	 * @since 2.11.3
 	 *
 	 * @param int   $http_code The service's HTTP status.
 	 * @param mixed $body      The decoded JSON body (null when it was not JSON).
@@ -865,7 +865,7 @@ class Analytics extends Base {
 	 * There a 400 is also a bad date range (days, start_date, end_date), so it stays a
 	 * request error. 401, 403 and 404 come only from the API key check.
 	 *
-	 * @since n.e.x.t
+	 * @since 2.11.3
 	 *
 	 * @param int   $http_code The service's HTTP status.
 	 * @param mixed $body      The decoded JSON body (null when it was not JSON).
@@ -887,7 +887,7 @@ class Analytics extends Base {
 	 * Sent with HTTP 200 like every other analytics proxy error, so the page reads
 	 * `errorType` instead of RTK Query treating it as a failed request.
 	 *
-	 * @since n.e.x.t
+	 * @since 2.11.3
 	 *
 	 * @param array $error `errorType` and `message`.
 	 * @return WP_REST_Response

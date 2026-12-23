@@ -49,7 +49,7 @@ class Engagement extends Base {
 	/**
 	 * Marks a cached views lookup as failed. A plain empty array would read as "not cached".
 	 *
-	 * @since n.e.x.t
+	 * @since 2.11.3
 	 *
 	 * @var string
 	 */

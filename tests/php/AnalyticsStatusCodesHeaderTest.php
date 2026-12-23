@@ -6,7 +6,7 @@
  * request without it gets a 503 for a refused key, so one missed call would show
  * "temporarily unavailable" instead of the reason.
  *
- * @since n.e.x.t
+ * @since 2.11.3
  *
  * @package GoDAM
  */

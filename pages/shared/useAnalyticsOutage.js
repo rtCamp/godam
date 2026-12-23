@@ -18,7 +18,7 @@ import { ERROR_TYPE } from './enums';
  * request: its API key or licence (`invalid_key`), or too many key checks
  * (`rate_limited`).
  *
- * @since n.e.x.t
+ * @since 2.11.3
  *
  * @param {Object|undefined} data The proxy's answer, as the query's transformResponse returns it.
  * @return {boolean} True when the request was refused.
@@ -51,7 +51,7 @@ const refetchFailedQueries = ( api ) => ( dispatch, getState ) => {
  * moment a refetch starts, so reading it directly would take the card away for the
  * length of every retry and flash an empty page.
  *
- * @since n.e.x.t
+ * @since 2.11.3
  *
  * @param {Object}  options
  * @param {Object}  options.query     The main query hook's result.

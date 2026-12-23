@@ -1,5 +1,12 @@
 # Changelog #
 
+## v2.11.3 (December 23, 2026) ##
+
+- Security: Updated DOMPurify to 3.5.0, and updated build tools (websocket-driver, cross-spawn, ws, webpack-dev-middleware, protobufjs, terser, css-what, minimatch) to close Dependabot alerts.
+- Tweak: Sites without a paid plan now see a Christmas and New Year offer in wp-admin, with 50% off the first month or year, until January 4.
+- Fix: When analytics can't load, Single Video Analytics and the GoDAM Dashboard now show an error card instead of 0 plays or a blank page. A refused API key shows the reason and a button to GoDAM Settings, an outage or a busy service shows "Try again", and every card has a "Contact Support" link.
+- Fix: The Views by Location map in analytics now shows India's official border.
+
 ## v2.11.2 (December 16, 2026) ##
 
 - Fix: The `[godam_video]` shortcode now reserves the video's own aspect ratio, so the page no longer shifts when the player loads. Portrait and other non-16:9 videos used to get 16:9 space, and a hand-typed `aspectRatio` attribute was ignored. Videos with no stored dimensions keep the 16:9 default.
