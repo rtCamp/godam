@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-23T08:23:00+00:00\n"
+"POT-Creation-Date: 2026-12-23T10:04:39+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: godam\n"
@@ -461,7 +461,7 @@ msgstr ""
 #: assets/src/blocks/godam-audio/edit.js:597
 #: assets/src/blocks/godam-player/components/ThumbnailPanel.js:252
 #: assets/src/blocks/godam-player/track-uploader.js:57
-#: assets/src/js/godam-player/engagement.js:1022
+#: assets/src/js/godam-player/engagement.js:1031
 #: pages/video-editor/components/video-dataview/VideoEditorDataView.jsx:554
 msgid "Edit"
 msgstr ""
@@ -585,7 +585,7 @@ msgstr ""
 #: inc/templates/godam-video-gallery.php:264
 #: assets/src/blocks/godam-gallery-v2-item/edit.js:163
 #: assets/src/blocks/godam-gallery-v2/edit.js:732
-#: pages/analytics/Analytics.js:636
+#: pages/analytics/Analytics.js:724
 #: pages/video-editor/VideoEditor.js:680
 msgid "Untitled video"
 msgstr ""
@@ -828,7 +828,7 @@ msgstr ""
 #: assets/src/blocks/godam-gallery-v2/edit.js:1020
 #: assets/src/blocks/godam-gallery-v2/edit.js:1024
 #: assets/src/blocks/godam-player/edit.js:1070
-#: pages/analytics/PlaybackPerformance.js:344
+#: pages/analytics/PlaybackPerformance.js:345
 msgid "Performance"
 msgstr ""
 
@@ -1349,7 +1349,7 @@ msgstr ""
 #: inc/classes/elementor-widgets/class-godam-document.php:100
 #: inc/classes/wpbakery-elements/class-wpb-godam-document.php:167
 #: assets/src/blocks/godam-pdf/edit.js:845
-#: pages/analytics/helper.js:544
+#: pages/analytics/helper.js:539
 msgid "View"
 msgstr ""
 
@@ -1678,7 +1678,7 @@ msgstr ""
 #: inc/classes/wpbakery-elements/class-wpb-godam-video.php:447
 #: assets/src/blocks/godam-player/components/VideoSEOModal.js:302
 #: assets/src/layers/hotspot/edit.js:552
-#: pages/analytics/helper.js:548
+#: pages/analytics/helper.js:543
 msgid "Duration"
 msgstr ""
 
@@ -1739,7 +1739,7 @@ msgstr ""
 #: assets/build/pages/video-editor.min.js:2
 #: assets/src/blocks/godam-player/components/VideoSEOModal.js:334
 #: assets/src/js/deactivation-feedback.js:42
-#: assets/src/js/godam-player/engagement.js:818
+#: assets/src/js/godam-player/engagement.js:827
 #: pages/godam/components/ConfirmModal.jsx:38
 #: pages/godam/components/tabs/VideoSettings/APISettings.jsx:191
 #: pages/media-library/App.js:293
@@ -1760,7 +1760,7 @@ msgstr ""
 #: assets/build/pages/godam.min.js:2
 #: assets/build/pages/video-editor.min.js:2
 #: assets/src/blocks/godam-player/components/VideoSEOModal.js:337
-#: assets/src/js/godam-player/engagement.js:1190
+#: assets/src/js/godam-player/engagement.js:1199
 #: pages/godam/components/tabs/AdsSettings/AdsSettings.jsx:136
 #: pages/godam/components/tabs/GeneralSettings/GeneralSettings.jsx:154
 #: pages/godam/components/tabs/IntegrationsSettings/IntegrationsSettings.jsx:400
@@ -2423,22 +2423,42 @@ msgid "Video %d"
 msgstr ""
 
 #: assets/build/js/dashboard-widget.min.js:5
-#: assets/src/js/dashboard-widget/index.js:440
+#: assets/src/js/dashboard-widget/utils.js:94
 msgid "GoDAM analytics is unavailable right now. Your videos keep playing as usual."
 msgstr ""
 
 #: assets/build/js/dashboard-widget.min.js:5
-#: assets/src/js/dashboard-widget/index.js:441
+#: assets/src/js/dashboard-widget/utils.js:100
+msgid "GoDAM analytics could not load. Check the API key in GoDAM Settings."
+msgstr ""
+
+#: assets/build/js/dashboard-widget.min.js:5
+#: assets/src/js/dashboard-widget/utils.js:101
+msgid "GoDAM analytics could not load. Ask a site administrator to check the API key in GoDAM Settings."
+msgstr ""
+
+#: assets/build/js/dashboard-widget.min.js:5
+#: assets/src/js/dashboard-widget/utils.js:106
+msgid "GoDAM analytics could not load. Check the Site Address in Settings > General."
+msgstr ""
+
+#: assets/build/js/dashboard-widget.min.js:5
+#: assets/src/js/dashboard-widget/utils.js:107
+msgid "GoDAM analytics could not load. Ask a site administrator to check the Site Address in Settings > General."
+msgstr ""
+
+#: assets/build/js/dashboard-widget.min.js:5
+#: assets/src/js/dashboard-widget/utils.js:110
 msgid "GoDAM analytics could not load right now."
 msgstr ""
 
 #: assets/build/js/dashboard-widget.min.js:5
-#: assets/src/js/dashboard-widget/index.js:462
+#: assets/src/js/dashboard-widget/index.js:454
 msgid "Some of these numbers could not load right now. GoDAM will try again in a few minutes."
 msgstr ""
 
 #: assets/build/js/dashboard-widget.min.js:5
-#: assets/src/js/dashboard-widget/index.js:464
+#: assets/src/js/dashboard-widget/index.js:456
 msgid "Add a GoDAM video to a page. Plays and watch time show up here once people start watching."
 msgstr ""
 
@@ -2534,43 +2554,43 @@ msgid "This title looks like a file name. Search engines show it as the video ti
 msgstr ""
 
 #: assets/build/js/godam-player-frontend.min.js:1
-#: assets/src/js/godam-player/engagement.js:799
+#: assets/src/js/godam-player/engagement.js:808
 msgid "Add timestamp"
 msgstr ""
 
 #: assets/build/js/godam-player-frontend.min.js:1
-#: assets/src/js/godam-player/engagement.js:805
+#: assets/src/js/godam-player/engagement.js:814
 msgid "Add emoji"
 msgstr ""
 
 #: assets/build/js/godam-player-frontend.min.js:1
-#: assets/src/js/godam-player/engagement.js:813
-#: assets/src/js/godam-player/engagement.js:1004
-#: assets/src/js/godam-player/engagement.js:1044
+#: assets/src/js/godam-player/engagement.js:822
+#: assets/src/js/godam-player/engagement.js:1013
+#: assets/src/js/godam-player/engagement.js:1053
 msgid "Reply"
 msgstr ""
 
 #: assets/build/js/godam-player-frontend.min.js:1
-#: assets/src/js/godam-player/engagement.js:813
+#: assets/src/js/godam-player/engagement.js:822
 msgid "Comment"
 msgstr ""
 
 #: assets/build/js/godam-player-frontend.min.js:1
 #: inc/helpers/custom-functions.php:2416
-#: assets/src/js/godam-player/engagement.js:975
-#: assets/src/js/godam-player/engagement.js:982
+#: assets/src/js/godam-player/engagement.js:984
+#: assets/src/js/godam-player/engagement.js:991
 msgid "Anonymous"
 msgstr ""
 
 #: assets/build/js/godam-player-frontend.min.js:1
-#: assets/src/js/godam-player/engagement.js:991
+#: assets/src/js/godam-player/engagement.js:1000
 msgid "This comment has been deleted"
 msgstr ""
 
 #: assets/build/js/godam-player-frontend.min.js:1
 #: assets/build/pages/media-library.min.js:2
 #: assets/build/pages/video-editor.min.js:2
-#: assets/src/js/godam-player/engagement.js:1014
+#: assets/src/js/godam-player/engagement.js:1023
 #: pages/media-library/components/context-menu/ContextMenu.jsx:518
 #: pages/media-library/components/modal/DeleteModal.jsx:132
 #: pages/video-editor/components/SidebarLayers.js:547
@@ -2581,33 +2601,33 @@ msgid "Delete"
 msgstr ""
 
 #: assets/build/js/godam-player-frontend.min.js:1
-#: assets/src/js/godam-player/engagement.js:1044
+#: assets/src/js/godam-player/engagement.js:1053
 msgid "Replies"
 msgstr ""
 
 #: assets/build/js/godam-player-frontend.min.js:1
-#: assets/src/js/godam-player/engagement.js:1096
+#: assets/src/js/godam-player/engagement.js:1105
 msgid "No comments yet. Be the first to comment!"
 msgstr ""
 
 #: assets/build/js/godam-player-frontend.min.js:1
-#: assets/src/js/godam-player/engagement.js:1156
+#: assets/src/js/godam-player/engagement.js:1165
 msgid "Register"
 msgstr ""
 
 #: assets/build/js/godam-player-frontend.min.js:1
-#: assets/src/js/godam-player/engagement.js:1156
+#: assets/src/js/godam-player/engagement.js:1165
 msgid "Login"
 msgstr ""
 
 #: assets/build/js/godam-player-frontend.min.js:1
-#: assets/src/js/godam-player/engagement.js:1156
+#: assets/src/js/godam-player/engagement.js:1165
 msgid "to comment"
 msgstr ""
 
 #: assets/build/js/godam-player-frontend.min.js:1
 #: assets/build/pages/onboarding.min.js:2
-#: assets/src/js/godam-player/engagement.js:1163
+#: assets/src/js/godam-player/engagement.js:1172
 #: pages/onboarding/components/screens/ForgotPasswordScreen.jsx:58
 #: pages/onboarding/components/screens/LoginScreen.jsx:54
 #: pages/onboarding/components/screens/SignupScreen.jsx:77
@@ -2615,23 +2635,23 @@ msgid "Email"
 msgstr ""
 
 #: assets/build/js/godam-player-frontend.min.js:1
-#: assets/src/js/godam-player/engagement.js:1167
+#: assets/src/js/godam-player/engagement.js:1176
 msgid "Enter your email"
 msgstr ""
 
 #: assets/build/js/godam-player-frontend.min.js:1
 #: inc/classes/learndash/class-learndash.php:391
-#: assets/src/js/godam-player/engagement.js:1226
+#: assets/src/js/godam-player/engagement.js:1235
 msgid "GoDAM Video"
 msgstr ""
 
 #: assets/build/js/godam-player-frontend.min.js:1
-#: assets/src/js/godam-player/engagement.js:1350
+#: assets/src/js/godam-player/engagement.js:1359
 msgid "Comments"
 msgstr ""
 
 #: assets/build/js/godam-player-frontend.min.js:1
-#: assets/src/js/godam-player/engagement.js:1355
+#: assets/src/js/godam-player/engagement.js:1364
 msgid "Hide Comments"
 msgstr ""
 
@@ -2806,7 +2826,7 @@ msgstr ""
 #: admin/godam-transcoder-functions.php:546
 #: assets/src/js/media-library/transcoding-status/failure.js:79
 #: assets/src/js/media-library/views/fields/transcoding-refusal-panel.js:178
-#: pages/analytics/Analytics.js:921
+#: pages/analytics/Analytics.js:1026
 #: pages/godam/components/tabs/GeneralSettings/AiAgentsSettings.jsx:62
 #: pages/godam/components/tabs/IntegrationsSettings/HubSpotSettings.jsx:392
 #: pages/godam/components/tabs/IntegrationsSettings/HubSpotSettings.jsx:426
@@ -3519,19 +3539,20 @@ msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
 #: assets/build/pages/dashboard.min.js:2
-#: pages/analytics/helper.js:141
+#: pages/analytics/Analytics.js:939
+#: pages/analytics/helper.js:142
 msgid "Views by Location"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
 #: assets/build/pages/dashboard.min.js:2
-#: pages/analytics/helper.js:152
+#: pages/analytics/helper.js:153
 msgid "Views by location will show up here"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
 #: assets/build/pages/dashboard.min.js:2
-#: pages/analytics/helper.js:412
+#: pages/analytics/helper.js:407
 msgid "<1%"
 msgstr ""
 
@@ -3658,14 +3679,14 @@ msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
 #: assets/build/pages/dashboard.min.js:2
-#: pages/analytics/Analytics.js:130
-#: pages/analytics/Analytics.js:180
-#: pages/analytics/Analytics.js:194
+#: pages/analytics/Analytics.js:162
+#: pages/analytics/Analytics.js:217
+#: pages/analytics/Analytics.js:233
 #: pages/analytics/PlaysVsViewers.js:93
 #: pages/analytics/SingleMetrics.js:122
 #: pages/dashboard/components/GA4ConnectionWidget.js:174
-#: pages/dashboard/Dashboard.js:289
-#: pages/dashboard/Dashboard.js:325
+#: pages/dashboard/Dashboard.js:290
+#: pages/dashboard/Dashboard.js:326
 msgid "All time"
 msgstr ""
 
@@ -4173,11 +4194,24 @@ msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
 #: assets/build/pages/dashboard.min.js:2
-#: pages/analytics/Analytics.js:681
-#: pages/analytics/Analytics.js:1044
+#: pages/shared/AnalyticsSectionError.jsx:30
+msgid "These metrics couldn’t load. This is usually temporary."
+msgstr ""
+
+#: assets/build/pages/analytics.min.js:2
+#: assets/build/pages/dashboard.min.js:2
+#: pages/shared/AnalyticsSectionError.jsx:45
+#: pages/shared/AnalyticsUnavailableNotice.jsx:173
+msgid "Try again"
+msgstr ""
+
+#: assets/build/pages/analytics.min.js:2
+#: assets/build/pages/dashboard.min.js:2
+#: pages/analytics/Analytics.js:772
+#: pages/analytics/Analytics.js:1149
 #: pages/analytics/components/Placements/index.js:230
-#: pages/analytics/PlaybackPerformance.js:422
-#: pages/analytics/PlaybackPerformance.js:546
+#: pages/analytics/PlaybackPerformance.js:423
+#: pages/analytics/PlaybackPerformance.js:547
 #: pages/dashboard/components/TopVideosTable.js:225
 #: pages/dashboard/components/TopVideosTable.js:338
 msgid "Play Rate"
@@ -4185,16 +4219,16 @@ msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
 #: assets/build/pages/dashboard.min.js:2
-#: pages/analytics/PlaybackPerformance.js:429
-#: pages/analytics/PlaybackPerformance.js:547
+#: pages/analytics/PlaybackPerformance.js:430
+#: pages/analytics/PlaybackPerformance.js:548
 #: pages/dashboard/components/TopVideosTable.js:228
-#: pages/dashboard/Dashboard.js:566
+#: pages/dashboard/Dashboard.js:581
 msgid "Engagement Rate"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
 #: assets/build/pages/dashboard.min.js:2
-#: pages/analytics/PlaybackPerformance.js:542
+#: pages/analytics/PlaybackPerformance.js:543
 msgid "Playback Performance"
 msgstr ""
 
@@ -4607,7 +4641,7 @@ msgstr ""
 
 #. translators: %d: WordPress post ID.
 #: assets/build/pages/analytics.min.js:2
-#: inc/classes/rest-api/class-analytics.php:1015
+#: inc/classes/rest-api/class-analytics.php:1087
 #: pages/analytics/components/Placements/index.js:173
 #, js-format,php-format
 msgid "Post #%d"
@@ -4626,12 +4660,12 @@ msgstr ""
 #: assets/build/pages/analytics.min.js:2
 #: assets/build/pages/dashboard.min.js:2
 #: assets/build/pages/video-editor.min.js:2
-#: pages/analytics/Analytics.js:1035
+#: pages/analytics/Analytics.js:1140
 #: pages/analytics/components/Placements/index.js:229
 #: pages/dashboard/components/TopVideosTable.js:226
 #: pages/dashboard/components/TopVideosTable.js:349
 #: pages/dashboard/components/ViewersGauge.js:95
-#: pages/video-editor/components/editor-shell/EditorStatsRow.js:105
+#: pages/video-editor/components/editor-shell/EditorStatsRow.js:106
 msgid "Total Plays"
 msgstr ""
 
@@ -4651,8 +4685,8 @@ msgid "Displayed on:"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: inc/classes/rest-api/class-analytics.php:1016
-#: inc/classes/rest-api/class-analytics.php:1077
+#: inc/classes/rest-api/class-analytics.php:1088
+#: inc/classes/rest-api/class-analytics.php:1149
 #: pages/analytics/components/Placements/index.js:273
 msgid "Deleted page"
 msgstr ""
@@ -4702,14 +4736,87 @@ msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
 #: assets/build/pages/dashboard.min.js:2
-#: pages/shared/AnalyticsUnavailableNotice.jsx:24
-msgid "Analytics is temporarily unavailable."
+#: assets/build/pages/godam.min.js:2
+#: admin/class-rtgodam-transcoder-admin.php:970
+#: pages/godam/components/PreflightNotices.jsx:58
+#: pages/godam/components/tabs/VideoSettings/APISettings.jsx:180
+#: pages/shared/ContactSupportLink.jsx:40
+msgid "Contact Support"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
 #: assets/build/pages/dashboard.min.js:2
-#: pages/shared/AnalyticsUnavailableNotice.jsx:25
-msgid "We couldn’t reach the GoDAM analytics service. This is usually temporary. Please refresh in a few minutes."
+#: inc/classes/class-dashboard-widget.php:1843
+#: pages/shared/ContactSupportLink.jsx:42
+msgid "(opens in a new tab)"
+msgstr ""
+
+#: assets/build/pages/analytics.min.js:2
+#: assets/build/pages/dashboard.min.js:2
+#: inc/classes/class-pages.php:205
+#: inc/classes/class-pages.php:206
+#: pages/dashboard/Dashboard.js:451
+#: pages/shared/AnalyticsUnavailableNotice.jsx:45
+msgid "Dashboard"
+msgstr ""
+
+#: assets/build/pages/analytics.min.js:2
+#: assets/build/pages/dashboard.min.js:2
+#: pages/shared/AnalyticsUnavailableNotice.jsx:85
+msgid "GoDAM could not load analytics for this site"
+msgstr ""
+
+#: assets/build/pages/analytics.min.js:2
+#: assets/build/pages/dashboard.min.js:2
+#: pages/shared/AnalyticsUnavailableNotice.jsx:88
+msgid "Analytics is busy right now"
+msgstr ""
+
+#: assets/build/pages/analytics.min.js:2
+#: assets/build/pages/dashboard.min.js:2
+#: pages/shared/AnalyticsUnavailableNotice.jsx:93
+msgid "Analytics are temporarily unavailable"
+msgstr ""
+
+#: assets/build/pages/analytics.min.js:2
+#: assets/build/pages/dashboard.min.js:2
+#: pages/shared/AnalyticsUnavailableNotice.jsx:94
+msgid "We can’t connect to GoDAM Analytics right now, but your videos are playing normally. This is usually temporary. Try again in a moment."
+msgstr ""
+
+#: assets/build/pages/analytics.min.js:2
+#: assets/build/pages/dashboard.min.js:2
+#: pages/shared/AnalyticsUnavailableNotice.jsx:148
+msgid "Ask a site administrator to check the API key in GoDAM Settings."
+msgstr ""
+
+#: assets/build/pages/analytics.min.js:2
+#: assets/build/pages/dashboard.min.js:2
+#: pages/shared/AnalyticsUnavailableNotice.jsx:160
+msgid "Open GoDAM Settings"
+msgstr ""
+
+#: assets/build/pages/analytics.min.js:2
+#: assets/build/pages/dashboard.min.js:2
+#: assets/build/pages/onboarding.min.js:2
+#: pages/onboarding/components/screens/RenewScreen.jsx:113
+#: pages/onboarding/components/screens/WorkspaceScreen.jsx:114
+#: pages/shared/AnalyticsUnavailableNotice.jsx:173
+msgid "Checking…"
+msgstr ""
+
+#. translators: %s: time of the last failed request, e.g. 12:19:05 PM.
+#: assets/build/pages/analytics.min.js:2
+#: assets/build/pages/dashboard.min.js:2
+#: pages/shared/AnalyticsUnavailableNotice.jsx:186
+#, js-format
+msgid "Last checked %s"
+msgstr ""
+
+#: assets/build/pages/analytics.min.js:2
+#: assets/build/pages/dashboard.min.js:2
+#: pages/shared/AnalyticsUnavailableNotice.jsx:193
+msgid "Error code:"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
@@ -4723,60 +4830,60 @@ msgid "Analytics is shown only for videos you can edit. Choose one of your own v
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/Analytics.js:107
+#: pages/analytics/Analytics.js:139
 msgid "Back to Dashboard"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/Analytics.js:108
+#: pages/analytics/Analytics.js:140
 msgid "Back to Media Editor"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/helper.js:737
+#: pages/analytics/helper.js:732
 msgid "retention"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/helper.js:740
+#: pages/analytics/helper.js:735
 msgid "viewers"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/Analytics.js:468
+#: pages/analytics/Analytics.js:543
 msgid "Select Video to Perform Performance Comparison Testing"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/Analytics.js:470
+#: pages/analytics/Analytics.js:545
 msgid "Use this Video"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/Analytics.js:584
+#: pages/analytics/Analytics.js:672
 msgid "This media doesn't exist."
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/Analytics.js:586
+#: pages/analytics/Analytics.js:674
 msgid "Go to Dashboard"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/Analytics.js:598
+#: pages/analytics/Analytics.js:686
 msgid "Single Video Analytics"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
 #: assets/build/pages/dashboard.min.js:2
-#: pages/analytics/Analytics.js:610
-#: pages/dashboard/Dashboard.js:441
+#: pages/analytics/Analytics.js:698
+#: pages/dashboard/Dashboard.js:456
 msgid "Heads up: analytics update periodically, so new activity may take up to 30 minutes to show here."
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
 #: assets/build/pages/dashboard.min.js:2
-#: pages/analytics/Analytics.js:624
+#: pages/analytics/Analytics.js:712
 #: pages/dashboard/components/TopVideosTable.js:426
 #: pages/dashboard/components/TopVideosTable.js:438
 msgid "Video thumbnail"
@@ -4786,7 +4893,7 @@ msgstr ""
 #. translators: %d is the number of layers.
 #: assets/build/pages/analytics.min.js:2
 #: assets/build/pages/video-editor.min.js:2
-#: pages/analytics/Analytics.js:644
+#: pages/analytics/Analytics.js:732
 #: pages/video-editor/components/editor-shell/EditorTopBar.js:233
 #, js-format
 msgid "%d layer"
@@ -4796,129 +4903,129 @@ msgstr[1] ""
 
 #: assets/build/pages/analytics.min.js:2
 #: assets/build/pages/dashboard.min.js:2
-#: pages/analytics/Analytics.js:660
-#: pages/dashboard/Dashboard.js:503
+#: pages/analytics/Analytics.js:748
+#: pages/dashboard/Dashboard.js:518
 msgid "Insights"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
 #: assets/build/pages/dashboard.min.js:2
-#: pages/analytics/Analytics.js:670
-#: pages/analytics/Analytics.js:1028
+#: pages/analytics/Analytics.js:761
+#: pages/analytics/Analytics.js:1133
 #: pages/dashboard/components/TopVideosTable.js:371
 msgid "Average Engagement"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/Analytics.js:671
+#: pages/analytics/Analytics.js:762
 msgid "Video engagement rate is the percentage of video watched. Average Engagement = Total time played / (Total plays x Video length)"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
 #: assets/build/pages/dashboard.min.js:2
-#: pages/analytics/Analytics.js:682
-#: pages/dashboard/Dashboard.js:539
+#: pages/analytics/Analytics.js:773
+#: pages/dashboard/Dashboard.js:554
 msgid "Play rate is the percentage of page visitors who clicked play. Play Rate = Total plays / Page loads"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
 #: assets/build/pages/dashboard.min.js:2
-#: pages/analytics/Analytics.js:692
+#: pages/analytics/Analytics.js:783
 #: pages/dashboard/components/TopVideosTable.js:227
-#: pages/dashboard/Dashboard.js:552
+#: pages/dashboard/Dashboard.js:567
 msgid "Watch Time"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
 #: assets/build/pages/dashboard.min.js:2
-#: pages/analytics/Analytics.js:693
-#: pages/dashboard/Dashboard.js:553
+#: pages/analytics/Analytics.js:784
+#: pages/dashboard/Dashboard.js:568
 msgid "Total time the video has been watched, aggregated across all plays"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/Analytics.js:784
+#: pages/analytics/Analytics.js:876
 msgid "Viewer Retention Curve"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/Analytics.js:798
+#: pages/analytics/Analytics.js:894
 msgid "Viewer retention will appear here once this video receives views."
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/Analytics.js:846
+#: pages/analytics/Analytics.js:948
 msgid "Views by Source"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/Analytics.js:857
+#: pages/analytics/Analytics.js:962
 msgid "Performance Comparison"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/Analytics.js:878
+#: pages/analytics/Analytics.js:983
 msgid "The test is complete! Review results to identify the best-performing video."
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/Analytics.js:868
+#: pages/analytics/Analytics.js:973
 msgid "In Progress"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/Analytics.js:873
+#: pages/analytics/Analytics.js:978
 msgid "Initiate the test comparison to generate analytical insights."
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/Analytics.js:890
+#: pages/analytics/Analytics.js:995
 msgid "Start Test"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
 #: inc/classes/elementor-controls/class-godam-media.php:140
-#: pages/analytics/Analytics.js:909
+#: pages/analytics/Analytics.js:1014
 msgid "Choose Video"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/Analytics.js:919
+#: pages/analytics/Analytics.js:1024
 msgid "The selected video couldn’t be loaded for comparison. It may have been deleted, or the request failed. Please choose another video or try again."
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/Analytics.js:931
+#: pages/analytics/Analytics.js:1036
 msgid "Test this video against others to see which performs better."
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/Analytics.js:940
+#: pages/analytics/Analytics.js:1045
 msgid "Upload or Replace CTA Image"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/Analytics.js:945
+#: pages/analytics/Analytics.js:1050
 msgid "Choose"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/Analytics.js:1016
+#: pages/analytics/Analytics.js:1121
 msgid "Views"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/Analytics.js:1056
+#: pages/analytics/Analytics.js:1161
 msgid "Page Loads"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/Analytics.js:1070
+#: pages/analytics/Analytics.js:1175
 msgid "Play Time"
 msgstr ""
 
 #: assets/build/pages/analytics.min.js:2
-#: pages/analytics/Analytics.js:1084
+#: pages/analytics/Analytics.js:1189
 msgid "Video Length"
 msgstr ""
 
@@ -4959,16 +5066,6 @@ msgstr[1] ""
 msgid "Upgrade to keep transcoding and other Pro features"
 msgstr ""
 
-#: assets/build/pages/dashboard.min.js:2
-#: pages/shared/AnalyticsSectionError.jsx:30
-msgid "These metrics couldn’t load. This is usually temporary."
-msgstr ""
-
-#: assets/build/pages/dashboard.min.js:2
-#: pages/shared/AnalyticsSectionError.jsx:45
-msgid "Try again"
-msgstr ""
-
 #. translators: %s: number of layers the product appears in.
 #: assets/build/pages/dashboard.min.js:2
 #: pages/dashboard/components/TopProductsTable.js:96
@@ -4982,7 +5079,7 @@ msgstr[1] ""
 #. translators: %s: number of videos the product appears in.
 #. translators: %s: number of videos (already locale-formatted).
 #: assets/build/pages/dashboard.min.js:2
-#: inc/classes/class-dashboard-widget.php:1731
+#: inc/classes/class-dashboard-widget.php:1733
 #: pages/analytics/PlacementFunnelCard.js:48
 #: pages/dashboard/components/TopProductsTable.js:98
 #: pages/dashboard/components/TopVideosTable.js:273
@@ -5531,56 +5628,49 @@ msgstr ""
 
 #. translators: %d: number of days in the compared previous window.
 #: assets/build/pages/dashboard.min.js:2
-#: pages/dashboard/Dashboard.js:286
-#: pages/dashboard/Dashboard.js:335
+#: pages/dashboard/Dashboard.js:287
+#: pages/dashboard/Dashboard.js:336
 #, js-format
 msgid "vs prev %d days"
 msgstr ""
 
 #: assets/build/pages/dashboard.min.js:2
-#: inc/classes/class-pages.php:205
-#: inc/classes/class-pages.php:206
-#: pages/dashboard/Dashboard.js:436
-msgid "Dashboard"
-msgstr ""
-
-#: assets/build/pages/dashboard.min.js:2
-#: pages/dashboard/Dashboard.js:452
+#: pages/dashboard/Dashboard.js:467
 msgid "See Reel Pop Analytics"
 msgstr ""
 
 #: assets/build/pages/dashboard.min.js:2
-#: pages/dashboard/Dashboard.js:464
+#: pages/dashboard/Dashboard.js:479
 msgid "Analytics docs"
 msgstr ""
 
 #: assets/build/pages/dashboard.min.js:2
-#: pages/dashboard/Dashboard.js:473
+#: pages/dashboard/Dashboard.js:488
 msgid "Total Plays / Unique Viewers"
 msgstr ""
 
 #: assets/build/pages/dashboard.min.js:2
-#: pages/dashboard/Dashboard.js:522
+#: pages/dashboard/Dashboard.js:537
 msgid "Active Videos"
 msgstr ""
 
 #: assets/build/pages/dashboard.min.js:2
-#: pages/dashboard/Dashboard.js:523
+#: pages/dashboard/Dashboard.js:538
 msgid "Number of unique videos that received user interactions each day, such as views or plays."
 msgstr ""
 
 #: assets/build/pages/dashboard.min.js:2
-#: pages/dashboard/Dashboard.js:538
+#: pages/dashboard/Dashboard.js:553
 msgid "Avg. Play Rate"
 msgstr ""
 
 #: assets/build/pages/dashboard.min.js:2
-#: pages/dashboard/Dashboard.js:567
+#: pages/dashboard/Dashboard.js:582
 msgid "Average share of each video that viewers watched, across all plays."
 msgstr ""
 
 #: assets/build/pages/dashboard.min.js:2
-#: pages/dashboard/Dashboard.js:590
+#: pages/dashboard/Dashboard.js:605
 msgid "WooCommerce metrics couldn’t load. This is usually temporary."
 msgstr ""
 
@@ -5714,13 +5804,6 @@ msgstr ""
 #: admin/class-rtgodam-transcoder-admin.php:967
 #: pages/godam/components/PreflightNotices.jsx:55
 msgid "How to fix"
-msgstr ""
-
-#: assets/build/pages/godam.min.js:2
-#: admin/class-rtgodam-transcoder-admin.php:970
-#: pages/godam/components/PreflightNotices.jsx:58
-#: pages/godam/components/tabs/VideoSettings/APISettings.jsx:180
-msgid "Contact Support"
 msgstr ""
 
 #: assets/build/pages/godam.min.js:2
@@ -6170,7 +6253,7 @@ msgid "Not connected"
 msgstr ""
 
 #: assets/build/pages/godam.min.js:2
-#: inc/classes/class-dashboard-widget.php:1858
+#: inc/classes/class-dashboard-widget.php:1860
 #: pages/godam/components/tabs/IntegrationsSettings/HubSpotSettings.jsx:33
 #: pages/godam/components/tabs/IntegrationsSettings/MarketoSettings.jsx:32
 msgid "Needs attention"
@@ -7026,7 +7109,7 @@ msgid "Next"
 msgstr ""
 
 #: assets/build/pages/media-library-tour.min.js:1
-#: assets/src/js/godam-player/engagement.js:1180
+#: assets/src/js/godam-player/engagement.js:1189
 #: pages/media-library-tour/controller.js:355
 msgid "Back"
 msgstr ""
@@ -8175,12 +8258,6 @@ msgid "This account has no workspaces. <a>Create one in the GoDAM app</a>, then 
 msgstr ""
 
 #: assets/build/pages/onboarding.min.js:2
-#: pages/onboarding/components/screens/RenewScreen.jsx:113
-#: pages/onboarding/components/screens/WorkspaceScreen.jsx:114
-msgid "Checking…"
-msgstr ""
-
-#: assets/build/pages/onboarding.min.js:2
 #: pages/onboarding/components/screens/WorkspaceScreen.jsx:114
 msgid "Refresh"
 msgstr ""
@@ -9050,37 +9127,37 @@ msgid "More options"
 msgstr ""
 
 #: assets/build/pages/video-editor.min.js:2
-#: pages/video-editor/components/editor-shell/EditorStatsRow.js:107
+#: pages/video-editor/components/editor-shell/EditorStatsRow.js:108
 msgid "The total number of times this video has been played."
 msgstr ""
 
 #: assets/build/pages/video-editor.min.js:2
-#: pages/video-editor/components/editor-shell/EditorStatsRow.js:110
+#: pages/video-editor/components/editor-shell/EditorStatsRow.js:111
 msgid "Layer CTR"
 msgstr ""
 
 #: assets/build/pages/video-editor.min.js:2
-#: pages/video-editor/components/editor-shell/EditorStatsRow.js:112
+#: pages/video-editor/components/editor-shell/EditorStatsRow.js:113
 msgid "Click-through rate of interactive layers: the share of plays where a viewer interacted with a layer. Layer CTR = Interacting sessions / Total plays."
 msgstr ""
 
 #: assets/build/pages/video-editor.min.js:2
-#: pages/video-editor/components/editor-shell/EditorStatsRow.js:115
+#: pages/video-editor/components/editor-shell/EditorStatsRow.js:116
 msgid "Avg. Watch Time"
 msgstr ""
 
 #: assets/build/pages/video-editor.min.js:2
-#: pages/video-editor/components/editor-shell/EditorStatsRow.js:117
+#: pages/video-editor/components/editor-shell/EditorStatsRow.js:118
 msgid "Average time watched per play. Avg. Watch Time = Total watch time / Total plays."
 msgstr ""
 
 #: assets/build/pages/video-editor.min.js:2
-#: pages/video-editor/components/editor-shell/EditorStatsRow.js:120
+#: pages/video-editor/components/editor-shell/EditorStatsRow.js:121
 msgid "Total Impressions"
 msgstr ""
 
 #: assets/build/pages/video-editor.min.js:2
-#: pages/video-editor/components/editor-shell/EditorStatsRow.js:122
+#: pages/video-editor/components/editor-shell/EditorStatsRow.js:123
 msgid "How many times the video player loaded on a page, whether or not it was played."
 msgstr ""
 
@@ -10015,7 +10092,7 @@ msgid "Yes, Continue"
 msgstr ""
 
 #: assets/build/pages/video-editor.min.js:2
-#: inc/classes/class-dashboard-widget.php:1842
+#: inc/classes/class-dashboard-widget.php:1844
 #: pages/video-editor/onboarding/ProductGuide.jsx:240
 msgid "Not now"
 msgstr ""
@@ -11648,7 +11725,7 @@ msgid "Allow"
 msgstr ""
 
 #: admin/class-rtgodam-transcoder-admin.php:691
-#: inc/classes/class-dashboard-widget.php:1843
+#: inc/classes/class-dashboard-widget.php:1845
 msgid "No thanks"
 msgstr ""
 
@@ -13026,182 +13103,182 @@ msgstr ""
 msgid "No video found for attachment ID"
 msgstr ""
 
-#: inc/classes/class-dashboard-widget.php:1296
+#: inc/classes/class-dashboard-widget.php:1298
 msgid "Your GoDAM API key has expired."
 msgstr ""
 
-#: inc/classes/class-dashboard-widget.php:1297
+#: inc/classes/class-dashboard-widget.php:1299
 msgid "Update key"
 msgstr ""
 
-#: inc/classes/class-dashboard-widget.php:1302
+#: inc/classes/class-dashboard-widget.php:1304
 msgid "GoDAM could not verify your API key just now. It will try again automatically."
 msgstr ""
 
 #. translators: %s: storage used, as a percentage of the plan.
-#: inc/classes/class-dashboard-widget.php:1307
+#: inc/classes/class-dashboard-widget.php:1309
 #, php-format
 msgid "Storage is full (%s%%). New uploads are not being transcoded."
 msgstr ""
 
-#: inc/classes/class-dashboard-widget.php:1308
-#: inc/classes/class-dashboard-widget.php:1315
-#: inc/classes/class-dashboard-widget.php:1322
-#: inc/classes/class-dashboard-widget.php:1329
+#: inc/classes/class-dashboard-widget.php:1310
+#: inc/classes/class-dashboard-widget.php:1317
+#: inc/classes/class-dashboard-widget.php:1324
+#: inc/classes/class-dashboard-widget.php:1331
 msgid "View plan"
 msgstr ""
 
 #. translators: %s: storage used, as a percentage of the plan.
-#: inc/classes/class-dashboard-widget.php:1314
+#: inc/classes/class-dashboard-widget.php:1316
 #, php-format
 msgid "Storage is %s%% full. At 100%%, new uploads stop transcoding."
 msgstr ""
 
 #. translators: %s: bandwidth used this billing period, as a percentage of the plan.
-#: inc/classes/class-dashboard-widget.php:1321
+#: inc/classes/class-dashboard-widget.php:1323
 #, php-format
 msgid "Bandwidth is over this period's limit (%s%%)."
 msgstr ""
 
 #. translators: %s: bandwidth used this billing period, as a percentage of the plan.
-#: inc/classes/class-dashboard-widget.php:1328
+#: inc/classes/class-dashboard-widget.php:1330
 #, php-format
 msgid "Bandwidth is %s%% used this billing period."
 msgstr ""
 
 #. translators: %s: number of files.
-#: inc/classes/class-dashboard-widget.php:1336
+#: inc/classes/class-dashboard-widget.php:1338
 #, php-format
 msgid "GoDAM could not process %s file."
 msgid_plural "GoDAM could not process %s files."
 msgstr[0] ""
 msgstr[1] ""
 
-#: inc/classes/class-dashboard-widget.php:1341
+#: inc/classes/class-dashboard-widget.php:1343
 msgid "Retry"
 msgstr ""
 
-#: inc/classes/class-dashboard-widget.php:1367
+#: inc/classes/class-dashboard-widget.php:1369
 msgid "Your library"
 msgstr ""
 
-#: inc/classes/class-dashboard-widget.php:1368
+#: inc/classes/class-dashboard-widget.php:1370
 msgid "Ready to stream and preview"
 msgstr ""
 
-#: inc/classes/class-dashboard-widget.php:1391
+#: inc/classes/class-dashboard-widget.php:1393
 msgid "Open GoDAM"
 msgstr ""
 
-#: inc/classes/class-dashboard-widget.php:1411
-#: inc/classes/class-dashboard-widget.php:1820
+#: inc/classes/class-dashboard-widget.php:1413
+#: inc/classes/class-dashboard-widget.php:1822
 msgid "Reload the page to load your GoDAM numbers."
 msgstr ""
 
-#: inc/classes/class-dashboard-widget.php:1432
+#: inc/classes/class-dashboard-widget.php:1434
 msgid "Watching"
 msgstr ""
 
-#: inc/classes/class-dashboard-widget.php:1454
+#: inc/classes/class-dashboard-widget.php:1456
 msgid "Plays, last 30 days"
 msgstr ""
 
-#: inc/classes/class-dashboard-widget.php:1462
+#: inc/classes/class-dashboard-widget.php:1464
 msgid "Top videos, last 30 days"
 msgstr ""
 
-#: inc/classes/class-dashboard-widget.php:1642
+#: inc/classes/class-dashboard-widget.php:1644
 msgid "file"
 msgid_plural "files"
 msgstr[0] ""
 msgstr[1] ""
 
-#: inc/classes/class-dashboard-widget.php:1643
+#: inc/classes/class-dashboard-widget.php:1645
 msgid "Everything in your Media Library."
 msgstr ""
 
-#: inc/classes/class-dashboard-widget.php:1648
+#: inc/classes/class-dashboard-widget.php:1650
 msgid "file in folders"
 msgid_plural "files in folders"
 msgstr[0] ""
 msgstr[1] ""
 
-#: inc/classes/class-dashboard-widget.php:1649
+#: inc/classes/class-dashboard-widget.php:1651
 msgid "Files sorted into a GoDAM folder."
 msgstr ""
 
-#: inc/classes/class-dashboard-widget.php:1654
+#: inc/classes/class-dashboard-widget.php:1656
 msgid "folder"
 msgid_plural "folders"
 msgstr[0] ""
 msgstr[1] ""
 
-#: inc/classes/class-dashboard-widget.php:1655
+#: inc/classes/class-dashboard-widget.php:1657
 msgid "Folders in your Media Library."
 msgstr ""
 
-#: inc/classes/class-dashboard-widget.php:1660
+#: inc/classes/class-dashboard-widget.php:1662
 msgid "file in use on your site"
 msgid_plural "files in use on your site"
 msgstr[0] ""
 msgstr[1] ""
 
-#: inc/classes/class-dashboard-widget.php:1661
+#: inc/classes/class-dashboard-widget.php:1663
 msgid "Files that appear in at least one post, page or widget. Drafts count too."
 msgstr ""
 
-#: inc/classes/class-dashboard-widget.php:1669
+#: inc/classes/class-dashboard-widget.php:1671
 msgid "hour of video"
 msgid_plural "hours of video"
 msgstr[0] ""
 msgstr[1] ""
 
-#: inc/classes/class-dashboard-widget.php:1670
+#: inc/classes/class-dashboard-widget.php:1672
 msgid "The combined length of the videos in your Media Library."
 msgstr ""
 
-#: inc/classes/class-dashboard-widget.php:1675
+#: inc/classes/class-dashboard-widget.php:1677
 msgid "video ready to stream"
 msgid_plural "videos ready to stream"
 msgstr[0] ""
 msgstr[1] ""
 
-#: inc/classes/class-dashboard-widget.php:1676
+#: inc/classes/class-dashboard-widget.php:1678
 msgid "Videos GoDAM has transcoded into adaptive streams."
 msgstr ""
 
-#: inc/classes/class-dashboard-widget.php:1681
+#: inc/classes/class-dashboard-widget.php:1683
 msgid "audio file ready to stream"
 msgid_plural "audio files ready to stream"
 msgstr[0] ""
 msgstr[1] ""
 
-#: inc/classes/class-dashboard-widget.php:1682
+#: inc/classes/class-dashboard-widget.php:1684
 msgid "Audio files GoDAM has prepared for streaming."
 msgstr ""
 
-#: inc/classes/class-dashboard-widget.php:1687
+#: inc/classes/class-dashboard-widget.php:1689
 msgid "document ready to preview"
 msgid_plural "documents ready to preview"
 msgstr[0] ""
 msgstr[1] ""
 
-#: inc/classes/class-dashboard-widget.php:1688
+#: inc/classes/class-dashboard-widget.php:1690
 msgid "Documents GoDAM has prepared for the on-page viewer."
 msgstr ""
 
-#: inc/classes/class-dashboard-widget.php:1693
+#: inc/classes/class-dashboard-widget.php:1695
 msgid "image ready"
 msgid_plural "images ready"
 msgstr[0] ""
 msgstr[1] ""
 
-#: inc/classes/class-dashboard-widget.php:1694
+#: inc/classes/class-dashboard-widget.php:1696
 msgid "Images GoDAM has finished processing."
 msgstr ""
 
 #. translators: %s: number of images.
-#: inc/classes/class-dashboard-widget.php:1729
+#: inc/classes/class-dashboard-widget.php:1731
 #, php-format
 msgid "%s image"
 msgid_plural "%s images"
@@ -13209,7 +13286,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of documents.
-#: inc/classes/class-dashboard-widget.php:1733
+#: inc/classes/class-dashboard-widget.php:1735
 #, php-format
 msgid "%s document"
 msgid_plural "%s documents"
@@ -13217,7 +13294,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of audio files.
-#: inc/classes/class-dashboard-widget.php:1735
+#: inc/classes/class-dashboard-widget.php:1737
 #, php-format
 msgid "%s audio file"
 msgid_plural "%s audio files"
@@ -13225,7 +13302,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of other files.
-#: inc/classes/class-dashboard-widget.php:1737
+#: inc/classes/class-dashboard-widget.php:1739
 #, php-format
 msgid "%s other file"
 msgid_plural "%s other files"
@@ -13233,77 +13310,73 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: the library's file counts by type, such as "1,980 images, 48 videos".
-#: inc/classes/class-dashboard-widget.php:1758
+#: inc/classes/class-dashboard-widget.php:1760
 #, php-format
 msgid "Your Media Library: %s"
 msgstr ""
 
-#: inc/classes/class-dashboard-widget.php:1776
+#: inc/classes/class-dashboard-widget.php:1778
 msgid "Connect GoDAM to stream all your videos in the right quality for every screen."
 msgstr ""
 
-#: inc/classes/class-dashboard-widget.php:1779
+#: inc/classes/class-dashboard-widget.php:1781
 msgid "Connect GoDAM to turn all your Word, Excel and PowerPoint files into previews visitors can read on the page."
 msgstr ""
 
-#: inc/classes/class-dashboard-widget.php:1782
+#: inc/classes/class-dashboard-widget.php:1784
 msgid "Connect GoDAM to stream all your audio files in a player that can show chapters and transcripts."
 msgstr ""
 
-#: inc/classes/class-dashboard-widget.php:1785
+#: inc/classes/class-dashboard-widget.php:1787
 msgid "Connect GoDAM to use this library on your other sites and share it with your team."
 msgstr ""
 
-#: inc/classes/class-dashboard-widget.php:1793
+#: inc/classes/class-dashboard-widget.php:1795
 msgid "Connect"
 msgstr ""
 
-#: inc/classes/class-dashboard-widget.php:1806
+#: inc/classes/class-dashboard-widget.php:1808
 msgid "Connect GoDAM to stream your videos in the right quality for every screen."
 msgstr ""
 
-#: inc/classes/class-dashboard-widget.php:1808
-#: inc/classes/class-dashboard-widget.php:1898
+#: inc/classes/class-dashboard-widget.php:1810
+#: inc/classes/class-dashboard-widget.php:1900
 msgid "Connect GoDAM"
 msgstr ""
 
-#: inc/classes/class-dashboard-widget.php:1825
+#: inc/classes/class-dashboard-widget.php:1827
 msgid "Loading your numbers..."
 msgstr ""
 
-#: inc/classes/class-dashboard-widget.php:1840
+#: inc/classes/class-dashboard-widget.php:1842
 msgid "Leave a review"
 msgstr ""
 
-#: inc/classes/class-dashboard-widget.php:1841
-msgid "(opens in a new tab)"
-msgstr ""
-
-#: inc/classes/class-dashboard-widget.php:1899
+#: inc/classes/class-dashboard-widget.php:1901
 msgid "Your site is linked to your GoDAM account."
 msgstr ""
 
-#: inc/classes/class-dashboard-widget.php:1903
+#: inc/classes/class-dashboard-widget.php:1905
 msgid "Upload a video"
 msgstr ""
 
-#: inc/classes/class-dashboard-widget.php:1904
+#: inc/classes/class-dashboard-widget.php:1906
 msgid "Add it to the Media Library. GoDAM prepares it for streaming."
 msgstr ""
 
-#: inc/classes/class-dashboard-widget.php:1909
+#: inc/classes/class-dashboard-widget.php:1911
 msgid "Get your first video ready to stream"
 msgstr ""
 
-#: inc/classes/class-dashboard-widget.php:1911
+#: inc/classes/class-dashboard-widget.php:1913
 msgid "GoDAM is preparing it now, so it plays smoothly on any screen and connection."
 msgstr ""
 
-#: inc/classes/class-dashboard-widget.php:1912
+#: inc/classes/class-dashboard-widget.php:1914
 msgid "GoDAM prepares it to play smoothly on any screen and connection."
 msgstr ""
 
-#: inc/classes/class-dashboard-widget.php:1916
+#: inc/classes/class-dashboard-widget.php:1918
 msgid "Get set up"
 msgstr ""
 
@@ -14605,70 +14678,67 @@ msgstr ""
 msgid "The Video ID for fetching analytics data."
 msgstr ""
 
-#: inc/classes/rest-api/class-analytics.php:833
-#: inc/classes/rest-api/class-analytics.php:1111
-#: inc/classes/rest-api/class-analytics.php:1351
-#: inc/classes/rest-api/class-analytics.php:1792
-#: inc/classes/rest-api/class-analytics.php:1869
-#: inc/classes/rest-api/class-analytics.php:1952
-#: inc/classes/rest-api/class-engagement.php:394
+#: inc/classes/rest-api/class-analytics.php:844
+msgid "The GoDAM analytics service did not accept this site's API key."
+msgstr ""
+
+#: inc/classes/rest-api/class-analytics.php:851
+msgid "Too many analytics requests right now. Wait a minute and try again."
+msgstr ""
+
+#: inc/classes/rest-api/class-analytics.php:858
+msgid "Unexpected error from analytics server."
+msgstr ""
+
+#: inc/classes/rest-api/class-analytics.php:932
+#: inc/classes/rest-api/class-analytics.php:1183
+#: inc/classes/rest-api/class-analytics.php:1423
+#: inc/classes/rest-api/class-analytics.php:1829
+#: inc/classes/rest-api/class-analytics.php:1900
+#: inc/classes/rest-api/class-analytics.php:1977
+#: inc/classes/rest-api/class-engagement.php:406
 #: inc/classes/rest-api/class-site.php:169
 msgid "Missing API key."
 msgstr ""
 
-#: inc/classes/rest-api/class-analytics.php:844
+#: inc/classes/rest-api/class-analytics.php:943
 msgid "GoDAM account is not verified. Connect your account in GoDAM settings to view layer analytics."
 msgstr ""
 
-#: inc/classes/rest-api/class-analytics.php:907
-#: inc/classes/rest-api/class-analytics.php:1147
-#: inc/classes/rest-api/class-analytics.php:1398
-#: inc/classes/rest-api/class-analytics.php:1818
-#: inc/classes/rest-api/class-analytics.php:1901
-#: inc/classes/rest-api/class-analytics.php:1978
+#: inc/classes/rest-api/class-analytics.php:1006
+#: inc/classes/rest-api/class-analytics.php:1219
+#: inc/classes/rest-api/class-analytics.php:1470
+#: inc/classes/rest-api/class-analytics.php:1855
+#: inc/classes/rest-api/class-analytics.php:1932
+#: inc/classes/rest-api/class-analytics.php:2003
 msgid "Unable to reach analytics server."
 msgstr ""
 
-#: inc/classes/rest-api/class-analytics.php:916
-#: inc/classes/rest-api/class-analytics.php:1158
-#: inc/classes/rest-api/class-analytics.php:1407
-#: inc/classes/rest-api/class-analytics.php:1623
-#: inc/classes/rest-api/class-analytics.php:1829
-#: inc/classes/rest-api/class-analytics.php:1912
-#: inc/classes/rest-api/class-analytics.php:1989
-#: inc/classes/rest-api/class-analytics.php:2110
-msgid "Unexpected error from analytics server."
-msgstr ""
-
-#: inc/classes/rest-api/class-analytics.php:1063
+#: inc/classes/rest-api/class-analytics.php:1135
 msgid "Unavailable"
 msgstr ""
 
 #. translators: %d: WordPress post ID.
-#: inc/classes/rest-api/class-analytics.php:1076
+#: inc/classes/rest-api/class-analytics.php:1148
 #, php-format
 msgid "Post #%d (deleted)"
 msgstr ""
 
-#: inc/classes/rest-api/class-analytics.php:1287
-#: inc/classes/rest-api/class-analytics.php:1484
-#: inc/classes/rest-api/class-analytics.php:1564
-#: inc/classes/rest-api/class-analytics.php:2038
+#: inc/classes/rest-api/class-analytics.php:1349
+#: inc/classes/rest-api/class-analytics.php:1531
+#: inc/classes/rest-api/class-analytics.php:1608
+#: inc/classes/rest-api/class-analytics.php:2057
 msgid "Invalid or unverified API key."
 msgstr ""
 
 #. translators: %s is the error message from the API response.
-#: inc/classes/rest-api/class-analytics.php:1315
+#: inc/classes/rest-api/class-analytics.php:1377
 #, php-format
 msgid "Error fetching history data: %s"
 msgstr ""
 
-#: inc/classes/rest-api/class-analytics.php:1527
-msgid "Could not load the analytics history."
-msgstr ""
-
 #. translators: %d: WooCommerce product ID.
-#: inc/classes/rest-api/class-analytics.php:2161
+#: inc/classes/rest-api/class-analytics.php:2173
 #, php-format
 msgid "ID: %d (Deleted Product)"
 msgstr ""
@@ -14697,106 +14767,106 @@ msgstr ""
 msgid "Open video: %s"
 msgstr ""
 
-#: inc/classes/rest-api/class-engagement.php:66
-#: inc/classes/rest-api/class-engagement.php:90
-#: inc/classes/rest-api/class-engagement.php:133
-#: inc/classes/rest-api/class-engagement.php:196
+#: inc/classes/rest-api/class-engagement.php:75
+#: inc/classes/rest-api/class-engagement.php:99
+#: inc/classes/rest-api/class-engagement.php:142
+#: inc/classes/rest-api/class-engagement.php:205
 msgid "The ID of the video."
 msgstr ""
 
-#: inc/classes/rest-api/class-engagement.php:102
-#: inc/classes/rest-api/class-engagement.php:145
+#: inc/classes/rest-api/class-engagement.php:111
+#: inc/classes/rest-api/class-engagement.php:154
 msgid "The Site URL associated with the video."
 msgstr ""
 
-#: inc/classes/rest-api/class-engagement.php:112
+#: inc/classes/rest-api/class-engagement.php:121
 msgid "The like status (like or unlike)."
 msgstr ""
 
-#: inc/classes/rest-api/class-engagement.php:153
-#: inc/classes/rest-api/class-engagement.php:206
+#: inc/classes/rest-api/class-engagement.php:162
+#: inc/classes/rest-api/class-engagement.php:215
 msgid "The ID of the parent comment."
 msgstr ""
 
-#: inc/classes/rest-api/class-engagement.php:165
+#: inc/classes/rest-api/class-engagement.php:174
 msgid "The comment text"
 msgstr ""
 
-#: inc/classes/rest-api/class-engagement.php:175
+#: inc/classes/rest-api/class-engagement.php:184
 msgid "The comment type if it is new OR edit"
 msgstr ""
 
-#: inc/classes/rest-api/class-engagement.php:216
+#: inc/classes/rest-api/class-engagement.php:225
 msgid "The type of deletion (soft or hard)."
 msgstr ""
 
-#: inc/classes/rest-api/class-engagement.php:241
+#: inc/classes/rest-api/class-engagement.php:250
 msgid "The guest user email"
 msgstr ""
 
-#: inc/classes/rest-api/class-engagement.php:341
+#: inc/classes/rest-api/class-engagement.php:353
 #: inc/classes/rest-api/class-site.php:116
 msgid "Unable to reach server."
 msgstr ""
 
-#: inc/classes/rest-api/class-engagement.php:351
+#: inc/classes/rest-api/class-engagement.php:363
 #: inc/classes/rest-api/class-site.php:126
 msgid "Unexpected error from server."
 msgstr ""
 
-#: inc/classes/rest-api/class-engagement.php:514
+#: inc/classes/rest-api/class-engagement.php:536
 msgid "Failed to update likes."
 msgstr ""
 
-#: inc/classes/rest-api/class-engagement.php:637
-#: inc/classes/rest-api/class-engagement.php:738
+#: inc/classes/rest-api/class-engagement.php:659
+#: inc/classes/rest-api/class-engagement.php:760
 msgid "Failed to update comment."
 msgstr ""
 
-#: inc/classes/rest-api/class-engagement.php:987
+#: inc/classes/rest-api/class-engagement.php:1009
 msgid "Unable to verify the comment. Please try again."
 msgstr ""
 
-#: inc/classes/rest-api/class-engagement.php:1046
+#: inc/classes/rest-api/class-engagement.php:1068
 msgid "You can only change your own comments."
 msgstr ""
 
-#: inc/classes/rest-api/class-engagement.php:1124
+#: inc/classes/rest-api/class-engagement.php:1146
 msgid "Today"
 msgstr ""
 
-#: inc/classes/rest-api/class-engagement.php:1126
+#: inc/classes/rest-api/class-engagement.php:1148
 msgid "Yesterday"
 msgstr ""
 
-#: inc/classes/rest-api/class-engagement.php:1128
+#: inc/classes/rest-api/class-engagement.php:1150
 msgid " days ago"
 msgstr ""
 
-#: inc/classes/rest-api/class-engagement.php:1156
+#: inc/classes/rest-api/class-engagement.php:1178
 msgid "Invalid guest user email."
 msgstr ""
 
-#: inc/classes/rest-api/class-engagement.php:1168
+#: inc/classes/rest-api/class-engagement.php:1190
 msgid "Guest"
 msgstr ""
 
-#: inc/classes/rest-api/class-engagement.php:1175
+#: inc/classes/rest-api/class-engagement.php:1197
 msgid "Guest user email saved successfully."
 msgstr ""
 
-#: inc/classes/rest-api/class-engagement.php:1329
+#: inc/classes/rest-api/class-engagement.php:1351
 msgid "This video is not available."
 msgstr ""
 
 #. translators: 1: Parameter.
-#: inc/classes/rest-api/class-engagement.php:1353
+#: inc/classes/rest-api/class-engagement.php:1375
 #, php-format
 msgid "%1$s is invalid."
 msgstr ""
 
 #. translators: 1: Parameter.
-#: inc/classes/rest-api/class-engagement.php:1363
+#: inc/classes/rest-api/class-engagement.php:1385
 #, php-format
 msgid "%1$s is empty."
 msgstr ""
@@ -16582,7 +16652,7 @@ msgctxt "verb"
 msgid "Upload"
 msgstr ""
 
-#: assets/src/js/godam-player/engagement.js:1190
+#: assets/src/js/godam-player/engagement.js:1199
 msgid "Continue as Guest"
 msgstr ""
 
