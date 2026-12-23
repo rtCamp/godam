@@ -76,7 +76,7 @@ abstract class Base extends \WP_REST_Controller {
 	 *
 	 * Every server-side request to RTGODAM_ANALYTICS_BASE must go through this.
 	 *
-	 * @since n.e.x.t
+	 * @since 2.11.3
 	 *
 	 * @param array $args wp_remote_get() / wp_remote_post() args; their own headers are kept.
 	 * @return array

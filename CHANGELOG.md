@@ -2,9 +2,9 @@
 
 ## v2.11.3 (December 23, 2026) ##
 
-- Security: Updated DOMPurify to 3.5.0, and updated build tools (websocket-driver, cross-spawn, ws, webpack-dev-middleware, protobufjs, terser) to close Dependabot alerts.
-- Tweak: Free and trial sites now see a Christmas and New Year offer in wp-admin, with 50% off the first month or year, until January 4.
-- Fix: When GoDAM's analytics service refuses a site's API key, Single Video Analytics and the GoDAM Dashboard now show the reason and a link to GoDAM Settings, instead of 0 plays or a blank page.
+- Security: Updated DOMPurify to 3.5.0, and updated build tools (websocket-driver, cross-spawn, ws, webpack-dev-middleware, protobufjs, terser, css-what, minimatch) to close Dependabot alerts.
+- Tweak: Sites without a paid plan now see a Christmas and New Year offer in wp-admin, with 50% off the first month or year, until January 4.
+- Fix: When analytics can't load, Single Video Analytics and the GoDAM Dashboard now show an error card instead of 0 plays or a blank page. A refused API key shows the reason and a button to GoDAM Settings, an outage or a busy service shows "Try again", and every card has a "Contact Support" link.
 - Fix: The Views by Location map in analytics now shows India's official border.
 
 ## v2.11.2 (December 16, 2026) ##
