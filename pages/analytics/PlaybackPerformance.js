@@ -11,6 +11,7 @@ import { useFetchProcessedAnalyticsHistoryQuery } from './redux/api/analyticsApi
 import { useFetchDashboardMetricsHistoryQuery } from '../dashboard/redux/api/dashboardAnalyticsApi';
 import { getAPIKeyErrorInfo, hasAPIKey } from '../godam/utils';
 import DateRangePicker, { fromISO } from './components/DateRangePicker';
+import AnalyticsSectionError from '../shared/AnalyticsSectionError';
 /**
  * WordPress dependencies
  */
@@ -68,10 +69,10 @@ export default function PlaybackPerformanceDashboard( {
 	);
 
 	// Then pick the right one based on mode
-	const processedAnalyticsHistory =
-		mode === 'dashboard'
-			? dashboardHistoryResult.data
-			: analyticsHistoryResult.data;
+	const historyResult = mode === 'dashboard' ? dashboardHistoryResult : analyticsHistoryResult;
+	const processedAnalyticsHistory = historyResult.data;
+	// A flat line at 0 would read as "no plays", and `data` still holds the last range's days.
+	const historyFailed = !! historyResult.isError;
 
 	// Format data response for chart.
 	useEffect( () => {
@@ -495,7 +496,7 @@ export default function PlaybackPerformanceDashboard( {
 			clearInterval( interval );
 			d3.select( '#chart-tooltip' ).remove();
 		};
-	}, [ range.startDate, range.endDate, selectedMetrics, parsedData ] );
+	}, [ range.startDate, range.endDate, selectedMetrics, parsedData, historyFailed ] );
 
 	useEffect( () => {
 		if ( ! chartRef.current ) {
@@ -514,7 +515,7 @@ export default function PlaybackPerformanceDashboard( {
 		return () => {
 			resizeObserver.disconnect();
 		};
-	}, [ parsedData, selectedMetrics, range.startDate, range.endDate ] );
+	}, [ parsedData, selectedMetrics, range.startDate, range.endDate, historyFailed ] );
 
 	// Dot-style legend item that toggles its metric on the chart.
 	const renderLegendItem = ( metricKey, label ) => {
@@ -555,8 +556,15 @@ export default function PlaybackPerformanceDashboard( {
 				</div>
 			</div>
 
-			<div className="w-full" style={ { height: '300px', overflow: 'hidden',
-				width: '100%' } } ref={ chartRef }></div>
+			{ historyFailed ? (
+				<AnalyticsSectionError
+					testId="godam-playback-performance-error"
+					onRetry={ historyResult.refetch }
+				/>
+			) : (
+				<div className="w-full" style={ { height: '300px', overflow: 'hidden',
+					width: '100%' } } ref={ chartRef }></div>
+			) }
 		</div>
 	);
 }
