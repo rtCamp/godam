@@ -15,7 +15,7 @@ import { info } from '@wordpress/icons';
  */
 import { ERROR_TYPE } from '../shared/enums';
 import AnalyticsUnavailableNotice from '../shared/AnalyticsUnavailableNotice';
-import AnalyticsRefusedNotice from '../shared/AnalyticsRefusedNotice';
+import AnalyticsRefusedNotice, { isAnalyticsRefused } from '../shared/AnalyticsRefusedNotice';
 import TrialDaysNotice from '../shared/TrialDaysNotice';
 import AnalyticsSectionError from '../shared/AnalyticsSectionError';
 import { generateCountryHeatmap } from '../analytics/helper';
@@ -361,6 +361,9 @@ const Dashboard = () => {
 	// disconnected site — that case is handled by the onboarding overlay.
 	const analyticsUnreachable = !! window.userData?.validApiKey && ! shouldSkipAnalytics && ( isDashboardMetricsError || dashboardMetrics?.errorType === ERROR_TYPE.MICROSERVICE_ERROR );
 
+	// The service refused this site's key, or is limiting its key checks.
+	const analyticsRefused = isAnalyticsRefused( dashboardMetrics );
+
 	// Reveal the dashboard once the primary metrics call settles. The onboarding
 	// overlay handles the disconnected case, so there's no in-dashboard overlay.
 	useEffect( () => {
@@ -372,12 +375,17 @@ const Dashboard = () => {
 		if ( loadingEl ) {
 			loadingEl.style.display = 'none';
 		}
-		// Don't reveal the (data-less) dashboard when the backend is unreachable —
-		// the unavailable notice is shown instead.
-		if ( container && ! analyticsUnreachable ) {
+		if ( ! container ) {
+			return;
+		}
+		// Don't show the (data-less) dashboard when the backend refused the site or is
+		// unreachable: its tables would say "No video plays yet". A notice is shown instead.
+		if ( analyticsRefused ) {
+			container.classList.add( 'hidden' );
+		} else if ( ! analyticsUnreachable ) {
 			container.classList.remove( 'hidden' );
 		}
-	}, [ dashboardMetrics, isDashboardMetricsLoading, isDashboardMetricsError, analyticsUnreachable ] );
+	}, [ dashboardMetrics, isDashboardMetricsLoading, isDashboardMetricsError, analyticsUnreachable, analyticsRefused ] );
 
 	useEffect( () => {
 		// The geography map lives inside the gauge card, so it follows the same
