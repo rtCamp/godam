@@ -38,7 +38,7 @@ window.godamData = {
 /**
  * Internal dependencies
  */
-const { Comment } = require( './engagement' );
+const { Comment, viewsLabel } = require( './engagement' );
 
 global.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -59,6 +59,18 @@ const makeComment = ( overrides = {} ) => ( {
 	created_at_time: '10:00 AM',
 	children: [],
 	...overrides,
+} );
+
+describe( 'viewsLabel', () => {
+	it( 'keeps the dash for a count the server could not load', () => {
+		expect( viewsLabel( null ) ).toBe( '-' );
+	} );
+
+	it( 'shows a count, and 0 for a video without views', () => {
+		expect( viewsLabel( 12 ) ).toBe( 12 );
+		expect( viewsLabel( 0 ) ).toBe( 0 );
+		expect( viewsLabel( undefined ) ).toBe( 0 );
+	} );
 } );
 
 describe( 'Comment controls', () => {

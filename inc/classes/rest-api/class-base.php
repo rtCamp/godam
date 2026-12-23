@@ -68,6 +68,29 @@ abstract class Base extends \WP_REST_Controller {
 	}
 
 	/**
+	 * Request args for a call from this server to the GoDAM analytics service.
+	 *
+	 * The added header tells the service that this plugin reads its real refusal
+	 * codes (400, 401, 403, 404, 429). Without it the service answers a refused API
+	 * key with a 503, because plugins up to 2.11.2 show a 401, 403 or 429 as "0 plays".
+	 *
+	 * Every server-side request to RTGODAM_ANALYTICS_BASE must go through this.
+	 *
+	 * @since n.e.x.t
+	 *
+	 * @param array $args wp_remote_get() / wp_remote_post() args; their own headers are kept.
+	 * @return array
+	 */
+	protected function analytics_request_args( array $args = array() ) {
+		$args['headers'] = array_merge(
+			$args['headers'] ?? array(),
+			array( 'X-GoDAM-Status-Codes' => '1' )
+		);
+
+		return $args;
+	}
+
+	/**
 	 * Register REST routes.
 	 */
 	public function register_rest_routes() {

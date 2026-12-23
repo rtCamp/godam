@@ -631,7 +631,8 @@ export function useVideoLayerData( { videoId, siteUrl, startDate, endDate } ) {
 	);
 
 	const videoConversion = useMemo( () => {
-		const rows = Array.isArray( history.data ) ? history.data : [];
+		// After a failed request `data` still holds the last range's days.
+		const rows = ! history.isError && Array.isArray( history.data ) ? history.data : [];
 		const totals = rows.reduce(
 			( acc, row ) => {
 				acc.plays += Number( row.plays ) || 0;
@@ -649,7 +650,7 @@ export function useVideoLayerData( { videoId, siteUrl, startDate, endDate } ) {
 			plays: totals.plays,
 			converting: totals.converting,
 		};
-	}, [ history.data ] );
+	}, [ history.data, history.isError ] );
 
 	const isLoading =
 		cta.isLoading || cta.isFetching ||
