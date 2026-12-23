@@ -15,7 +15,9 @@ use RTGODAM\Inc\Blocks;
 use RTGODAM\Inc\Assets;
 use RTGODAM\Inc\Deactivation;
 use RTGODAM\Inc\Media_Tracker;
+use RTGODAM\Inc\Visitor_Consent;
 use RTGODAM\Inc\Map_Tracker;
+use RTGODAM\Inc\Recorder_Upload_Nonce;
 use RTGODAM\Inc\Rewrite;
 use RTGODAM\Inc\Video_Preview;
 use RTGODAM\Inc\Video_Embed;
@@ -24,6 +26,8 @@ use RTGODAM\Inc\Video_Engagement;
 use RTGODAM\Inc\Update;
 use RTGODAM\Inc\Virtual_Media_Registrar;
 use RTGODAM\Inc\Addons\Addon_Registry;
+use RTGODAM\Inc\Layers\Layer_Type_Registry;
+use RTGODAM\Inc\Layers\Core_Layer_Types;
 
 use RTGODAM\Inc\Taxonomies\Media_Folders;
 
@@ -83,6 +87,8 @@ use RTGODAM\Inc\Ninja_Forms\Ninja_Forms_Integration;
 use RTGODAM\Inc\Metform\Metform_Integration;
 use RTGODAM\Inc\Metform\Metform_Rest_Api;
 use RTGODAM\Inc\Lifter_LMS\Lifter_LMS;
+use RTGODAM\Inc\LearnDash\LearnDash;
+use RTGODAM\Inc\Abilities\Abilities;
 
 use RTGODAM\Inc\WPBakery_Elements\WPB_GoDAM_Params;
 use RTGODAM\Inc\WPBakery_Elements\WPB_GoDAM_Video;
@@ -108,6 +114,8 @@ class Plugin {
 
 		// Load plugin classes.
 		Update::get_instance();
+		Layer_Type_Registry::get_instance();
+		Core_Layer_Types::get_instance();
 		Assets::get_instance();
 		Blocks::get_instance();
 		Pages::get_instance();
@@ -116,6 +124,7 @@ class Plugin {
 		Media_Tracker::get_instance();
 		Media_Usage_Tracker::get_instance();
 		Map_Tracker::get_instance();
+		Visitor_Consent::get_instance();
 		Media_Usage_Backfill::get_instance();
 		Seo::get_instance();
 		Video_Sitemap::get_instance();
@@ -153,6 +162,10 @@ class Plugin {
 
 		WPForms_Integration::get_instance()->init();
 		Ninja_Forms_Integration::get_instance()->init();
+
+		// Fresh upload nonces for the Fluent Forms and Ninja Forms recorders on cached pages.
+		Recorder_Upload_Nonce::get_instance();
+
 		Metform_Integration::get_instance()->init();
 
 		// Load cron jobs.
@@ -163,6 +176,12 @@ class Plugin {
 
 		// Load LifterLMS integration.
 		Lifter_LMS::get_instance();
+
+		// Load LearnDash integration.
+		LearnDash::get_instance();
+
+		// Register abilities for the WordPress Abilities API (WordPress 6.9+).
+		Abilities::get_instance();
 
 		// Load Elementor widgets.
 		$this->load_elementor_widgets();

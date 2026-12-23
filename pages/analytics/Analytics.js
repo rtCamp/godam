@@ -8,12 +8,12 @@ import 'video.js/dist/video-js.css';
  * Internal dependencies
  */
 import '../video-editor/style.scss';
-import axios from 'axios';
 import GodamHeader from '../godam/components/GoDAMHeader.jsx';
 import { getAPIKeyErrorInfo, hasAPIKey } from '../godam/utils';
 import {
 	useFetchAnalyticsDataQuery,
 	useFetchProcessedAnalyticsHistoryQuery,
+	analyticsApi,
 } from './redux/api/analyticsApi';
 import { calculateEngagementRate, calculatePlayRate, generateLineChart, generateRetentionCurve } from './helper';
 import DOMPurify from 'isomorphic-dompurify';
@@ -24,7 +24,8 @@ import DateRangePicker, { triggerLabelFor } from './components/DateRangePicker';
  * WordPress dependencies
  */
 import { __, sprintf, _n } from '@wordpress/i18n';
-import { Button, Spinner, Icon } from '@wordpress/components';
+import apiFetch from '@wordpress/api-fetch';
+import { Button, Spinner, Icon, Notice, ExternalLink } from '@wordpress/components';
 import SingleMetrics from './SingleMetrics.js';
 import VideoToCartCard from './VideoToCartCard.js';
 import VideoToPurchaseCard from './VideoToPurchaseCard.js';
@@ -37,14 +38,42 @@ import VideoLayerTimeline from './VideoLayerTimeline.js';
 import Placements from './components/Placements';
 import videojs from 'video.js';
 import { arrowLeft, info } from '@wordpress/icons';
-import { ERROR_TYPE } from '../shared/enums';
 import AnalyticsUnavailableNotice from '../shared/AnalyticsUnavailableNotice';
+import useAnalyticsOutage, { isAnalyticsRefused } from '../shared/useAnalyticsOutage';
+import AnalyticsSectionError from '../shared/AnalyticsSectionError';
+import AnalyticsForbiddenNotice, { isAnalyticsForbidden } from './AnalyticsForbiddenNotice';
 import { canViewStoreData } from '../shared/canViewStoreData';
 import { formatWatchTime } from '../utils/formatters';
 import UpgradePlanAnalyticsBg from '../../assets/src/images/upgrade-plan-analytics-bg.webp';
 import DefaultThumbnail from '../../assets/src/images/video-thumbnail-default.png';
 
-const restURL = window.godamRestRoute?.url || window.wpApiSettings?.root || '/wp-json/';
+/**
+ * Whether a query's last answer is a failure: a failed request, or an error the
+ * proxy passed on (refused key, rate limit, outage).
+ *
+ * @param {Object}  result         The query hook's result.
+ * @param {Object}  result.data    The last answer.
+ * @param {boolean} result.isError Whether the request failed.
+ * @return {boolean} True when there are no numbers to show.
+ */
+const hasFailed = ( { data, isError } ) => !! isError || !! data?.errorType;
+
+/**
+ * Shown in place of one card's numbers when only that card's date range failed.
+ * A refusal shows the service's own reason; an outage the default text.
+ *
+ * @param {Object} props
+ * @param {Object} props.query  The query hook's result.
+ * @param {string} props.testId data-test-id for the wrapper.
+ * @return {JSX.Element} The error.
+ */
+const RangeLoadError = ( { query, testId } ) => (
+	<AnalyticsSectionError
+		testId={ testId }
+		onRetry={ query.refetch }
+		message={ isAnalyticsRefused( query.data ) && 'string' === typeof query.data.message ? query.data.message : undefined }
+	/>
+);
 
 const RenderVideo = ( { attachmentID, attachmentData, className, videoId } ) => {
 	const getMimiType = ( mime ) => {
@@ -82,10 +111,14 @@ const Analytics = ( { attachmentID } ) => {
 	const [ abTestComparisonAttachmentData, setAbTestComparisonAttachmentData ] = useState( null );
 	const [ abTestComparisonAnalyticsData, setAbTestComparisonAnalyticsData ] =
 		useState( null );
+	// Counts Start Test presses, see the comparison query.
+	const [ abTestAttempt, setAbTestAttempt ] = useState( 0 );
 	const [ isABResultsLoading, setIsABResultsLoading ] = useState( false );
 	const [ isABTestCompleted, setIsABTestCompleted ] = useState( false );
 	const [ mediaLibraryAttachment, setMediaLibraryAttachment ] = useState( null );
 	const [ mediaNotFound, setMediaNotFound ] = useState( false );
+	// Set when the A/B comparison video can't be loaded (deleted, network error).
+	const [ abComparisonError, setAbComparisonError ] = useState( false );
 
 	// Date range scoping the Viewer Retention Curve. Null start/end = all-time.
 	// The range-scoped heatmap is summed server-side (godam-analytics #235).
@@ -130,19 +163,21 @@ const Analytics = ( { attachmentID } ) => {
 
 	// All-time query — feeds the always-all-time surfaces: the heatmap, the
 	// video length used by the layer timeline, and the A/B comparison baseline.
+	const allTimeQuery = useFetchAnalyticsDataQuery(
+		{ videoId: attachmentID, siteUrl },
+		{ skip: ! attachmentID || shouldSkipAnalytics },
+	);
 	const {
 		data: analyticsDataFetched,
 		isLoading: isAnalyticsDataLoading,
 		isError: isAnalyticsDataError,
-	} = useFetchAnalyticsDataQuery(
-		{ videoId: attachmentID, siteUrl },
-		{ skip: ! attachmentID || shouldSkipAnalytics },
-	);
+		error: analyticsDataError,
+	} = allTimeQuery;
 
 	// Range-scoped copy of the analytics payload, used only for the retention
 	// curve. Skipped unless a range is picked, so the all-time request above keeps
 	// its own cache key. Range threading (start_date/end_date) is added by #2028.
-	const { data: retentionRangeDataFetched } = useFetchAnalyticsDataQuery(
+	const retentionRangeQuery = useFetchAnalyticsDataQuery(
 		{
 			videoId: attachmentID,
 			siteUrl,
@@ -151,13 +186,15 @@ const Analytics = ( { attachmentID } ) => {
 		},
 		{ skip: ! attachmentID || shouldSkipAnalytics || ! retentionRangeActive },
 	);
+	const retentionRangeDataFetched = retentionRangeQuery.data;
+	const retentionRangeFailed = retentionRangeActive && hasFailed( retentionRangeQuery );
 
 	// Range-scoped query — feeds the KPIs, geography map and Views-by-Source
 	// (via charts.js reading window.analyticsDataFetched). The date args are
 	// omitted at All Time so this shares the all-time query's cache key (RTK
 	// dedups — one request) and only forks into its own request once a range
 	// is picked.
-	const { data: rangedAnalyticsData } = useFetchAnalyticsDataQuery(
+	const rangedAnalyticsQuery = useFetchAnalyticsDataQuery(
 		{
 			videoId: attachmentID,
 			siteUrl,
@@ -166,6 +203,8 @@ const Analytics = ( { attachmentID } ) => {
 		},
 		{ skip: ! attachmentID || shouldSkipAnalytics },
 	);
+	const rangedAnalyticsData = rangedAnalyticsQuery.data;
+	const rangedAnalyticsFailed = hasFailed( rangedAnalyticsQuery );
 
 	// Per-card independent ranges for the two Woo cards, matching the dashboard's
 	// standalone Revenue and Purchase Funnel cards: each carries its own date
@@ -176,7 +215,7 @@ const Analytics = ( { attachmentID } ) => {
 	const revenueRangeLabel = revenueRange.startDate && revenueRange.endDate
 		? triggerLabelFor( revenueRange )
 		: __( 'All time', 'godam' );
-	const { data: revenueRangeData } = useFetchAnalyticsDataQuery(
+	const revenueRangeQuery = useFetchAnalyticsDataQuery(
 		{
 			videoId: attachmentID,
 			siteUrl,
@@ -185,12 +224,14 @@ const Analytics = ( { attachmentID } ) => {
 		},
 		{ skip: ! attachmentID || shouldSkipAnalytics },
 	);
+	const revenueRangeData = revenueRangeQuery.data;
+	const revenueRangeFailed = hasFailed( revenueRangeQuery );
 
 	const [ purchaseFunnelRange, setPurchaseFunnelRange ] = useState( { startDate: null, endDate: null } );
 	const purchaseFunnelRangeLabel = purchaseFunnelRange.startDate && purchaseFunnelRange.endDate
 		? triggerLabelFor( purchaseFunnelRange )
 		: __( 'All time', 'godam' );
-	const { data: purchaseFunnelRangeData } = useFetchAnalyticsDataQuery(
+	const purchaseFunnelRangeQuery = useFetchAnalyticsDataQuery(
 		{
 			videoId: attachmentID,
 			siteUrl,
@@ -199,11 +240,29 @@ const Analytics = ( { attachmentID } ) => {
 		},
 		{ skip: ! attachmentID || shouldSkipAnalytics },
 	);
+	const purchaseFunnel = hasFailed( purchaseFunnelRangeQuery )
+		? { error: true }
+		: purchaseFunnelRangeQuery.data?.video_funnel;
 
-	// Connected, but the analytics backend is unreachable (server down) or returned
-	// a microservice error. Gated on a valid key so it never shows for a
-	// disconnected site — that case is handled by the onboarding overlay.
-	const analyticsUnreachable = !! window.userData?.validApiKey && !! attachmentID && ! shouldSkipAnalytics && ( isAnalyticsDataError || analyticsDataFetched?.errorType === ERROR_TYPE.MICROSERVICE_ERROR );
+	// The route refused this video for this user (an Author opening someone else's video), not an outage.
+	const analyticsForbidden = isAnalyticsDataError && isAnalyticsForbidden( analyticsDataError );
+
+	// The service refused this site's key, is limiting its key checks, or can't be reached.
+	const analyticsError = useAnalyticsOutage( {
+		query: allTimeQuery,
+		api: analyticsApi,
+		enabled: !! attachmentID && ! shouldSkipAnalytics && ! analyticsForbidden,
+		connected: !! window.userData?.validApiKey,
+	} );
+
+	// Try again just worked: bring the loading bar back until the charts have drawn
+	// and hide it again.
+	useEffect( () => {
+		const loadingEl = document.getElementById( 'loading-analytics-animation' );
+		if ( analyticsError.recoveries && ! mediaNotFound && loadingEl ) {
+			loadingEl.style.display = '';
+		}
+	}, [ analyticsError.recoveries ] ); // eslint-disable-line react-hooks/exhaustive-deps
 
 	// charts.js (KPIs + geography + Views-by-Source) renders from this global.
 	window.analyticsDataFetched = rangedAnalyticsData ?? analyticsDataFetched;
@@ -220,6 +279,7 @@ const Analytics = ( { attachmentID } ) => {
 	// days. The KPI values re-scope via the range-scoped query above instead.
 	const {
 		data: processedAnalyticsHistory,
+		isError: isHistoryError,
 	} = useFetchProcessedAnalyticsHistoryQuery(
 		{ videoId: attachmentID, siteUrl, days: 7 },
 		{ skip: shouldSkipSecondaryQueries },
@@ -228,11 +288,17 @@ const Analytics = ( { attachmentID } ) => {
 	window.processedAnalyticsHistory = processedAnalyticsHistory;
 
 	const {
-		data: abTestComparisonAnalyticsDataFetched,
+		currentData: abTestComparisonAnalyticsDataFetched,
+		isError: isAbTestComparisonAnalyticsError,
 	} = useFetchAnalyticsDataQuery(
 		{
 			videoId: abTestComparisonAttachmentData?.id,
 			siteUrl,
+			// Not sent. The store keeps an answer, a refusal included, for a minute, so
+			// each Start Test gets its own entry and always asks the service.
+			// refetchOnMountOrArgChange is not enough: it asks again, but the first render
+			// still gets the old answer, with isFetching false.
+			attempt: abTestAttempt,
 		},
 		{ skip: ! abTestComparisonAttachmentData?.id || !! apiKeyErrorType || !! analyticsDataFetched?.errorType },
 	);
@@ -258,35 +324,44 @@ const Analytics = ( { attachmentID } ) => {
 	// those surfaces on every range change. The heatmap + video are React-driven
 	// from the all-time query and are intentionally left untouched here.
 	useEffect( () => {
-		if ( ! rangedAnalyticsData || rangedAnalyticsData?.errorType || ! processedAnalyticsHistory ) {
+		// The history feeds none of these, so the page does not wait for one that failed.
+		// The cards mount with the media details, which can arrive after the numbers.
+		if ( ! rangedAnalyticsData || rangedAnalyticsFailed || ( ! processedAnalyticsHistory && ! isHistoryError ) ) {
 			return;
 		}
 		renderVideoAnalyticsCharts();
-	}, [ rangedAnalyticsData, processedAnalyticsHistory ] );
+	}, [ rangedAnalyticsData, rangedAnalyticsFailed, processedAnalyticsHistory, isHistoryError, attachmentData ] );
 
 	// Sync A/B test comparison data
 	useEffect( () => {
+		// No numbers for the other video (refused, outage or a failed request): say so
+		// and go back to choosing a video, as when the video itself can't be loaded.
+		if ( isAbTestComparisonAnalyticsError || abTestComparisonAnalyticsDataFetched?.errorType ) {
+			setMediaLibraryAttachment( null );
+			setAbTestComparisonAttachmentData( null );
+			setAbComparisonUrl( '' );
+			setIsABResultsLoading( false );
+			setAbComparisonError( true );
+			return;
+		}
 		if ( abTestComparisonAnalyticsDataFetched ) {
 			setAbTestComparisonAnalyticsData( abTestComparisonAnalyticsDataFetched );
 			setIsABResultsLoading( false );
 			setIsABTestCompleted( true );
 		}
-	}, [ abTestComparisonAnalyticsDataFetched ] );
+	}, [ abTestComparisonAnalyticsDataFetched, isAbTestComparisonAnalyticsError ] );
 
 	useEffect( () => {
 		if ( attachmentID ) {
-			const url = window.pathJoin( [ restURL, `/wp/v2/media/${ attachmentID }` ] );
 			const loadingEl = document.getElementById( 'loading-analytics-animation' );
 
-			axios
-				.get( url )
-				.then( ( response ) => {
-					const data = response.data;
+			apiFetch( { path: `/wp/v2/media/${ attachmentID }` } )
+				.then( ( data ) => {
 					setAttachmentData( data );
 					setMediaNotFound( false );
 				} )
 				.catch( ( error ) => {
-					if ( error.response?.data?.code === 'rest_post_invalid_id' ) {
+					if ( error?.code === 'rest_post_invalid_id' ) {
 						setMediaNotFound( true );
 						if ( loadingEl ) {
 							loadingEl.style.display = 'none';
@@ -299,6 +374,7 @@ const Analytics = ( { attachmentID } ) => {
 	async function startABTesting() {
 		setIsABResultsLoading( true );
 		setIsABTestCompleted( false );
+		setAbTestAttempt( ( attempt ) => attempt + 1 );
 		setAbTestComparisonAttachmentData( mediaLibraryAttachment );
 	}
 
@@ -451,7 +527,7 @@ const Analytics = ( { attachmentID } ) => {
 	// (Replaces the old video-overlay line chart — see generateRetentionCurve.)
 	// The SVG is viewBox-scaled, so it stays responsive without a resize handler.
 	useEffect( () => {
-		if ( ! retentionHasData || ! document.getElementById( 'retention-curve' ) ) {
+		if ( ! retentionHasData || retentionRangeFailed || ! document.getElementById( 'retention-curve' ) ) {
 			return;
 		}
 		generateRetentionCurve(
@@ -460,7 +536,7 @@ const Analytics = ( { attachmentID } ) => {
 			'.retention-curve-tooltip',
 			{ width: 900, height: 320 },
 		);
-	}, [ retentionHeatmap, retentionHasData ] );
+	}, [ retentionHeatmap, retentionHasData, retentionRangeFailed, attachmentData ] );
 
 	const openVideoUploader = () => {
 		const fileFrame = wp.media( {
@@ -479,14 +555,20 @@ const Analytics = ( { attachmentID } ) => {
 		fileFrame.on( 'select', function() {
 			const attachment = fileFrame.state().get( 'selection' ).first().toJSON();
 
+			setAbComparisonError( false );
 			setAbComparisonUrl( attachment.url );
 
-			const url = window.pathJoin( [ restURL, `/wp/v2/media/${ attachment?.id }` ] );
-
-			axios.get( url ).then( ( response ) => {
-				const data = response.data;
-				setMediaLibraryAttachment( data );
-			} );
+			apiFetch( { path: `/wp/v2/media/${ attachment?.id }` } )
+				.then( ( data ) => {
+					setMediaLibraryAttachment( data );
+				} )
+				.catch( () => {
+					// Reset the selection so the panel falls back to "Choose" instead
+					// of a spinner that never ends, and tell the user why.
+					setMediaLibraryAttachment( null );
+					setAbComparisonUrl( '' );
+					setAbComparisonError( true );
+				} );
 		} );
 
 		fileFrame.open();
@@ -552,8 +634,11 @@ const Analytics = ( { attachmentID } ) => {
 		return () => window.removeEventListener( 'resize', handleResize );
 	}, [] );
 
+	// charts.js draws the map and Views by Source outside React, so they are hidden, not removed.
+	const failedRangeStyle = rangedAnalyticsFailed ? { display: 'none' } : undefined;
+
 	return (
-		<div className="godam-analytics-container">
+		<div className="godam-analytics-container" ref={ analyticsError.pageRef } tabIndex={ -1 }>
 			<GodamHeader />
 
 			<div id="loading-analytics-animation" className="progress-bar-wrapper">
@@ -564,7 +649,18 @@ const Analytics = ( { attachmentID } ) => {
 				</div>
 			</div>
 
-			{ analyticsUnreachable && <AnalyticsUnavailableNotice area="analytics" /> }
+			{ analyticsError.errorType && (
+				<AnalyticsUnavailableNotice
+					area="analytics"
+					errorType={ analyticsError.errorType }
+					message={ analyticsError.message }
+					onRetry={ allTimeQuery.refetch }
+					checking={ analyticsError.checking }
+					lastChecked={ analyticsError.lastChecked }
+					errorCode={ analyticsError.errorCode }
+				/>
+			) }
+			{ analyticsForbidden && <AnalyticsForbiddenNotice /> }
 
 			<div
 				id="media-not-found-overlay"
@@ -656,73 +752,77 @@ const Analytics = ( { attachmentID } ) => {
 										testIdPrefix="godam-video-insights-daterange"
 									/>
 								</div>
-								<div className="analytics-info-container single-metrics-info-container flex max-lg:flex-row items-stretch flex-wrap justify-center lg:flex-wrap lg:[&>*]:grow lg:[&>*]:basis-40">
-									<SingleMetrics
-										metricType={ 'engagement-rate' }
-										label={ __( 'Average Engagement', 'godam' ) }
-										tooltipText={ __(
-											'Video engagement rate is the percentage of video watched. Average Engagement = Total time played / (Total plays x Video length)',
-											'godam',
-										) }
-										analyticsDataFetched={ rangedAnalyticsData }
-										dataLabel={ rangeLabel }
-									/>
-
-									<SingleMetrics
-										metricType={ 'play-rate' }
-										label={ __( 'Play Rate', 'godam' ) }
-										tooltipText={ __(
-											'Play rate is the percentage of page visitors who clicked play. Play Rate = Total plays / Page loads',
-											'godam',
-										) }
-										analyticsDataFetched={ rangedAnalyticsData }
-										dataLabel={ rangeLabel }
-									/>
-
-									<SingleMetrics
-										metricType={ 'watch-time' }
-										label={ __( 'Watch Time', 'godam' ) }
-										tooltipText={ __(
-											'Total time the video has been watched, aggregated across all plays',
-											'godam',
-										) }
-										analyticsDataFetched={ rangedAnalyticsData }
-										dataLabel={ rangeLabel }
-									/>
-
-									{ isWoo && (
-										<VideoToCartCard
-											videoToCart={ rangedAnalyticsData?.video_to_cart }
+								{ rangedAnalyticsFailed ? (
+									<RangeLoadError query={ rangedAnalyticsQuery } testId="godam-video-insights-error" />
+								) : (
+									<div className="analytics-info-container single-metrics-info-container flex max-lg:flex-row items-stretch flex-wrap justify-center lg:flex-wrap lg:[&>*]:grow lg:[&>*]:basis-40">
+										<SingleMetrics
+											metricType={ 'engagement-rate' }
+											label={ __( 'Average Engagement', 'godam' ) }
+											tooltipText={ __(
+												'Video engagement rate is the percentage of video watched. Average Engagement = Total time played / (Total plays x Video length)',
+												'godam',
+											) }
+											analyticsDataFetched={ rangedAnalyticsData }
 											dataLabel={ rangeLabel }
 										/>
-									) }
 
-									{ /* Video-to-Purchase: the purchase sibling of Video-to-Cart.
-									    Woo-gated; renders nothing when the payload is absent. */ }
-									{ isWoo && (
-										<VideoToPurchaseCard
-											videoToPurchase={ rangedAnalyticsData?.video_to_purchase }
+										<SingleMetrics
+											metricType={ 'play-rate' }
+											label={ __( 'Play Rate', 'godam' ) }
+											tooltipText={ __(
+												'Play rate is the percentage of page visitors who clicked play. Play Rate = Total plays / Page loads',
+												'godam',
+											) }
+											analyticsDataFetched={ rangedAnalyticsData }
 											dataLabel={ rangeLabel }
 										/>
-									) }
 
-									<PlaysVsViewers
-										plays={ rangedAnalyticsData?.plays ?? 0 }
-										uniqueViewers={ rangedAnalyticsData?.unique_viewers ?? null }
-										showRatio={ true }
-										isLoading={ isAnalyticsDataLoading }
-										dataLabel={ rangeLabel }
-									/>
-								</div>
+										<SingleMetrics
+											metricType={ 'watch-time' }
+											label={ __( 'Watch Time', 'godam' ) }
+											tooltipText={ __(
+												'Total time the video has been watched, aggregated across all plays',
+												'godam',
+											) }
+											analyticsDataFetched={ rangedAnalyticsData }
+											dataLabel={ rangeLabel }
+										/>
+
+										{ isWoo && (
+											<VideoToCartCard
+												videoToCart={ rangedAnalyticsData?.video_to_cart }
+												dataLabel={ rangeLabel }
+											/>
+										) }
+
+										{ /* Video-to-Purchase: the purchase sibling of Video-to-Cart.
+										    Woo-gated; renders nothing when the payload is absent. */ }
+										{ isWoo && (
+											<VideoToPurchaseCard
+												videoToPurchase={ rangedAnalyticsData?.video_to_purchase }
+												dataLabel={ rangeLabel }
+											/>
+										) }
+
+										<PlaysVsViewers
+											plays={ rangedAnalyticsData?.plays ?? 0 }
+											uniqueViewers={ rangedAnalyticsData?.unique_viewers ?? null }
+											showRatio={ true }
+											isLoading={ isAnalyticsDataLoading }
+											dataLabel={ rangeLabel }
+										/>
+									</div>
+								) }
 							</div>
 
 							{ /* Per-video Video-Attributed Revenue (single store currency),
 							    split Direct/Assisted. Full-width card; Influenced is
 							    account-level so the per-video payload omits it and the
 							    card hides that box. Woo-gated. */ }
-							{ isWoo && revenueRangeData?.revenue !== undefined && revenueRangeData?.revenue !== null && (
+							{ isWoo && ( revenueRangeFailed || ( revenueRangeData?.revenue !== undefined && revenueRangeData?.revenue !== null ) ) && (
 								<RevenueCard
-									revenue={ {
+									revenue={ revenueRangeFailed ? { error: true } : {
 										revenue_minor: revenueRangeData.revenue,
 										currency: revenueRangeData.revenue_currency,
 										excluded_orders: revenueRangeData.revenue_excluded_orders,
@@ -744,7 +844,7 @@ const Analytics = ( { attachmentID } ) => {
 							    component renders only the favourable comparisons and
 							    nothing when there is nothing worth saying. Follows the
 							    Revenue card's own range. */ }
-							{ isWoo && revenueRangeData?.revenue_tips && (
+							{ isWoo && ! revenueRangeFailed && revenueRangeData?.revenue_tips && (
 								<RevenueTips tips={ revenueRangeData.revenue_tips } />
 							) }
 
@@ -753,7 +853,7 @@ const Analytics = ( { attachmentID } ) => {
 							    fetch, renders nothing when the funnel payload is absent. */ }
 							{ isWoo && (
 								<PurchaseFunnelCard
-									funnel={ purchaseFunnelRangeData?.video_funnel }
+									funnel={ purchaseFunnel }
 									dataLabel={ purchaseFunnelRangeLabel }
 									scope="video"
 									rangeControl={
@@ -780,12 +880,16 @@ const Analytics = ( { attachmentID } ) => {
 										testIdPrefix="godam-retention-daterange"
 									/>
 								</div>
-								{ retentionHasData ? (
+								{ retentionRangeFailed && (
+									<RangeLoadError query={ retentionRangeQuery } testId="godam-video-retention-error" />
+								) }
+								{ ! retentionRangeFailed && retentionHasData && (
 									<div className="godam-retention">
 										<svg id="retention-curve"></svg>
 										<div className="retention-curve-tooltip"></div>
 									</div>
-								) : (
+								) }
+								{ ! retentionRangeFailed && ! retentionHasData && (
 									<p className="godam-retention__empty">
 										{ __( 'Viewer retention will appear here once this video receives views.', 'godam' ) }
 									</p>
@@ -830,16 +934,25 @@ const Analytics = ( { attachmentID } ) => {
 							id="country-heatmap-container"
 						>
 							{ /* The "Views by Location" heading + map are injected here by the map helper. */ }
-							<div id="map-container"></div>
-							<div id="table-container" className="px-12"></div>
+							{ rangedAnalyticsFailed && (
+								<>
+									<h2 className="text-base font-bold text-left mb-4">{ __( 'Views by Location', 'godam' ) }</h2>
+									<RangeLoadError query={ rangedAnalyticsQuery } testId="godam-video-location-error" />
+								</>
+							) }
+							<div id="map-container" style={ failedRangeStyle }></div>
+							<div id="table-container" className="px-12" style={ failedRangeStyle }></div>
 						</div>
 						<div className="godam-card posts-count-container lg:col-span-1">
 							<div className="godam-card__head">
 								<h2>{ __( 'Views by Source', 'godam' ) }</h2>
 							</div>
-							<div id="post-views-count-chart" className="text-center"></div>
-							<div className="legend" id="legend"></div>
-							<div className="total-views" id="total-views"></div>
+							{ rangedAnalyticsFailed && (
+								<RangeLoadError query={ rangedAnalyticsQuery } testId="godam-video-source-error" />
+							) }
+							<div id="post-views-count-chart" className="text-center" style={ failedRangeStyle }></div>
+							<div className="legend" id="legend" style={ failedRangeStyle }></div>
+							<div className="total-views" id="total-views" style={ failedRangeStyle }></div>
 						</div>
 					</div>
 
@@ -858,7 +971,7 @@ const Analytics = ( { attachmentID } ) => {
 												return (
 													<p className="flex items-center">
 														{ __( 'In Progress', 'godam' ) }
-														<div className="mt-0"><Spinner /></div>
+														<span className="mt-0"><Spinner /></span>
 													</p>
 												);
 											}
@@ -905,6 +1018,16 @@ const Analytics = ( { attachmentID } ) => {
 								</div>
 							) }
 							<div className="p-6">
+								{ abComparisonError && (
+									<div className="mb-4" data-test-id="godam-analytics-notice-ab-comparison-error">
+										<Notice status="error" isDismissible={ false }>
+											{ __( 'The selected video couldn’t be loaded for comparison. It may have been deleted, or the request failed. Please choose another video or try again.', 'godam' ) }{ ' ' }
+											<ExternalLink href="https://app.godam.io/helpdesk/my-tickets">
+												{ __( 'Contact support', 'godam' ) }
+											</ExternalLink>
+										</Notice>
+									</div>
+								) }
 								<div className="flex w-full overflow-scroll">
 									<div className="flex-1">
 										{ abTestComparisonUrl.length === 0 && (

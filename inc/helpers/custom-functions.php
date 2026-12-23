@@ -133,7 +133,7 @@ function rtgodam_filter_input( $type, $variable_name, $filter = FILTER_DEFAULT, 
  *
  * See assets/src/js/godam-player/managers/visibilityManager.js.
  *
- * @since n.e.x.t
+ * @since 2.7.0
  *
  * @param mixed  $value    Raw value.
  * @param string $fallback Returned when the value is not valid.
@@ -152,7 +152,7 @@ function rtgodam_sanitize_out_of_view_behavior( $value, $fallback = 'off' ) {
  * A valid per-player value (block attribute or shortcode attribute) wins;
  * empty or `inherit` falls back to the global Video Player setting.
  *
- * @since n.e.x.t
+ * @since 2.7.0
  *
  * @param string $override Per-player value, empty to inherit.
  *
@@ -175,7 +175,7 @@ function rtgodam_get_out_of_view_behavior( $override = '' ) {
  * started. Global Video Player setting, off by default; autoplaying videos
  * always pause in a background tab when the out-of-view behavior isn't `off`.
  *
- * @since n.e.x.t
+ * @since 2.7.0
  *
  * @return bool True when the setting is on.
  */
@@ -406,11 +406,14 @@ function rtgodam_get_user_data( $use_for_localize_array = false, $timeout = HOUR
 
 		if ( $use_for_localize_array ) {
 			return array(
-				'currentUserId' => $no_key_data['currentUserId'],
-				'validApiKey'   => false,
-				'apiKeyStatus'  => \RTGODAM\Inc\Enums\Api_Key_Status::NO_API_KEY,
-				'userApiData'   => $no_key_data['user_data'],
-				'timestamp'     => $no_key_data['timestamp'],
+				'currentUserId'    => $no_key_data['currentUserId'],
+				'validApiKey'      => false,
+				'apiKeyStatus'     => \RTGODAM\Inc\Enums\Api_Key_Status::NO_API_KEY,
+				'userApiData'      => $no_key_data['user_data'],
+				'timestamp'        => $no_key_data['timestamp'],
+				'connectionStatus' => \RTGODAM\Inc\Enums\Connection_Status::NONE,
+				'trialDaysLeft'    => null,
+				'renewalUrl'       => \RTGODAM\Inc\Helpers\Connection::get_renewal_url(),
 			);
 		}
 
@@ -561,6 +564,12 @@ function rtgodam_get_user_data( $use_for_localize_array = false, $timeout = HOUR
 		if ( isset( $rtgodam_user_data['storageBandwidthError'] ) && ! empty( $rtgodam_user_data['storageBandwidthError'] ) ) {
 			$localized_array_data['storageBandwidthError'] = $rtgodam_user_data['storageBandwidthError'];
 		}
+
+		// One status for every screen (connected, trial, expired, unreachable, none), with
+		// the trial's days left and where to renew.
+		$localized_array_data['connectionStatus'] = \RTGODAM\Inc\Helpers\Connection::get_status( $rtgodam_user_data );
+		$localized_array_data['trialDaysLeft']    = \RTGODAM\Inc\Helpers\Connection::get_trial_days_left();
+		$localized_array_data['renewalUrl']       = \RTGODAM\Inc\Helpers\Connection::get_renewal_url();
 
 		// Use isset() instead of !empty() to allow 0 values.
 		if ( isset( $rtgodam_user_data['storage_used'] ) ) {
@@ -943,6 +952,7 @@ function rtgodam_record_job_refusal( $attachment_id, $response ) {
 	update_post_meta( $attachment_id, 'rtgodam_transcoding_error_msg', $refusal['message'] );
 	// Central's own wording, for support: the plain message above can't carry every cause.
 	update_post_meta( $attachment_id, 'rtgodam_transcoding_error_detail', $refusal['detail'] );
+	delete_post_meta( $attachment_id, 'rtgodam_transcoding_failure_reason' );
 
 	rtgodam_remove_from_retry_queue( $attachment_id );
 
@@ -1003,6 +1013,453 @@ function rtgodam_refusal_needs_plan( $detail ) {
  */
 function rtgodam_is_job_refusal( $error_code ) {
 	return in_array( $error_code, array( 'preflight_failed', 'job_refused' ), true );
+}
+
+/**
+ * Error code the plugin stores while a file waits in the 5xx retry queue.
+ *
+ * @since 2.11.0
+ */
+const RTGODAM_RETRY_QUEUED_CODE = 'retry_queued';
+
+/**
+ * Error code the plugin stores once every automatic retry has failed.
+ *
+ * @since 2.11.0
+ */
+const RTGODAM_RETRIES_EXHAUSTED_CODE = 'retries_exhausted';
+
+/**
+ * Why GoDAM Central says an accepted job failed, keyed by the `failure_reason` code its
+ * callback sends, with the next step for each.
+ *
+ * Central's own wording is English only, so the plugin keeps a translated copy. A missing
+ * or unrecognised code reads as `unknown`.
+ *
+ * Next steps: `upload_smaller` and `upload_different` (replace the file), `retry`,
+ * `settings` (check the API key), `upgrade` (plan page), `retry_support` (retry, then
+ * contact support).
+ *
+ * @since 2.11.0
+ *
+ * @see https://github.com/rtCamp/godam-core/issues/1887
+ * @see https://github.com/rtCamp/godam-core/pull/1969
+ *
+ * @return array<string, array{message: string, action: string}>
+ */
+function rtgodam_get_transcoding_failure_reasons() {
+	return array(
+		'oom'           => array(
+			'message' => __( 'The file needed more memory than processing allows. Try a smaller or lower-resolution file.', 'godam' ),
+			'action'  => 'upload_smaller',
+		),
+		'timeout'       => array(
+			'message' => __( 'Processing took too long and was stopped.', 'godam' ),
+			'action'  => 'retry',
+		),
+		'download'      => array(
+			'message' => __( 'We couldn\'t download the source file.', 'godam' ),
+			'action'  => 'retry',
+		),
+		'transcode'     => array(
+			'message' => __( 'We couldn\'t process the file. It may be damaged or in a format we don\'t support.', 'godam' ),
+			'action'  => 'upload_different',
+		),
+		'upload'        => array(
+			'message' => __( 'We couldn\'t save the processed file to storage.', 'godam' ),
+			'action'  => 'retry',
+		),
+		'license'       => array(
+			'message' => __( 'The license is invalid or inactive.', 'godam' ),
+			'action'  => 'settings',
+		),
+		'storage_limit' => array(
+			'message' => __( 'Your plan\'s storage limit has been reached.', 'godam' ),
+			'action'  => 'upgrade',
+		),
+		'unknown'       => array(
+			'message' => __( 'Something went wrong while processing the file.', 'godam' ),
+			'action'  => 'retry_support',
+		),
+	);
+}
+
+/**
+ * Why GoDAM Central couldn't make a document's preview, keyed by the error code its
+ * callback sends, with the next step and whether retrying can help.
+ *
+ * Same wording as GoDAM's own media page (getFailureReason() in godam-core). The original
+ * file stays in the media library either way; only the preview is missing.
+ *
+ * @since 2.11.0
+ *
+ * @return array<string, array{message: string, action: string, retryable: bool}>
+ */
+function rtgodam_get_document_failure_reasons() {
+	return array(
+		'DOCUMENT_ENCRYPTED'         => array(
+			'message'   => __( 'This document is password protected, so no preview could be generated. Remove the password and upload it again.', 'godam' ),
+			'action'    => '',
+			'retryable' => false,
+		),
+		'DOCUMENT_TOO_LARGE'         => array(
+			'message'   => __( 'This document is too large to generate a preview. The original file is still available to download.', 'godam' ),
+			'action'    => '',
+			'retryable' => false,
+		),
+		'DOCUMENT_UNSUPPORTED_TYPE'  => array(
+			'message'   => __( 'This file type isn\'t supported for preview. The original file is still available to download.', 'godam' ),
+			'action'    => '',
+			'retryable' => false,
+		),
+		'DOCUMENT_PROCESSING_FAILED' => array(
+			'message'   => __( 'We couldn\'t generate a preview for this document. The original file is still available to download.', 'godam' ),
+			'action'    => 'retry',
+			'retryable' => true,
+		),
+	);
+}
+
+/**
+ * Save why a transcode failed, from a GoDAM Central callback.
+ *
+ * Central names a reason code on every Failed update, in both the main callback and the
+ * status callback (`unknown` when it has none), and "" on progress updates
+ * (godam-core#1969). The two callbacks can arrive in either order, so an empty one keeps a
+ * reason already saved rather than wiping it. A new job clears the reason when it is sent.
+ *
+ * @since 2.11.0
+ *
+ * @param int    $attachment_id Attachment ID.
+ * @param string $reason        The `failure_reason` Central sent; empty when none.
+ *
+ * @return bool True when a reason was saved.
+ */
+function rtgodam_save_transcoding_failure_reason( $attachment_id, $reason ) {
+	$reason = sanitize_key( (string) $reason );
+
+	if ( empty( $attachment_id ) || '' === $reason ) {
+		return false;
+	}
+
+	update_post_meta( $attachment_id, 'rtgodam_transcoding_failure_reason', $reason );
+
+	return true;
+}
+
+/**
+ * Where a customer opens a support ticket.
+ *
+ * @since 2.11.0
+ *
+ * @return string
+ */
+function rtgodam_get_support_url() {
+	/**
+	 * Filters the Contact support link shown with failed transcodes.
+	 *
+	 * @since 2.11.0
+	 *
+	 * @param string $url Support URL.
+	 */
+	return (string) apply_filters( 'rtgodam_support_url', 'https://app.godam.io/helpdesk/my-tickets' );
+}
+
+/**
+ * Describe why an attachment's transcode failed or seems stuck, and what to do next.
+ *
+ * The one place the list view, grid view, attachment details panel and status route read
+ * from, so all of them say the same thing. Every message is the plugin's own translated
+ * text, except a refusal's, which stays as recorded (rtgodam_record_job_refusal()): callers
+ * that can show it to someone who can't edit the file must mask it, as they do today.
+ * Central's raw error text is never returned.
+ *
+ * @since 2.11.0
+ *
+ * @param int $attachment_id Attachment ID.
+ *
+ * @return array{kind: string, code: string, message: string, action: string, support: bool, retryable?: bool}|null
+ *         Null when the file isn't failed or stuck. `kind` is `refusal`, `retrying`,
+ *         `retries_exhausted`, `site`, `failed` (Central's reason) or `stalled`.
+ *         `retryable` is false when retranscoding would fail the same way again (a
+ *         password-protected, oversized or unsupported document).
+ */
+function rtgodam_get_transcoding_failure( $attachment_id ) {
+	$attachment_id = absint( $attachment_id );
+
+	if ( ! $attachment_id ) {
+		return null;
+	}
+
+	/** This action is documented in admin/godam-transcoder-functions.php */
+	do_action( 'rtgodam_before_attachment_lookup' );
+	try {
+		$status     = strtolower( (string) get_post_meta( $attachment_id, 'rtgodam_transcoding_status', true ) );
+		$error_code = (string) get_post_meta( $attachment_id, 'rtgodam_transcoding_error_code', true );
+
+		if ( 'failed' === $status ) {
+			return rtgodam_describe_failed_transcode( $attachment_id, $error_code );
+		}
+
+		return rtgodam_describe_stalled_transcode( $attachment_id, $status );
+	} finally {
+		do_action( 'rtgodam_after_attachment_lookup' );
+	}
+}
+
+/**
+ * The failure description for an attachment whose status is `failed`.
+ *
+ * @since 2.11.0
+ *
+ * @param int    $attachment_id Attachment ID.
+ * @param string $error_code    Its `rtgodam_transcoding_error_code`.
+ *
+ * @return array{kind: string, code: string, message: string, action: string, support: bool, retryable?: bool}
+ */
+function rtgodam_describe_failed_transcode( $attachment_id, $error_code ) {
+	if ( rtgodam_is_job_refusal( $error_code ) ) {
+		$detail = (string) get_post_meta( $attachment_id, 'rtgodam_transcoding_error_detail', true );
+		$msg    = (string) get_post_meta( $attachment_id, 'rtgodam_transcoding_error_msg', true );
+
+		return array(
+			'kind'    => 'refusal',
+			'code'    => $error_code,
+			'message' => '' !== $msg ? $msg : __( 'This file can\'t be transcoded.', 'godam' ),
+			// Central refuses the same file again unless the plan changes, so only a plan
+			// problem gets a next step (Upgrade plan); otherwise its reason says it all.
+			'action'  => rtgodam_refusal_needs_plan( $detail ) ? 'upgrade' : '',
+			'support' => false,
+		);
+	}
+
+	// Files queued by older versions have no code while they wait in the queue.
+	$queued = RTGODAM_RETRY_QUEUED_CODE === $error_code
+		|| ( '' === $error_code && rtgodam_is_in_retry_queue( $attachment_id ) );
+
+	if ( $queued ) {
+		return array(
+			'kind'    => 'retrying',
+			'code'    => RTGODAM_RETRY_QUEUED_CODE,
+			'message' => __( 'Couldn\'t reach GoDAM. Retrying automatically.', 'godam' ),
+			'action'  => '',
+			'support' => false,
+		);
+	}
+
+	if ( RTGODAM_RETRIES_EXHAUSTED_CODE === $error_code ) {
+		$max_retries = class_exists( '\RTGODAM\Inc\Cron_Jobs\Retranscode_Failed_Media' )
+			? \RTGODAM\Inc\Cron_Jobs\Retranscode_Failed_Media::MAX_RETRY_ATTEMPTS
+			: 3;
+
+		return array(
+			'kind'    => 'retries_exhausted',
+			'code'    => RTGODAM_RETRIES_EXHAUSTED_CODE,
+			// translators: %d is the number of automatic retries.
+			'message' => sprintf( _n( 'Failed after %d retry.', 'Failed after %d retries.', $max_retries, 'godam' ), $max_retries ),
+			'action'  => 'retry',
+			'support' => true,
+		);
+	}
+
+	// The plugin's own check found HTTP authentication on the site: its message says what to do.
+	if ( 'http_auth_enabled' === $error_code ) {
+		return array(
+			'kind'    => 'site',
+			'code'    => $error_code,
+			'message' => __( 'HTTP authentication is enabled on your site, preventing transcoding.', 'godam' ),
+			'action'  => 'retry',
+			'support' => false,
+		);
+	}
+
+	// A document Central couldn't make a preview for. Its error code is more specific than
+	// `failure_reason` (Central sends `transcode` for all of them), and says whether retrying
+	// can help: a password-protected, oversized or unsupported file fails the same way again.
+	$documents = rtgodam_get_document_failure_reasons();
+
+	if ( isset( $documents[ $error_code ] ) ) {
+		return array(
+			'kind'      => 'failed',
+			'code'      => $error_code,
+			'message'   => $documents[ $error_code ]['message'],
+			'action'    => $documents[ $error_code ]['action'],
+			'support'   => false,
+			'retryable' => $documents[ $error_code ]['retryable'],
+		);
+	}
+
+	// Central accepted the job, then it failed. Its callback says why in `failure_reason`.
+	$reasons = rtgodam_get_transcoding_failure_reasons();
+	$reason  = (string) get_post_meta( $attachment_id, 'rtgodam_transcoding_failure_reason', true );
+
+	if ( ! isset( $reasons[ $reason ] ) ) {
+		$reason = 'unknown';
+	}
+
+	return array(
+		'kind'    => 'failed',
+		'code'    => $reason,
+		'message' => $reasons[ $reason ]['message'],
+		'action'  => $reasons[ $reason ]['action'],
+		'support' => 'retry_support' === $reasons[ $reason ]['action'],
+	);
+}
+
+/**
+ * The failure description for a job Central accepted but hasn't reported on for a day.
+ *
+ * Central may never call back (a site firewall, the site offline), and the file would say
+ * "queued" or "transcoding" forever.
+ *
+ * @since 2.11.0
+ *
+ * @param int    $attachment_id Attachment ID.
+ * @param string $status        Its `rtgodam_transcoding_status`, lowercased.
+ *
+ * @return array{kind: string, code: string, message: string, action: string, support: bool, retryable?: bool}|null
+ */
+function rtgodam_describe_stalled_transcode( $attachment_id, $status ) {
+	if ( ! in_array( $status, array( 'queued', 'downloading', 'downloaded', 'transcoding' ), true ) ) {
+		return null;
+	}
+
+	if ( empty( get_post_meta( $attachment_id, 'rtgodam_transcoding_job_id', true ) )
+		|| ! empty( get_post_meta( $attachment_id, 'rtgodam_transcoded_url', true ) ) ) {
+		return null;
+	}
+
+	$last_update = intval( get_post_meta( $attachment_id, 'rtgodam_transcoding_status_updated', true ) );
+
+	// Jobs sent by older versions have no time stored: the upload time is the best guess.
+	if ( ! $last_update ) {
+		$last_update = intval( get_post_time( 'U', true, $attachment_id ) );
+	}
+
+	/**
+	 * Filters how long a job can go without word from Central before it's shown as stuck.
+	 *
+	 * @since 2.11.0
+	 *
+	 * @param int $seconds       Seconds. Default one day.
+	 * @param int $attachment_id Attachment ID.
+	 */
+	$stalled_after = (int) apply_filters( 'rtgodam_transcoding_stalled_after', DAY_IN_SECONDS, $attachment_id );
+
+	if ( ! $last_update || time() - $last_update < $stalled_after ) {
+		return null;
+	}
+
+	return array(
+		'kind'    => 'stalled',
+		'code'    => 'stalled',
+		'message' => __( 'This is taking longer than expected.', 'godam' ),
+		'action'  => 'retry',
+		'support' => true,
+	);
+}
+
+/**
+ * Whether an attachment waits in the 5xx retry queue.
+ *
+ * @since 2.11.0
+ *
+ * @param int $attachment_id Attachment ID.
+ *
+ * @return bool
+ */
+function rtgodam_is_in_retry_queue( $attachment_id ) {
+	foreach ( (array) get_option( 'rtgodam-failed-transcoding-attachments', array() ) as $key => $entry ) {
+		$entry_id = is_array( $entry ) && isset( $entry['attachment_id'] ) ? $entry['attachment_id'] : $key;
+
+		if ( (int) $entry_id === (int) $attachment_id ) {
+			return true;
+		}
+	}
+
+	return false;
+}
+
+/**
+ * The fields the media library needs to show a failed or stuck transcode, for one viewer.
+ *
+ * A refusal's message can be Central's own wording, which can carry URLs, so only someone
+ * who can edit the file sees it.
+ *
+ * @since 2.11.0
+ *
+ * @param int $attachment_id Attachment ID.
+ *
+ * @return array Empty when the file isn't failed or stuck. Otherwise rtgodam_get_transcoding_failure()'s
+ *               fields, plus `support_url`, `next_step` and `next_step_url`.
+ */
+function rtgodam_get_transcoding_failure_for_display( $attachment_id ) {
+	$failure = rtgodam_get_transcoding_failure( $attachment_id );
+
+	if ( null === $failure ) {
+		return array();
+	}
+
+	if ( 'refusal' === $failure['kind'] && ! current_user_can( 'edit_post', $attachment_id ) ) {
+		$failure['message'] = __( 'This file can\'t be transcoded.', 'godam' );
+	}
+
+	$failure['support_url'] = $failure['support'] ? rtgodam_get_support_url() : '';
+
+	$next_step                = rtgodam_get_transcoding_next_step( $failure['action'] );
+	$failure['next_step']     = $next_step['text'];
+	$failure['next_step_url'] = $next_step['url'];
+
+	return $failure;
+}
+
+/**
+ * What the customer should do about a failed transcode, as one line and an optional link.
+ *
+ * @since 2.11.0
+ *
+ * @param string $action A next step from rtgodam_get_transcoding_failure().
+ *
+ * @return array{text: string, url: string}
+ */
+function rtgodam_get_transcoding_next_step( $action ) {
+	switch ( $action ) {
+		case 'upload_smaller':
+			return array(
+				'text' => __( 'Upload a smaller file.', 'godam' ),
+				'url'  => '',
+			);
+		case 'upload_different':
+			return array(
+				'text' => __( 'Upload a different file.', 'godam' ),
+				'url'  => '',
+			);
+		case 'retry':
+			return array(
+				'text' => __( 'Retranscode to try again.', 'godam' ),
+				'url'  => '',
+			);
+		case 'retry_support':
+			return array(
+				'text' => __( 'Retranscode to try again, and contact support if it keeps failing.', 'godam' ),
+				'url'  => '',
+			);
+		case 'settings':
+			return array(
+				'text' => __( 'Check your GoDAM settings', 'godam' ),
+				'url'  => current_user_can( 'manage_options' ) ? admin_url( 'admin.php?page=rtgodam_settings#api-key' ) : '',
+			);
+		case 'upgrade':
+			return array(
+				'text' => __( 'Upgrade plan', 'godam' ),
+				'url'  => 'https://app.godam.io/web/billing?tab=Plans',
+			);
+		default:
+			return array(
+				'text' => '',
+				'url'  => '',
+			);
+	}
 }
 
 /**
@@ -1671,6 +2128,38 @@ function rtgodam_handle_form_transcoding_failure( $form_type, $entry_id, $respon
 }
 
 /**
+ * Audio and video types a form recorder field accepts for an upload.
+ *
+ * The recorder produces WebM, MP4 and Ogg recordings, and a field that allows local
+ * files accepts any other video or audio file the browser can pick. This is the site's
+ * allowed upload types narrowed to those, so a site's own `upload_mimes` choices still
+ * apply, and it is what the recorder upload handlers pass to wp_handle_upload() as its
+ * `mimes` override.
+ *
+ * @since 2.11.0
+ *
+ * @return array<string, string> File extensions (separated by `|`) => MIME type.
+ */
+function rtgodam_get_recorder_upload_mimes() {
+	$mimes = array();
+
+	foreach ( get_allowed_mime_types() as $extensions => $mime_type ) {
+		if ( 0 === strpos( $mime_type, 'video/' ) || 0 === strpos( $mime_type, 'audio/' ) ) {
+			$mimes[ $extensions ] = $mime_type;
+		}
+	}
+
+	/**
+	 * Filters the audio and video types a form recorder field accepts for an upload.
+	 *
+	 * @since 2.11.0
+	 *
+	 * @param array<string, string> $mimes File extensions (separated by `|`) => MIME type.
+	 */
+	return apply_filters( 'rtgodam_recorder_upload_mimes', $mimes );
+}
+
+/**
  * Send Video file to GoDAM for transcoding.
  *
  * @param string  $form_type  Form Type.
@@ -2172,6 +2661,9 @@ function godam_get_transcript_path( $attachment_id, $job_id = null ) {
 			 */
 			do_action( 'rtgodam_before_attachment_lookup' );
 			update_post_meta( $attachment_id, 'rtgodam_transcript_path', $transcript_path );
+			// Marked as Central's, so only transcripts stored before 2.8.0 need the
+			// address check in Transcription::is_wordpress_upload().
+			update_post_meta( $attachment_id, 'rtgodam_transcript_source', 'central' );
 			do_action( 'rtgodam_after_attachment_lookup' );
 		}
 
@@ -3384,4 +3876,350 @@ function rtgodam_get_request_site_origin( $requested_origin ) {
 	}
 
 	return $origin;
+}
+
+/**
+ * Whether a link may be used as an `href`: it is relative, or its scheme is
+ * http, https or mailto.
+ *
+ * The scheme is read the way the browser's URL parser reads it: tabs and
+ * newlines anywhere are dropped and leading control characters and spaces are
+ * ignored, so `java\tscript:` counts as `javascript:`.
+ *
+ * @since 2.7.0
+ *
+ * @param string $link Stored link.
+ * @return bool
+ */
+function rtgodam_is_safe_link_scheme( $link ) {
+	$link = preg_replace( '/^[\x00-\x20]+/', '', str_replace( array( "\t", "\n", "\r" ), '', (string) $link ) );
+
+	if ( ! preg_match( '/^([a-z][a-z0-9+.\-]*):/i', $link, $matches ) ) {
+		return true;
+	}
+
+	return in_array( strtolower( $matches[1] ), array( 'http', 'https', 'mailto' ), true );
+}
+
+/**
+ * Empty the link of any hotspot that is not an http, https or mailto URL.
+ *
+ * Hotspot layers are read from an attachment's `rtgodam_meta` and handed to
+ * front-end script, which makes each hotspot's `link` the `href` of a link. Only
+ * web and mail addresses are kept; a link on any other scheme (for example
+ * `javascript:`) is emptied, so the hotspot still renders, just without a
+ * destination. The same rule as getSafeLinkUrl() in assets/src/utils/safe-url.js:
+ * the scheme is read the way the browser reads an `href` (tabs and newlines
+ * removed, leading control characters and spaces ignored), a link without a
+ * scheme is relative and kept, and a kept link is only trimmed, never rewritten.
+ * Everything else in the layers is returned unchanged.
+ *
+ * @since 2.7.0
+ *
+ * @param array $layers Layers read from an attachment's `rtgodam_meta`.
+ * @return array The layers, with unsafe hotspot links emptied.
+ */
+function rtgodam_sanitize_hotspot_links( $layers ) {
+	if ( ! is_array( $layers ) ) {
+		return array();
+	}
+
+	foreach ( $layers as $layer_index => $layer ) {
+		if ( ! is_array( $layer ) || empty( $layer['hotspots'] ) || ! is_array( $layer['hotspots'] ) ) {
+			continue;
+		}
+
+		foreach ( $layer['hotspots'] as $hotspot_index => $hotspot ) {
+			if ( ! is_array( $hotspot ) || empty( $hotspot['link'] ) ) {
+				continue;
+			}
+
+			$layers[ $layer_index ]['hotspots'][ $hotspot_index ]['link'] = is_string( $hotspot['link'] ) && rtgodam_is_safe_link_scheme( $hotspot['link'] )
+				? trim( $hotspot['link'] )
+				: '';
+		}
+	}
+
+	return $layers;
+}
+
+/**
+ * Whether an image URL saved on a block is this attachment's image.
+ *
+ * A block saves both the attachment ID and the image URL. They stop describing the same
+ * image when the block is copied or imported to another site, where the same ID can be
+ * a different image. The URL is this attachment's when it is:
+ *
+ * - the attachment's current URL, ignoring the query string (`?v=v2` and `?v=v3` are
+ *   two versions of the same file);
+ * - the local upload, with any extension (`…/uploads/2026/11/photo.png` for the attached
+ *   file `2026/11/photo.png`, or `photo.webp` for a converted copy);
+ * - a file in this attachment's folder on the GoDAM CDN, which keeps its folder when the
+ *   image is replaced, even by a file with another name.
+ *
+ * Anything else, including a URL that can't be told apart, counts as another image.
+ *
+ * @since 2.11.1
+ *
+ * @param string $url           Image URL saved on the block.
+ * @param int    $attachment_id Attachment ID saved on the block.
+ * @param string $current_url   The attachment's current full-size URL, or '' if unknown.
+ * @return bool
+ */
+function rtgodam_is_attachment_image_url( $url, $attachment_id, $current_url = '' ) {
+	$saved_path = (string) wp_parse_url( (string) $url, PHP_URL_PATH );
+	if ( '' === $saved_path ) {
+		return false;
+	}
+	$saved_host = strtolower( (string) wp_parse_url( (string) $url, PHP_URL_HOST ) );
+
+	$current_path = (string) wp_parse_url( (string) $current_url, PHP_URL_PATH );
+	$current_host = strtolower( (string) wp_parse_url( (string) $current_url, PHP_URL_HOST ) );
+	if ( '' !== $current_path && $current_host === $saved_host && $current_path === $saved_path ) {
+		return true;
+	}
+
+	// The local upload. `_wp_attached_file` is relative to the uploads folder; an absolute
+	// path (some migrated sites) never matches here, and the URL is treated as another image.
+	$attached_file = ltrim( (string) get_post_meta( $attachment_id, '_wp_attached_file', true ), '/' );
+	if ( '' !== $attached_file ) {
+		$attached_stem = '/' . preg_replace( '/\.[a-z0-9]+$/i', '', $attached_file );
+		$saved_stem    = preg_replace( '/\.[a-z0-9]+$/i', '', $saved_path );
+		if ( substr( $saved_stem, -strlen( $attached_stem ) ) === $attached_stem ) {
+			return true;
+		}
+	}
+
+	// The attachment's folder on the GoDAM CDN.
+	$saved_dir   = substr( $saved_path, 0, (int) strrpos( $saved_path, '/' ) + 1 );
+	$godam_url   = (string) get_post_meta( $attachment_id, 'rtgodam_transcoded_url', true );
+	$godam_host  = strtolower( (string) wp_parse_url( $godam_url, PHP_URL_HOST ) );
+	$godam_path  = (string) wp_parse_url( $godam_url, PHP_URL_PATH );
+	$godam_dir   = substr( $godam_path, 0, (int) strrpos( $godam_path, '/' ) + 1 );
+	$godam_files = '' !== $godam_host && strlen( $godam_dir ) > 1;
+
+	return $godam_files && $godam_host === $saved_host && $godam_dir === $saved_dir;
+}
+
+/**
+ * Return a CSS colour only when it is a plain colour value.
+ *
+ * Meant for colours that are printed into a style attribute, where an escaped
+ * value can still carry extra declarations. Accepts a hex colour (3, 4, 6 or 8
+ * digits), rgb()/rgba(), hsl()/hsla(), a CSS named colour, `transparent` and
+ * `currentcolor`. Anything else, such as a value with a `;`, a `url()` or a
+ * stray bracket, gives the fallback.
+ *
+ * @since 2.7.0
+ *
+ * @param mixed  $color    The stored colour.
+ * @param string $fallback Value to return when the colour is not valid.
+ *
+ * @return string The colour, trimmed, or the fallback.
+ */
+function rtgodam_sanitize_css_color( $color, $fallback = '' ) {
+	if ( ! is_string( $color ) ) {
+		return $fallback;
+	}
+
+	$color = trim( $color );
+
+	if ( '' === $color ) {
+		return $fallback;
+	}
+
+	if ( preg_match( '/^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/iD', $color ) ) {
+		return $color;
+	}
+
+	$part = '[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:%|deg|grad|rad|turn)?';
+
+	if ( preg_match( '/^(?:rgb|hsl)a?\(\s*' . $part . '(?:\s*,\s*|\s+)' . $part . '(?:\s*,\s*|\s+)' . $part . '(?:\s*[,\/]\s*' . $part . ')?\s*\)$/iD', $color ) ) {
+		return $color;
+	}
+
+	static $named_colors = null;
+
+	if ( null === $named_colors ) {
+		$named_colors = explode(
+			' ',
+			'aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown '
+			. 'burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson currentcolor cyan '
+			. 'darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen '
+			. 'darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey '
+			. 'darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite '
+			. 'forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink '
+			. 'indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral '
+			. 'lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen '
+			. 'lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen magenta '
+			. 'maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue '
+			. 'mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin '
+			. 'navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen '
+			. 'paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red '
+			. 'rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue '
+			. 'slategray slategrey snow springgreen steelblue tan teal thistle tomato transparent turquoise violet '
+			. 'wheat white whitesmoke yellow yellowgreen'
+		);
+	}
+
+	if ( in_array( strtolower( $color ), $named_colors, true ) ) {
+		return $color;
+	}
+
+	return $fallback;
+}
+
+/**
+ * Build the Gravity Forms shortcode a form layer renders.
+ *
+ * The layer's theme is stored data and goes into a shortcode string, so it is
+ * reduced to a slug (lowercase letters, numbers, dashes and underscores) and
+ * cannot close the shortcode or open another one.
+ *
+ * @since 2.7.0
+ *
+ * @param array $layer The form layer: `gf_id` is the form ID, `theme` the optional Gravity Forms theme.
+ *
+ * @return string The `[gravityform]` shortcode.
+ */
+function rtgodam_get_gravityform_layer_shortcode( $layer ) {
+	$theme = isset( $layer['theme'] ) && is_string( $layer['theme'] ) ? sanitize_key( $layer['theme'] ) : '';
+
+	return sprintf(
+		"[gravityform id='%d' title='false' description='false' ajax='true'%s]",
+		isset( $layer['gf_id'] ) ? intval( $layer['gf_id'] ) : 0,
+		$theme ? " theme='$theme'" : ''
+	);
+}
+
+/**
+ * Get the hosts GoDAM Central serves transcoded files from.
+ *
+ * Central gives each account its own subdomain on its CDN domain, for example
+ * `https://abc123def4.gdcdn.us/{job_id}/video.mp4`, so a name here matches that
+ * host and any subdomain of it.
+ *
+ * @since 2.7.0
+ *
+ * @return string[] Lowercase host names, without scheme, port or path.
+ */
+function rtgodam_get_transcoder_file_hosts() {
+	/**
+	 * Filters the hosts the transcoder callback may download files from.
+	 *
+	 * A name matches that host and any subdomain of it. Add the CDN domain of a
+	 * self-hosted or staging GoDAM Central here, or a domain the CDN is served from.
+	 *
+	 * Since 2.8.0 these hosts also tell a caption file uploaded in WordPress apart
+	 * from a copy of Central's caption, for transcripts stored before 2.8.0 (which
+	 * carry no `rtgodam_transcript_source`): a file on any other host is kept as
+	 * an upload and never replaced by Central's caption list.
+	 *
+	 * @since 2.7.0
+	 *
+	 * @param string[] $hosts Host names, such as `gdcdn.us`.
+	 */
+	$hosts = apply_filters( 'rtgodam_transcoder_file_hosts', array( 'gdcdn.us' ) );
+
+	$clean = array();
+
+	foreach ( is_array( $hosts ) ? $hosts : array() as $host ) {
+		$host = is_string( $host ) ? strtolower( trim( $host, " \t\n\r\0\x0B." ) ) : '';
+
+		if ( '' !== $host ) {
+			$clean[] = $host;
+		}
+	}
+
+	return array_values( array_unique( $clean ) );
+}
+
+/**
+ * Whether a URL is a file URL on a host GoDAM Central serves transcoded files from.
+ *
+ * The URL must use https, carry no username or password, and name a plain host
+ * that is one of rtgodam_get_transcoder_file_hosts() or a subdomain of one. It is
+ * checked as written, so check the decoded form of a URL that is decoded before use.
+ *
+ * @since 2.7.0
+ *
+ * @param mixed $url URL to check.
+ * @return bool
+ */
+function rtgodam_is_transcoder_file_url( $url ) {
+	if ( ! is_string( $url ) || '' === $url ) {
+		return false;
+	}
+
+	$parts = wp_parse_url( $url );
+
+	if ( ! is_array( $parts ) || empty( $parts['host'] ) || 'https' !== strtolower( $parts['scheme'] ?? '' ) || isset( $parts['user'] ) || isset( $parts['pass'] ) ) {
+		return false;
+	}
+
+	$host = strtolower( rtrim( $parts['host'], '.' ) );
+
+	// Letters, digits and hyphens only, so nothing here can be read as another host.
+	if ( 1 !== preg_match( '/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$/', $host ) ) {
+		return false;
+	}
+
+	foreach ( rtgodam_get_transcoder_file_hosts() as $allowed_host ) {
+		if ( $host === $allowed_host || substr( $host, -( strlen( $allowed_host ) + 1 ) ) === '.' . $allowed_host ) {
+			return true;
+		}
+	}
+
+	return false;
+}
+
+/**
+ * Splits a block's `style.border.radius` into its four corners as CSS values.
+ *
+ * The block editor saves either one value for all corners, or an array with
+ * `topLeft`, `topRight`, `bottomRight` and `bottomLeft`, any of which may be
+ * missing. Numbers get `px`, and a preset reference such as
+ * `var:preset|border-radius|md` becomes `var(--wp--preset--border-radius--md)`.
+ * A value with characters that cannot be part of a length is dropped, so the
+ * result is safe to print in a `style` attribute.
+ *
+ * @since 2.11.1
+ *
+ * @param mixed $radius Saved radius.
+ *
+ * @return array|null `array( 'tl' => …, 'tr' => …, 'br' => …, 'bl' => … )`, with an empty string for a corner that is not set, or null when no corner is set.
+ */
+function rtgodam_get_border_radius_corners( $radius ) {
+	$to_css = static function ( $value ) {
+		if ( is_int( $value ) || is_float( $value ) ) {
+			return $value . 'px';
+		}
+		if ( ! is_string( $value ) ) {
+			return '';
+		}
+
+		$value = trim( $value );
+		if ( 0 === strpos( $value, 'var:' ) ) {
+			$value = 'var(--wp--' . str_replace( '|', '--', substr( $value, 4 ) ) . ')';
+		}
+
+		return 1 === preg_match( '/^[a-zA-Z0-9.%()\-\s,+*\/]+$/', $value ) ? $value : '';
+	};
+
+	if ( is_array( $radius ) ) {
+		$values = array(
+			$to_css( $radius['topLeft'] ?? '' ),
+			$to_css( $radius['topRight'] ?? '' ),
+			$to_css( $radius['bottomRight'] ?? '' ),
+			$to_css( $radius['bottomLeft'] ?? '' ),
+		);
+	} else {
+		$values = array_fill( 0, 4, $to_css( $radius ) );
+	}
+
+	if ( '' === implode( '', $values ) ) {
+		return null;
+	}
+
+	return array_combine( array( 'tl', 'tr', 'br', 'bl' ), $values );
 }

@@ -1,13 +1,18 @@
 /**
  * External dependencies
  */
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
+import { createApi } from '@reduxjs/toolkit/query/react';
+
+/**
+ * Internal dependencies
+ */
+import { restBaseQuery } from '../../../utils/rest-base-query';
 
 const restURL = window.godamRestRoute?.url || window.wpApiSettings?.root || '/wp-json/';
 
 export const pollsAPI = createApi( {
 	reducerPath: 'pollsAPI',
-	baseQuery: fetchBaseQuery( {
+	baseQuery: restBaseQuery( {
 		baseUrl: window.pathJoin( [ restURL, '/godam/v1/' ] ),
 	} ),
 	endpoints: ( builder ) => ( {

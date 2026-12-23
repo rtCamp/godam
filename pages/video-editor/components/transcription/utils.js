@@ -4,6 +4,11 @@
  */
 
 /**
+ * Internal dependencies
+ */
+import { cuesToWebVtt } from '../../../../assets/src/js/godam-player/utils/captionTrackSrc';
+
+/**
  * Parse a single timestamp (`HH:MM:SS.mmm`, `MM:SS.mmm`, or the SRT comma
  * variant) into seconds.
  *
@@ -122,3 +127,53 @@ export const formatBytes = ( bytes ) => {
  * @return {boolean} True while transcribing.
  */
 export const isTranscribingStatus = ( status ) => status === 'Transcribing' || status === 'Transcoding';
+
+/**
+ * Whether a "Generate Transcription" answer means GoDAM refused to start, and why.
+ *
+ * Central gives the reason in `error` for some refusals and in `message` for
+ * others (for example "Transcription limit exceeded" when the account's quota
+ * is used up), with `success` false and no job status either way. A refusal is
+ * final: no job runs, so the editor must stop waiting and say so.
+ *
+ * @param {Object} [result] Response from `/godam/v1/transcription/generate`.
+ * @return {string|null} The reason ('' when Central gave none); null when a transcript exists or a job started or is running.
+ */
+export const getGenerateRefusal = ( result ) => {
+	if ( ! result || result.success !== false || result.transcript_path ) {
+		return null;
+	}
+	if ( isTranscribingStatus( result.current_status ) || isTranscribingStatus( result.status ) ) {
+		return null;
+	}
+	return result.error || result.message || '';
+};
+
+/**
+ * Serialise cue objects back into a WebVTT file.
+ *
+ * Uses the player's writer, so the editor and the player round timestamps the
+ * same way. It writes a stripped file: cue identifiers, cue settings and
+ * styling/region blocks are not round-tripped (same limitation as
+ * `parseCaptions`). The caption manager disables cue editing for tracks the
+ * SaaS flags as `has_rich_formatting`, so this is only used on plain files.
+ *
+ * @param {Array<{start:number,end:number,text:string}>} cues Ordered cues.
+ * @return {string} WebVTT file text.
+ */
+export const cuesToVTT = ( cues ) => cuesToWebVtt( cues || [] );
+
+/**
+ * Largest caption file GoDAM Central accepts (MAX_CAPTION_BYTES in godam-core
+ * godam_core/utils/captions/validation.py).
+ */
+export const MAX_CAPTION_BYTES = 1024 * 1024;
+
+/**
+ * Whether a picked file is too large for GoDAM Central, checked before the file
+ * is read, so a huge file is refused at once instead of after its upload.
+ *
+ * @param {File} file The picked file.
+ * @return {boolean} Whether the file is over the limit.
+ */
+export const isCaptionFileTooLarge = ( file ) => ( file?.size || 0 ) > MAX_CAPTION_BYTES;

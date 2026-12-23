@@ -1,18 +1,19 @@
 /**
  * External dependencies
  */
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
+import { createApi } from '@reduxjs/toolkit/query/react';
+
+/**
+ * Internal dependencies
+ */
+import { restBaseQuery } from '../../../utils/rest-base-query';
 
 const restURL = window.godamRestRoute?.url || window.wpApiSettings?.root || '/wp-json/';
 
 export const fluentFormsApi = createApi( {
 	reducerPath: 'fluentFormsApi',
-	baseQuery: fetchBaseQuery( {
+	baseQuery: restBaseQuery( {
 		baseUrl: restURL,
-		prepareHeaders: ( headers ) => {
-			headers.set( 'X-WP-Nonce', window.godamRestRoute.nonce );
-			return headers;
-		},
 	} ),
 	endpoints: ( builder ) => ( {
 		getFluentForms: builder.query( {

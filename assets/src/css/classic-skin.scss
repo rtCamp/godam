@@ -1,3 +1,5 @@
+@use './touch-controls' as touch;
+
 .godam-classic-skin {
 	container-type: inline-size;
 	container-name: godam-player-classic-skin;
@@ -614,6 +616,88 @@
 
 		.vjs-menu-content {
 			max-height: 150px !important;
+		}
+	}
+}
+
+/*
+ * Touch devices: bigger tap targets and a little room around the bottom-row
+ * controls. Gated on a coarse pointer so mouse users keep the current layout.
+ * This skin positions its controls absolutely at every player width, so the
+ * rules are not limited to the narrow layout. The left-hand controls keep the
+ * skin's own 6px inset.
+ */
+@media (pointer: coarse) {
+
+	.godam-classic-skin {
+
+		.video-js .vjs-control-bar {
+			height: 7em !important;
+
+			.vjs-play-control,
+			[class^="vjs-skip-forward-"],
+			[class^="vjs-skip-backward-"],
+			.vjs-volume-panel,
+			.vjs-mute-control,
+			.vjs-fullscreen-control,
+			.vjs-settings-button,
+			.vjs-quality-menu-wrapper,
+			.vjs-subs-caps-button {
+				height: touch.$control-height !important;
+				width: touch.$control-width !important;
+
+				.vjs-icon-placeholder::before {
+					line-height: touch.$icon-line-height;
+				}
+			}
+
+			[class^="vjs-skip-backward-"] {
+				left: 6px + touch.$control-width;
+			}
+
+			[class^="vjs-skip-forward-"] {
+				left: 6px + 2 * touch.$control-width;
+			}
+
+			.vjs-volume-panel {
+				left: 6px + 3 * touch.$control-width;
+			}
+
+			.vjs-fullscreen-control {
+				right: touch.right-slot(0);
+			}
+
+			.vjs-settings-button {
+				right: touch.right-slot(1);
+			}
+
+			.vjs-quality-menu-wrapper {
+				right: touch.right-slot(2);
+			}
+		}
+
+		.video-js .vjs-control-bar > .vjs-subs-caps-button.vjs-control {
+			right: touch.right-slot(2);
+			height: touch.$control-height !important;
+		}
+
+		// Keep captions above the taller control bar.
+		.vjs-text-track-display {
+			bottom: 7em !important;
+		}
+
+		@container godam-player-classic-skin (max-width: 480px) {
+
+			.video-js .vjs-control-bar {
+
+				.vjs-volume-panel {
+					left: 6px + touch.$control-width;
+				}
+
+				.vjs-subs-caps-button {
+					right: touch.right-slot(2) !important;
+				}
+			}
 		}
 	}
 }

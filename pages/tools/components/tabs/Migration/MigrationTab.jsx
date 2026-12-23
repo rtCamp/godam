@@ -2,7 +2,6 @@
 /**
  * External dependencies
  */
-import axios from 'axios';
 
 /**
  * WordPress dependencies
@@ -12,6 +11,7 @@ import { useState, useEffect, useCallback } from '@wordpress/element';
 /**
  * Internal dependencies
  */
+import restClient from '../../../rest-client';
 import CoreVideoMigration from './CoreVideoMigration.jsx';
 import VimeoVideoMigration from './VimeoVideoMigration.jsx';
 import { Notice } from '@wordpress/components';
@@ -27,12 +27,7 @@ const MigrationTab = () => {
 		const url = window.godamRestRoute?.url + 'godam/v1/video-migration/status?type=' + type;
 
 		try {
-			const response = await axios.get( url, {
-				headers: {
-					'Content-Type': 'application/json',
-					'X-WP-Nonce': window.godamRestRoute?.nonce,
-				},
-			} );
+			const response = await restClient.get( url );
 			if ( type === 'core' ) {
 				setMigrationStatus( response.data );
 			} else if ( type === 'vimeo' ) {

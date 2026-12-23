@@ -2,13 +2,13 @@
 Contributors: rtcamp, elifvish, subodhrajpopat, kuldipchaudhary, prachigarg19, juzar, geekofshire, nazmulhassann20, joelabreo, mi5t4n, abhinavbelhekar03, gautam23, mukulsingh27, hbhalodia, kishu7270, opurockey, utsavladani, whiteshadow01, ahmarzaidi, im3dabasia1, rudrakshigupta, sabbir1991, shreyasikhar26, akrocks
 Tags: video hosting, vimeo, lms, online courses, lifterlms
 Requires at least: 6.5
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.6.0
+Stable tag: 2.11.2
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
-Media hosting for WordPress. Move course, LMS and membership videos off Vimeo: free migration for up to 100 videos on one site. Works with LifterLMS.
+Media hosting for WordPress. Move course, LMS and membership videos off Vimeo: we migrate your entire video library for free. Works with LifterLMS.
 
 == Description ==
 [GoDAM](https://godam.io/?utm_campaign=plugin-readme&utm_source=wordpress-org&utm_medium=plugin&utm_content=description-link) is the media layer for WordPress. It is built first for course, LMS and membership sites, including sites moving their videos off Vimeo, and it combines multiple media tools into one plugin with three key features:
@@ -37,10 +37,9 @@ Check out our source code and contribute to the plugin on GitHub: [Official GoDA
 
 If your course, LMS or membership site hosts its videos on Vimeo, GoDAM moves them to WordPress-native hosting for you.
 
-📌 **Free migration for up to 100 videos on one WordPress site**
+📌 **Free migration of your entire video library**
 ✓ Our team imports your videos with their titles, descriptions, thumbnails, tags and folders
 ✓ We replace the Vimeo embeds in your content, and you review each step
-✓ For a library above 100 videos, or for more than one site, we give you a fixed quote before we start
 
 [See how the free migration works](https://godam.io/vimeo-alternative/?utm_campaign=plugin-readme&utm_source=wordpress-org&utm_medium=plugin&utm_content=vimeo-migration#h-we-move-your-vimeo-library)
 
@@ -214,7 +213,7 @@ Supported input formats:
 A. Both. The plugin adds the player, the media manager and the settings to WordPress. Cloud storage, transcoding, adaptive bitrate streaming and CDN delivery run on GoDAM's service and need a valid API key. See Pricing Plans above, which include a 60-day free trial.
 
 = Can I move my existing Vimeo videos to GoDAM? =
-A. Yes. We move up to 100 videos on one WordPress site for free. Our team imports your videos with their titles, descriptions, thumbnails, tags and folders, replaces the Vimeo embeds in your content, and you review each step. For a larger library, or for more than one site, we give you a fixed quote first. [See how the free migration works](https://godam.io/vimeo-alternative/?utm_campaign=plugin-readme&utm_source=wordpress-org&utm_medium=plugin&utm_content=vimeo-faq#h-we-move-your-vimeo-library)
+A. Yes. We move your entire video library for free. Our team imports your videos with their titles, descriptions, thumbnails, tags and folders, replaces the Vimeo embeds in your content, and you review each step. [See how the free migration works](https://godam.io/vimeo-alternative/?utm_campaign=plugin-readme&utm_source=wordpress-org&utm_medium=plugin&utm_content=vimeo-faq#h-we-move-your-vimeo-library)
 
 You can also switch part of it yourself. For Vimeo videos you added with the WordPress Vimeo Embed block, the Video Migration tab under GoDAM → Tools replaces those blocks with GoDAM Video blocks, for videos you have already imported into your GoDAM account. That tab needs a valid API key. It does not cover Vimeo videos added in the Classic Editor, in page builders or in LMS lesson video fields.
 
@@ -245,6 +244,11 @@ A. Yes! You can start with a 60-day free trial to explore all features. No credi
 = Can I track video engagement and analytics? =
 A. Yes, GoDAM provides robust analytics tools to track video engagement, including metrics like play counts, watch time, and a viewer retention curve that shows where viewers drop off. These insights help you optimize your content strategy.
 
+= Can GoDAM wait for my cookie consent banner? =
+A. Yes. With the [WP Consent API](https://wordpress.org/plugins/wp-consent-api/) plugin and a banner that supports it (for example Complianz, CookieYes, Cookiebot or iubenda), GoDAM's own video, image and layer analytics wait for the visitor's "statistics" consent. Until then GoDAM stores nothing in the visitor's browser and sends nothing. GoDAM for Woo 2.3.1 and later follows the same choice. Views and clicks from before the choice are sent if the visitor accepts on that page, and discarded if they refuse. Withdrawing consent deletes GoDAM's browser data. Sites without a consent banner are not affected.
+
+If your banner does not support the WP Consent API, add `add_filter( 'godam_visitor_tracking_requires_consent', '__return_true' );` and have the banner call `window.GoDAM.setAnalyticsConsent( true )` when the visitor accepts, or `window.GoDAM.setAnalyticsConsent( false )` when they refuse. To turn visitor tracking off completely, turn off "Track visitors" in GoDAM > Settings > General, or use `add_filter( 'godam_visitor_tracking_enabled', '__return_false' );` (the filter overrides the setting). Purge your page cache after changing this, since the choice is printed into each page. The Google Tag Manager option is separate: it keeps sending video events to your own Google Tag Manager. GoDAM also suggests text for your privacy policy under Settings > Privacy > Policy Guide.
+
 == Screenshots ==
 1. Video Editor: add interactive layers to a video, with its plays and watch time on top
 2. Add layer menu: CTA, Hotspot, Form, Poll and Ad layers (WooCommerce with the GoDAM for Woo add-on)
@@ -269,35 +273,37 @@ A. Yes, GoDAM provides robust analytics tools to track video engagement, includi
 
 == Changelog ==
 
-= v2.6.0 (November 2, 2026) =
+= v2.11.2 (December 16, 2026) =
 
-- Feat: You can now add a Marketo form as a video layer. Connect your Marketo account under GoDAM > Settings > Integrations, then pick the form from a searchable list of your approved Marketo forms. If Marketo is connected without a Client ID and Secret, enter the form's ID instead.
-- Feat: You can now add a HubSpot form as a video layer in the same way. Connect HubSpot under GoDAM > Settings > Integrations and drop a form into a video.
-- Feat: When a visitor your Marketo or HubSpot account already recognises watches a GoDAM video, how far they watched is sent back to that tool, so video engagement shows up against your contacts.
-- Feat: While video-view tracking is on in GoDAM Central, each site can now stop sending video views to Marketo or HubSpot with "Track video views on this site" under GoDAM > Settings > Integrations. Your other sites are not changed.
-- Feat: For Marketo video tracking, GoDAM now adds Marketo's Munchkin tracking code to pages that have a video, unless the page already loads it. Munchkin also records page visits in your Marketo. A site that loads Munchkin itself can turn ours off with the `rtgodam_map_inject_munchkin` filter.
-- Tweak: If a Marketo form can't load, the video layer says "This form could not be loaded." with a Continue button. On sites without HTTPS, the video editor warns that Marketo form submissions need HTTPS.
-- Fix: The Document, Audio and Video Thumbnail blocks no longer collapse when placed inside a Row or Stack (flex) layout, and the Document card now stacks to fit its column instead of the screen width.
-- Fix: Security fixes.
+- Fix: The `[godam_video]` shortcode now reserves the video's own aspect ratio, so the page no longer shifts when the player loads. Portrait and other non-16:9 videos used to get 16:9 space, and a hand-typed `aspectRatio` attribute was ignored. Videos with no stored dimensions keep the 16:9 default.
+- Fix: On touch devices, the player's bottom-row controls are easier to tap in every skin. They have bigger hit areas (44x40px), sit clear of the player's edges, and captions sit above the taller control bar. Mouse and trackpad users see no change.
+- Fix: The player's settings menu now opens on the first click after picking a speed or quality, stays open while a Speed or Quality submenu is shown, and closes with Escape or a click outside it.
+- Fix: Copy buttons now work on sites served over plain HTTP: "Copy GoDAM block" in the Media Editor and the transcript copy buttons in the player, the GoDAM Audio block and the audio editor. "Copied" shows only when the copy worked.
+- Fix: Admin screens no longer fail with "Cookie check failed" (403) after a tab has been open for a long time. GoDAM now refreshes the expired security token and retries the request once.
+- Fix: A Forms layer saved with a missing or unknown form plugin can now be opened in the Video Editor and switched to a supported form plugin. The error message no longer tells you to activate an add-on for a core layer.
+- Fix: On Single Video Analytics, if the video picked for an A/B comparison can't be loaded, the panel shows an error with a "Contact support" link instead of loading forever.
 
-= v2.5.2 (October 29, 2026) =
+= v2.11.1 (November 27, 2026) =
 
-- Fix: The "No workspaces yet" screen in onboarding now has Refresh and Back, so you can carry on after creating a workspace without signing in again.
-- Fix: The Remove API Key dialog now says what really happens: only this site disconnects, and your GoDAM account and media are not affected.
-- Fix: On phones, a video in the lightbox no longer jumps when the browser toolbar shows or hides.
-- Fix: The All Media count in the media picker is now right when the picker shows only caption or document files.
-- Fix: Global video ads (GoDAM > Settings > Video Ads > Enable Global Video Ads) now play.
-- Fix: In the Classic player skin, the mute button on hover previews shows its icon again.
-- Fix: Security fixes.
+- Feat: The Vimeo migration now also replaces Vimeo videos in Elementor's Video widget, WPBakery's Video element and, if you opt in, ACF oEmbed and URL fields. The completion screen shows how many it found and replaced in each place.
+- Tweak: A GoDAM video link for a video in your media library now plays in your site's own GoDAM player, including videos that aren't shared publicly. LifterLMS lessons using Advanced Videos keep the embedded player.
+- Tweak: The GoDAM Video, Image and Video Gallery blocks now have a border radius setting in Styles > Border & Shadow. The GoDAM Image block also takes a border color, style and width.
+- Tweak: Marketo and HubSpot tracking now sends one event per view, when the viewer pauses, leaves the page or reaches the end, carrying how much they watched. GoDAM's own pauses, such as for a form layer, and skipping to the end don't count.
+- Fix: The GoDAM Image block now shows the image's current version, with its current size, on the page and in the editor. Before, it could show the local uploads file instead of GoDAM's CDN copy, or an older version after the image was replaced.
+- Fix: The Vimeo migration no longer corrupts other blocks on a migrated post, strips iframes from Custom HTML blocks, or links the new block to the attachment page instead of the video file.
+- Fix: The bandwidth-exceeded notice no longer says videos may stop being served from the CDN. Videos keep playing.
 
-= v2.5.1 (October 26, 2026) =
+= v2.11.0 (November 19, 2026) =
 
-- Fix: GoDAM's public video pages, lists and player data no longer show media from draft, private or scheduled posts. Media used on a published page keeps working.
-- Fix: GoDAM only deletes, exports and stores media files that are inside the uploads folder.
-- Fix: Video embed pages and form entries build the player from checked settings.
-- Fix: The form lists in the video editor are available only to users who can upload media, and Jetpack forms in videos show only on published posts.
-- Fix: Sending media to GoDAM for transcoding now checks GoDAM's security certificate.
-- Fix: Media folder names are no longer shown to site visitors, and a locked folder stays locked everywhere.
+- Feat: GoDAM videos now work with LearnDash Video Progression on lessons and topics. Turn on "Use GoDAM Video" to use a GoDAM Video block or a picked video, or paste a GoDAM video URL into LearnDash's Video URL field. Mark Complete stays locked until the video ends, and the player follows LearnDash's Autostart, Video Resume and controls settings.
+- Tweak: The media library now says why a transcode failed and what to do next, in the list view, the grid view's warning tooltip and the attachment details panel. Needs GoDAM Central v2.12.1; files that failed earlier show the generic message.
+- Tweak: The GoDAM dashboard and the Media Library show how many days are left in a trial, with a link to upgrade. When a plan has expired, GoDAM offers to renew it instead of showing the signup screens.
+- Tweak: A new "Track visitors" setting in GoDAM > Settings > General turns visitor tracking off. It is on by default, and the `godam_visitor_tracking_enabled` filter still overrides it.
+- Tweak: GoDAM now suggests privacy-policy text in Settings > Privacy > Policy Guide, and the readme lists what GoDAM stores in the visitor's browser.
+- Fix: Fluent Forms and Ninja Forms recorder uploads, likes and comments now work on pages served from a full-page cache.
+- Fix: Fluent Forms and Ninja Forms recorder uploads accept only the form's recorder field, and only audio and video files.
+- Fix: A `[video]` shortcode for anything other than a `.mov` file rendered empty while GoDAM was active, including LearnDash's self-hosted lesson videos. Such shortcodes now play in WordPress's own player again.
+- Fix: Images served from GoDAM's CDN could appear cropped to a square or soft on large and high-DPI screens, because the `srcset` offered square crops for landscape and portrait images and left out the full-size file. The `srcset` now lists only sizes with the image's own shape and includes the full-size file, following WordPress's own rules.
 
 == External Services ==
 This plugin relies on third-party services to provide specific features. Below is a detailed explanation of the external services used, what data is sent, and under what conditions.
@@ -350,25 +356,35 @@ Service Provider: app.godam.io
 [Terms of Service](https://godam.io/tos/) | [Privacy Policy](https://godam.io/privacy-policy/)
 
 === analytics.godam.io ===
-Purpose: This service collects analytics data when a user watches a video on the frontend. It helps track video performance, user engagement, and campaign effectiveness.
+Purpose: This service collects analytics data when a visitor views a video or an interactive image on the frontend. It helps track video performance, user engagement, and campaign effectiveness.
 
 Data Sent:
 
-1. IP Address
+1. IP Address (read by the service from the request, to find the visitor's country)
 
-2. Author of the post's display name
+2. An anonymous visitor ID (no WordPress user ID: the field is always sent as 0)
 
-3. Browser version, name, and browser language
+3. The page (URL, title, post ID, post type, categories, tags and author's display name), the referring URL and any campaign (UTM) parameters
 
-4. User Agent String
+4. The video watched and which parts of it were played, and clicks on video and image layers
 
-5. The operating system of the user's device (e.g., Windows, macOS, Android)
+5. Browser version, name, and browser language, the User Agent String, the screen size, and the operating system of the user's device (e.g., Windows, macOS, Android)
 
 When Data is Sent:
 
-1. When the page containing the video loads.
+1. When a video or interactive image comes into view.
 
-2. When the user exits the page after watching the video.
+2. When the user exits the page after watching the video, and after clicks on layers.
+
+Stored in the visitor's browser:
+
+1. `__anon_id` (local storage, kept until deleted): the anonymous visitor ID that ties one visitor's views and clicks together.
+
+2. `godamVideoSeen:<video>` (local storage, kept until deleted): counts a viewer once per video.
+
+3. `godamLayerInteractions` (session storage, kept until the tab closes): holds layer clicks until they are sent.
+
+With a consent banner that supports the WP Consent API, nothing is stored or sent until the visitor gives "statistics" consent, and these items are deleted if they withdraw it. Turning "Track visitors" off in GoDAM > Settings > General stops all of it for every visitor.
 
 Service Provider: analytics.godam.io
 

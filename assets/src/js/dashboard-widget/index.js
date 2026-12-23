@@ -19,7 +19,7 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 /**
  * Internal dependencies
  */
-import { playsMilestone, roundWatchTime, scaleBars } from './utils';
+import { failureMessage, playsMilestone, roundWatchTime, scaleBars } from './utils';
 
 const config = window.godamDashboardWidget || {};
 
@@ -447,19 +447,11 @@ async function load( root ) {
 	root.setAttribute( 'aria-busy', 'false' );
 
 	if ( ! summary || 'success' !== summary.status ) {
-		// Only an analytics outage (or no response) is known not to affect playback.
-		const serviceDown = ! summary || 'microservice_error' === summary.errorType;
-
 		// The section stays, with the placeholders cleared, to say what happened.
 		renderTiles( root, {}, [] );
 		renderChart( root, [], false );
 		renderTopVideos( root, [], false );
-		showStatus(
-			status,
-			serviceDown
-				? __( 'GoDAM analytics is unavailable right now. Your videos keep playing as usual.', 'godam' )
-				: __( 'GoDAM analytics could not load right now.', 'godam' ),
-		);
+		showStatus( status, failureMessage( summary, !! config.canManage ) );
 		showWatching( root, true );
 		return;
 	}

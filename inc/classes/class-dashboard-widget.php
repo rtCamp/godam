@@ -350,6 +350,8 @@ class Dashboard_Widget {
 				// The GoDAM Dashboard holds the setup checklist for a site with no plays yet.
 				// Only users who can open it get this script (see the check above).
 				'setupUrl'   => admin_url( 'admin.php?page=rtgodam' ),
+				// wp_localize_script() turns false into '', which the script reads as false.
+				'canManage'  => current_user_can( 'manage_options' ),
 			)
 		);
 	}

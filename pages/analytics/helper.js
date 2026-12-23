@@ -2,7 +2,9 @@
 /**
  * Internal dependencies
  */
+import { restFetch } from '../utils/rest-api';
 import { d3CountryToIso } from './countryFlagMapping';
+import { viewsByShape } from './worldShapes';
 import ViewIcon from '../../assets/src/images/views.svg';
 import DurationIcon from '../../assets/src/images/duration.svg';
 
@@ -40,13 +42,12 @@ export async function fetchAnalyticsData( videoId, siteUrl ) {
 		} );
 
 		const restUrl = window.godamRestRoute?.url || '/wp-json/';
-		const response = await fetch(
+		const response = await restFetch(
 			`${ restUrl }godam/v1/analytics/fetch?${ params.toString() }`,
 			{
 				method: 'GET',
 				headers: {
 					'Content-Type': 'application/json',
-					'X-WP-Nonce': window.wpApiSettings.nonce,
 				},
 			},
 		);
@@ -249,21 +250,20 @@ export function generateCountryHeatmap(
 		.style( 'pointer-events', 'none' )
 		.style( 'z-index', '100' );
 
-	const maxViews = d3.max( countryDataArray, ( d ) => d.views );
+	// The colour scale tops out at the busiest shape on the map. Shares still
+	// count "Unknown", so the list adds up to 100% of plays.
+	const shapeViews = viewsByShape( countryData );
+	const maxViews = d3.max( Array.from( shapeViews.values() ), ( d ) => d.views ) || 0;
 	const totalViews = d3.sum( countryDataArray, ( d ) => d.views );
 
 	// Load and render the map
-	d3.json(
-		'https://raw.githubusercontent.com/holtzy/D3-graph-gallery/master/DATA/world.geojson',
-	).then( ( worldData ) => {
+	d3.json( godamPluginData.worldMapUrl ).then( ( worldData ) => {
 		const colorScale = d3
 			.scaleSequential()
 			.domain( [ 0, maxViews ] )
 			.interpolator( ( t ) => d3.interpolateRgb( '#ddd', getGodamAccent() )( t ) );
 
-		const features = worldData.features.filter(
-			( f ) => f.properties.name !== 'Antarctica',
-		);
+		const features = worldData.features;
 
 		const projection = d3.geoEquirectangular();
 
@@ -283,16 +283,13 @@ export function generateCountryHeatmap(
 			.append( 'path' )
 			.attr( 'd', path )
 			.attr( 'fill', ( d ) => {
-				const countryName = d.properties.name;
-				return countryData[ countryName ]
-					? colorScale( countryData[ countryName ] )
-					: '#ddd';
+				const views = shapeViews.get( d.properties.name )?.views;
+				return views ? colorScale( views ) : '#ddd';
 			} )
 			.attr( 'stroke', 'none' )
 			.attr( 'stroke-width', 0 )
 			.on( 'mouseover', function( event, d ) {
-				const countryName = d.properties.name;
-				const views = countryData[ countryName ];
+				const { country, views } = shapeViews.get( d.properties.name ) || {};
 				const [ x, y ] = d3.pointer( event, container.node() );
 
 				if ( views ) {
@@ -308,7 +305,7 @@ export function generateCountryHeatmap(
 						.html(
 							`
 							<div style="text-align:center; font-family:Arial,sans-serif">
-								<strong>${ countryName }</strong><br/>
+								<strong>${ country }</strong><br/>
 								<svg width="50" height="50">
 								<!-- background circle -->
 								<circle cx="25" cy="25" r="${ radius }"
@@ -347,10 +344,8 @@ export function generateCountryHeatmap(
 			} )
 			.on( 'mouseout', function( event, d ) {
 				tooltip.style( 'display', 'none' );
-				const countryName = d.properties.name;
-				const orig = countryData[ countryName ]
-					? colorScale( countryData[ countryName ] )
-					: '#ddd';
+				const views = shapeViews.get( d.properties.name )?.views;
+				const orig = views ? colorScale( views ) : '#ddd';
 				d3.select( this )
 					.attr( 'stroke', 'none' )
 					.attr( 'stroke-width', 0 )

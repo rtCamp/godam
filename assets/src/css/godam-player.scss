@@ -11,6 +11,7 @@
 // CF7 Form style.
 @use "./cf7-godam-theme";
 @use './variables';
+@use './touch-controls' as touch;
 
 // Video engagement styles.
 @use "./video-engagement";
@@ -1845,6 +1846,83 @@ body.godam-share-modal-open {
 
 		.vjs-menu-content {
 			max-height: 120px !important;
+		}
+	}
+}
+
+/*
+ * Touch devices: bigger tap targets and a little room around the bottom-row
+ * controls. Gated on a coarse pointer so mouse users keep the current layout.
+ */
+@media (pointer: coarse) {
+
+	.video-js {
+
+		// Narrow player: the absolutely positioned mobile layout above.
+		@container godam-player-default-skin (max-width: 480px) {
+
+			.vjs-control-bar {
+				height: 7em !important;
+
+				.vjs-play-control,
+				.vjs-volume-panel,
+				.vjs-mute-control,
+				.vjs-fullscreen-control,
+				.vjs-settings-button,
+				.vjs-quality-menu-wrapper {
+					height: touch.$control-height !important;
+					width: touch.$control-width !important;
+				}
+
+				.vjs-play-control {
+					left: touch.$edge-inset;
+				}
+
+				.vjs-volume-panel {
+					left: touch.$edge-inset + touch.$control-width;
+				}
+
+				.vjs-fullscreen-control {
+					right: touch.right-slot(0);
+				}
+
+				.vjs-settings-button {
+					right: touch.right-slot(1);
+				}
+
+				.vjs-quality-menu-wrapper {
+					right: touch.right-slot(2);
+				}
+
+				.vjs-time-control {
+					height: touch.$control-height;
+					line-height: touch.$control-height;
+				}
+
+				.vjs-icon-placeholder::before {
+					line-height: touch.$icon-line-height;
+				}
+			}
+
+			.vjs-control-bar > .vjs-subs-caps-button.vjs-control {
+				right: touch.right-slot(3);
+				height: touch.$control-height !important;
+				width: touch.$control-width;
+			}
+		}
+
+		// Wider player (tablets): the regular single-row control bar.
+		@container godam-player-default-skin (min-width: 481px) {
+
+			@include touch.control-row;
+		}
+	}
+
+	// Keep captions above the taller narrow control bar.
+	@container godam-player-default-skin (max-width: 480px) {
+
+		.easydam-video-container .video-js .vjs-text-track-display {
+			bottom: 7em !important;
 		}
 	}
 }

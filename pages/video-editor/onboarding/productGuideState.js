@@ -8,6 +8,11 @@
  * writes go through the REST endpoint.
  */
 
+/**
+ * Internal dependencies
+ */
+import { restFetch } from '../../utils/rest-api';
+
 const restURL = window.godamRestRoute?.url || window.wpApiSettings?.root || '/wp-json/';
 
 const ENDPOINT = 'godam/v1/onboarding/product-guide';
@@ -52,11 +57,10 @@ export const setProductGuideState = async ( status ) => {
 	cachedState = status;
 
 	try {
-		await fetch( window.pathJoin( [ restURL, ENDPOINT ] ), {
+		await restFetch( window.pathJoin( [ restURL, ENDPOINT ] ), {
 			method: 'POST',
 			headers: {
 				'Content-Type': 'application/json',
-				'X-WP-Nonce': window?.videoData?.nonce || window?.wpApiSettings?.nonce,
 			},
 			body: JSON.stringify( { status } ),
 		} );

@@ -603,6 +603,7 @@ class Media_Library_Ajax {
 			delete_post_meta( $attachment_id, 'rtgodam_transcoding_error_msg' );
 			delete_post_meta( $attachment_id, 'rtgodam_transcoding_error_code' );
 			delete_post_meta( $attachment_id, 'rtgodam_transcoding_error_detail' );
+			delete_post_meta( $attachment_id, 'rtgodam_transcoding_failure_reason' );
 			rtgodam_remove_from_retry_queue( $attachment_id );
 		}
 		// Central refused the job on purpose (4xx): record why, so the file says so.
@@ -834,7 +835,16 @@ class Media_Library_Ajax {
 			// For the attachment details panel: offer the plan page when that's the fix, and a
 			// retranscode button to whoever the retranscode route lets in.
 			$response['transcoding_error_needs_plan'] = rtgodam_refusal_needs_plan( get_post_meta( $attachment->ID, 'rtgodam_transcoding_error_detail', true ) );
-			$response['transcoding_can_retranscode']  = current_user_can( 'edit_others_posts' );
+			$response['transcoding_can_retranscode']  = current_user_can( 'edit_others_posts' ) || $can_edit;
+		}
+
+		// Why any failed or stuck file is in that state and what to do next, for the grid
+		// item and the attachment details panel. Always the plugin's own wording.
+		$transcoding_failure = rtgodam_get_transcoding_failure_for_display( $attachment->ID );
+
+		if ( ! empty( $transcoding_failure ) ) {
+			$response['transcoding_failure']         = $transcoding_failure;
+			$response['transcoding_can_retranscode'] = current_user_can( 'edit_others_posts' );
 		}
 
 		$godam_original_id = get_post_meta( $attachment->ID, '_godam_original_id', true );
@@ -1128,8 +1138,11 @@ class Media_Library_Ajax {
 	}
 
 	/**
-	 * Replace an existing WordPress media attachment with a file from an external URL,
-	 * using the WordPress Filesystem API.
+	 * Replace an existing WordPress media attachment with an MP4 file from a GoDAM
+	 * Central host, using the WordPress Filesystem API.
+	 *
+	 * The file is stored under a name made here, and an existing file is only
+	 * overwritten when it is this attachment's own.
 	 *
 	 * @since 1.4.2
 	 *
@@ -1141,6 +1154,10 @@ class Media_Library_Ajax {
 	private function godam_replace_attachment_with_external_file( $attachment_id, $file_url = '' ) {
 		if ( ! $attachment_id || ! $this->is_valid_url( $file_url ) ) {
 			return new \WP_Error( 'invalid_input', __( 'Invalid attachment ID or URL.', 'godam' ) );
+		}
+
+		if ( ! rtgodam_is_transcoder_file_url( $file_url ) ) {
+			return new \WP_Error( 'invalid_host', __( 'The file is not on a host GoDAM serves files from.', 'godam' ) );
 		}
 
 		/**
@@ -1184,13 +1201,31 @@ class Media_Library_Ajax {
 				return $temp_file;
 			}
 
-			// Prepare new file path in uploads.
+			// Prepare new file path in uploads. The name comes from the attachment's current file, or the URL when it has none, with an .mp4 extension.
 			$upload_dir   = wp_upload_dir();
-			$new_filename = wp_basename( wp_parse_url( $file_url, PHP_URL_PATH ) );
+			$current_file = get_attached_file( $attachment_id );
+			$name_source  = $current_file ? $current_file : rawurldecode( wp_basename( (string) wp_parse_url( $file_url, PHP_URL_PATH ) ) );
+			$new_filename = sanitize_file_name( pathinfo( wp_basename( $name_source ), PATHINFO_FILENAME ) . '.mp4' );
 			$new_filepath = trailingslashit( $upload_dir['path'] ) . $new_filename;
 
+			// Only the attachment's own file is overwritten; any other file keeps its name and the new one gets a free one.
+			$replaces_own_file = $current_file && wp_normalize_path( $current_file ) === wp_normalize_path( $new_filepath );
+
+			if ( ! $replaces_own_file ) {
+				$new_filename = wp_unique_filename( $upload_dir['path'], $new_filename );
+				$new_filepath = trailingslashit( $upload_dir['path'] ) . $new_filename;
+			}
+
+			// Only an MP4 replaces the attachment's file.
+			$filetype = wp_check_filetype_and_ext( $temp_file, $new_filename );
+
+			if ( 'video/mp4' !== $filetype['type'] ) {
+				$wp_filesystem->delete( $temp_file );
+				return new \WP_Error( 'invalid_file_type', __( 'The downloaded file is not an MP4 video.', 'godam' ) );
+			}
+
 			// Move temp file into uploads with WP_Filesystem.
-			$moved = $wp_filesystem->move( $temp_file, $new_filepath, true );
+			$moved = $wp_filesystem->move( $temp_file, $new_filepath, $replaces_own_file );
 
 			if ( ! $moved ) {
 				$wp_filesystem->delete( $temp_file );
@@ -1201,15 +1236,12 @@ class Media_Library_Ajax {
 			update_attached_file( $attachment_id, $new_filepath );
 
 			// update mime type.
-			$filetype = wp_check_filetype( $new_filename, null );
-			if ( $filetype['type'] ) {
-				wp_update_post(
-					array(
-						'ID'             => $attachment_id,
-						'post_mime_type' => $filetype['type'],
-					)
-				);
-			}
+			wp_update_post(
+				array(
+					'ID'             => $attachment_id,
+					'post_mime_type' => $filetype['type'],
+				)
+			);
 
 			// Regenerate metadata.
 			$metadata = wp_generate_attachment_metadata( $attachment_id, $new_filepath );
@@ -1582,6 +1614,82 @@ class Media_Library_Ajax {
 	}
 
 	/**
+	 * Build an image's srcset from its GoDAM CDN sizes, with WordPress core's rules.
+	 *
+	 * Like core's `wp_calculate_image_srcset()`, a size is listed only when it has the
+	 * shape of the image being shown (`wp_image_matches_ratio()`), so a square crop is
+	 * never offered for a landscape or portrait image and stretched to fit. Sizes wider
+	 * than `max_srcset_image_width` are left out. The full-size CDN file is added too:
+	 * the CDN's sizes can stop at 768px, and without the full file a large or high-DPI
+	 * screen could only get the 768px copy.
+	 *
+	 * @since 2.11.0
+	 *
+	 * @param array $rtgodam_image_sizes CDN size map keyed by size name.
+	 * @param array $size_array          The displayed size as [width, height].
+	 * @param array $image_meta          The image meta data.
+	 * @param int   $attachment_id       The image attachment ID.
+	 *
+	 * @return array|false Sources keyed by width, or false when fewer than two fit.
+	 */
+	private function build_cdn_srcset_sources( $rtgodam_image_sizes, $size_array, $image_meta, $attachment_id ) {
+		$shown_width  = isset( $size_array[0] ) ? absint( $size_array[0] ) : 0;
+		$shown_height = isset( $size_array[1] ) ? absint( $size_array[1] ) : 0;
+		if ( ! $shown_width || ! $shown_height ) {
+			return false;
+		}
+
+		/** This filter is documented in wp-includes/media.php */
+		$max_width = apply_filters( 'max_srcset_image_width', 2048, $size_array );
+
+		$candidates = array_values( $rtgodam_image_sizes );
+
+		// The full-size file on the CDN.
+		$full_url = get_post_meta( $attachment_id, 'rtgodam_transcoded_url', true );
+		if ( ! empty( $full_url ) && ! empty( $image_meta['width'] ) && ! empty( $image_meta['height'] ) ) {
+			$candidates[] = array(
+				'url'    => $full_url,
+				'width'  => $image_meta['width'],
+				'height' => $image_meta['height'],
+			);
+		}
+
+		// Keyed by width to deduplicate, as core does.
+		$sources = array();
+		foreach ( $candidates as $candidate ) {
+			if ( ! is_array( $candidate ) || empty( $candidate['url'] ) ) {
+				continue;
+			}
+
+			$width  = absint( $candidate['width'] ?? 0 );
+			$height = absint( $candidate['height'] ?? 0 );
+
+			// A size of unknown shape could be a crop, so it is left out.
+			if ( ! $width || ! $height || isset( $sources[ $width ] ) ) {
+				continue;
+			}
+
+			// Core keeps the size being shown even when it is wider than the limit.
+			if ( $max_width && $width > $max_width && $width !== $shown_width ) {
+				continue;
+			}
+
+			if ( ! wp_image_matches_ratio( $shown_width, $shown_height, $width, $height ) ) {
+				continue;
+			}
+
+			$sources[ $width ] = array(
+				'url'        => esc_url( $candidate['url'] ),
+				'descriptor' => 'w',
+				'value'      => $width,
+			);
+		}
+
+		// Core prints a srcset only when there is more than one source.
+		return count( $sources ) > 1 ? $sources : false;
+	}
+
+	/**
 	 * Filter srcset calculation for virtual media to use full URLs.
 	 *
 	 * @since 1.5.0
@@ -1627,25 +1735,7 @@ class Media_Library_Ajax {
 			// If rtgodam_image_sizes meta exists, use it to build the srcset.
 			// This is the case for GoDAM-managed images which may not be virtual but still need correct srcset URLs.
 			if ( ! empty( $rtgodam_image_sizes ) ) {
-
-				// Prepare new sources array based on rtgodam_image_sizes meta.
-				// Keyed by width to deduplicate and match WordPress's expected format.
-				$new_sources = array();
-				foreach ( $rtgodam_image_sizes as $image_size ) {
-					// Skip entries that do not have a valid URL or width to avoid invalid srcset entries.
-					if ( empty( $image_size['url'] ) || empty( $image_size['width'] ) ) {
-						continue;
-					}
-
-					$width                 = intval( $image_size['width'] );
-					$new_sources[ $width ] = array(
-						'url'        => esc_url( $image_size['url'] ),
-						'descriptor' => 'w',
-						'value'      => $width,
-					);
-				}
-
-				$sources = $new_sources;
+				$sources = $this->build_cdn_srcset_sources( $rtgodam_image_sizes, $size_array, $image_meta, $attachment_id );
 			} elseif ( ! empty( $godam_original_id ) ) {
 				// Compatibility handling for virtual media created before GoDAM image sizes meta was implemented.
 				// In this case, we will reconstruct the URLs based on the original image URL and the file names in the sources array.

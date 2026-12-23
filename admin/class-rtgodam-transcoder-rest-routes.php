@@ -132,6 +132,17 @@ class RTGODAM_Transcoder_Rest_Routes extends WP_REST_Controller {
 					),
 
 					/*
+					 * Why an accepted job failed (oom, timeout, download, transcode, upload,
+					 * license, storage_limit, unknown). Safe to show, unlike error_msg: see
+					 * rtgodam_get_transcoding_failure_reasons().
+					 */
+					'failure_reason'        => array(
+						'required'          => false,
+						'type'              => 'string',
+						'sanitize_callback' => 'sanitize_key',
+					),
+
+					/*
 					 * The converted preview PDF for a `document` job. Read from the top-level
 					 * field rather than from files['preview_pdf']: the callback is form-encoded,
 					 * and a nested array does not survive that encoding reliably.
@@ -187,6 +198,12 @@ class RTGODAM_Transcoder_Rest_Routes extends WP_REST_Controller {
 						'required'          => true,
 						'type'              => 'string',
 						'sanitize_callback' => 'sanitize_text_field',
+					),
+					// JSON list of every caption track on the job. Sent by Central
+					// since multilingual captions; older Central versions omit it.
+					'caption_tracks'       => array(
+						'required' => false,
+						'type'     => 'string',
 					),
 				),
 			)
@@ -277,6 +294,7 @@ class RTGODAM_Transcoder_Rest_Routes extends WP_REST_Controller {
 		$file_status = $request->get_param( 'file_status' );
 		$error_msg   = $request->get_param( 'error_msg' );
 		$error_code  = $request->get_param( 'error_code' );
+		$reason      = $request->get_param( 'failure_reason' );
 		$job_for     = $request->get_param( 'job_for' );
 		$thumbnail   = $request->get_param( 'thumbnail' );
 		$format      = $request->get_param( 'format' );
@@ -316,6 +334,12 @@ class RTGODAM_Transcoder_Rest_Routes extends WP_REST_Controller {
 					 */
 					if ( ! empty( $error_code ) ) {
 						update_post_meta( $failed_id, 'rtgodam_transcoding_error_code', sanitize_text_field( $error_code ) );
+					}
+
+					// What the media library shows. Central's error_msg above is for support only.
+					// An empty reason (an older Central) keeps one the status callback saved.
+					if ( ! empty( $failed_id ) && is_numeric( $failed_id ) ) {
+						rtgodam_save_transcoding_failure_reason( $failed_id, $reason );
 					}
 				} finally {
 					do_action( 'rtgodam_after_attachment_lookup' );
@@ -563,6 +587,10 @@ class RTGODAM_Transcoder_Rest_Routes extends WP_REST_Controller {
 				// Setting the transcoded Image URL.
 				update_post_meta( $attachment_id, 'rtgodam_transcoded_url', esc_url_raw( $post_array['download_url'] ) ); // godam-coverage-ignore -- handle_wp_media_transcoding_callback(): covered transitively — caller (handle_callback) wraps the entire call in try/finally.
 
+				// The size of the image now at that URL. Saved before the subsize request,
+				// which can return early.
+				$this->save_served_image_dimensions( $attachment_id, $post_array );
+
 				// Request CDN image subsizes and store them in dedicated meta.
 				// This is a secondary async operation; a failure here must not cause a 500 response
 				// to GoDAM Central, which would mark the already-completed transcoding job as failed.
@@ -606,6 +634,94 @@ class RTGODAM_Transcoder_Rest_Routes extends WP_REST_Controller {
 		$this->rtgodam_transcoder_handler->update_usage( $this->rtgodam_transcoder_handler->api_key );
 
 		return $attachment_id;
+	}
+
+	/**
+	 * Save the width and height of the image GoDAM now serves for an attachment.
+	 *
+	 * WordPress's own attachment metadata describes the file uploaded to WordPress. After the
+	 * image is replaced in GoDAM, the served image can have a different size, and WordPress
+	 * keeps the old one. The GoDAM Image block reads this meta to print the right size.
+	 *
+	 * Deleted when the callback carries no size, so a size from an earlier version is never
+	 * printed for a newer image.
+	 *
+	 * @since 2.11.1
+	 *
+	 * @param int   $attachment_id Attachment ID.
+	 * @param array $params        Transcoder callback parameters.
+	 * @return void
+	 */
+	private function save_served_image_dimensions( $attachment_id, $params ) {
+		$dimensions = $this->get_served_image_dimensions( $params );
+
+		if ( empty( $dimensions ) ) {
+			delete_post_meta( $attachment_id, 'rtgodam_image_dimensions' ); // godam-coverage-ignore -- save_served_image_dimensions(): called only from handle_wp_media_transcoding_callback(), whose caller (handle_callback) wraps the entire call in try/finally.
+			return;
+		}
+
+		update_post_meta( $attachment_id, 'rtgodam_image_dimensions', $dimensions ); // godam-coverage-ignore -- save_served_image_dimensions(): called only from handle_wp_media_transcoding_callback(), whose caller (handle_callback) wraps the entire call in try/finally.
+	}
+
+	/**
+	 * The width and height of the image a transcoder callback is about.
+	 *
+	 * Read from top-level `width` and `height` when the callback has them. Otherwise from
+	 * `version_history`, where GoDAM Central saves the current version's size before it sends
+	 * the callback: `{"current_version": 3, "versions": {"3": {"width": 2560, "height": 1800}}}`.
+	 * It arrives as a JSON string, or as an array when the callback body is JSON.
+	 *
+	 * @since 2.11.1
+	 *
+	 * @param array $params Transcoder callback parameters.
+	 * @return array{width: int, height: int}|array Empty when no positive width and height are found.
+	 */
+	private function get_served_image_dimensions( $params ) {
+		$dimensions = $this->positive_dimensions( $params );
+		if ( ! empty( $dimensions ) ) {
+			return $dimensions;
+		}
+
+		$history = isset( $params['version_history'] ) ? $params['version_history'] : null;
+		if ( is_string( $history ) ) {
+			$history = json_decode( $history, true );
+		}
+		if ( ! is_array( $history ) || empty( $history['versions'] ) || ! is_array( $history['versions'] ) ) {
+			return array();
+		}
+
+		// Central treats anything that is not a positive integer as version 1.
+		$current = isset( $history['current_version'] ) ? $history['current_version'] : 1;
+		$current = ( is_int( $current ) || ( is_string( $current ) && preg_match( '/^\d+$/', $current ) ) ) ? (int) $current : 1;
+		if ( $current < 1 ) {
+			$current = 1;
+		}
+
+		$version = isset( $history['versions'][ (string) $current ] ) ? $history['versions'][ (string) $current ] : null;
+
+		return is_array( $version ) ? $this->positive_dimensions( $version ) : array();
+	}
+
+	/**
+	 * The `width` and `height` of an array, when both are positive integers.
+	 *
+	 * @since 2.11.1
+	 *
+	 * @param array $source Array that may hold `width` and `height`.
+	 * @return array{width: int, height: int}|array Empty when either is missing or not positive.
+	 */
+	private function positive_dimensions( $source ) {
+		$width  = isset( $source['width'] ) && is_numeric( $source['width'] ) ? (int) $source['width'] : 0;
+		$height = isset( $source['height'] ) && is_numeric( $source['height'] ) ? (int) $source['height'] : 0;
+
+		if ( $width < 1 || $height < 1 ) {
+			return array();
+		}
+
+		return array(
+			'width'  => $width,
+			'height' => $height,
+		);
 	}
 
 	/**
@@ -655,9 +771,20 @@ class RTGODAM_Transcoder_Rest_Routes extends WP_REST_Controller {
 
 			// If status is "Transcribed", save the transcript path.
 			if ( 'Transcribed' === $transcription_status ) {
-				// Save transcript path as post meta.
-				// The transcript_path parameter is already sanitized by the REST API framework via esc_url_raw sanitize_callback.
-				update_post_meta( $attachment_id, 'rtgodam_transcript_path', $transcript_path );
+				$caption_tracks = json_decode( (string) $request->get_param( 'caption_tracks' ), true );
+
+				if ( is_array( $caption_tracks ) ) {
+					// On a video with several audio tracks, `transcript_path` is the
+					// track that just finished, which may not be the default
+					// language. Cache the default caption from the full list instead,
+					// and leave a transcript the user uploaded in WordPress alone.
+					\RTGODAM\Inc\REST_API\Transcription::sync_cached_transcript( (int) $attachment_id, $caption_tracks, false );
+				} elseif ( \RTGODAM\Inc\REST_API\Transcription::takes_central_transcript( get_post_meta( $attachment_id, 'rtgodam_transcript_path', true ), get_post_meta( $attachment_id, 'rtgodam_transcript_source', true ) ) ) {
+					// Older Central: only the one transcript path is sent.
+					// The transcript_path parameter is already sanitized by the REST API framework via esc_url_raw sanitize_callback.
+					update_post_meta( $attachment_id, 'rtgodam_transcript_path', $transcript_path );
+					update_post_meta( $attachment_id, 'rtgodam_transcript_source', \RTGODAM\Inc\REST_API\Transcription::SOURCE_CENTRAL );
+				}
 
 				return new WP_REST_Response(
 					array(
@@ -682,13 +809,33 @@ class RTGODAM_Transcoder_Rest_Routes extends WP_REST_Controller {
 	}
 
 	/**
+	 * Get the API key a callback request carries in its body.
+	 *
+	 * GoDAM Central posts the key in the request body, so only the body is read.
+	 * A key in the URL is not accepted, since URLs end up in server logs.
+	 *
+	 * @since 2.7.0
+	 *
+	 * @param WP_REST_Request $request The request object.
+	 * @return string The key, or an empty string when the body has none.
+	 */
+	private function get_callback_api_key( $request ) {
+		$body_params = $request->get_body_params();
+		$json_params = $request->get_json_params();
+
+		$api_key = $body_params['api_key'] ?? ( is_array( $json_params ) ? ( $json_params['api_key'] ?? '' ) : '' );
+
+		return is_string( $api_key ) ? sanitize_text_field( $api_key ) : '';
+	}
+
+	/**
 	 * Verify callback permission by checking API key.
 	 *
 	 * @param WP_REST_Request $request The request object.
 	 * @return bool|WP_Error True if permission granted, WP_Error otherwise.
 	 */
 	public function verify_callback_permission( $request ) {
-		$provided_api_key = $request->get_param( 'api_key' );
+		$provided_api_key = $this->get_callback_api_key( $request );
 		$stored_api_key   = get_option( 'rtgodam-api-key' );
 
 		// Validate API Key.
@@ -700,7 +847,7 @@ class RTGODAM_Transcoder_Rest_Routes extends WP_REST_Controller {
 			return new WP_Error( 'forbidden', __( 'API key not configured on the site.', 'godam' ), array( 'status' => 403 ) );
 		}
 
-		if ( $provided_api_key !== $stored_api_key ) {
+		if ( ! hash_equals( (string) $stored_api_key, $provided_api_key ) ) {
 			return new WP_Error( 'forbidden', __( 'Invalid API key.', 'godam' ), array( 'status' => 403 ) );
 		}
 

@@ -1,3 +1,5 @@
+@use './touch-controls' as touch;
+
 .godam-minimal-skin {
 	container-type: inline-size;
 	container-name: godam-player-minimal-skin;
@@ -208,6 +210,75 @@
 				.vjs-menu-item-text span {
 					display: flex;
 				}
+			}
+		}
+	}
+}
+
+/*
+ * Touch devices: bigger tap targets and a little room around the bottom-row
+ * controls. Gated on a coarse pointer so mouse users keep the current layout.
+ * The play and skip buttons sit in the middle of the video and keep their size.
+ */
+@media (pointer: coarse) {
+
+	.godam-minimal-skin {
+
+		@container godam-player-minimal-skin (max-width: 480px) {
+
+			.video-js .vjs-control-bar {
+				height: 7em !important;
+
+				.vjs-volume-panel,
+				.vjs-mute-control,
+				.vjs-fullscreen-control,
+				.vjs-settings-button,
+				.vjs-subs-caps-button {
+					height: touch.$control-height !important;
+					width: touch.$control-width !important;
+
+					.vjs-icon-placeholder::before {
+						line-height: touch.$icon-line-height;
+					}
+				}
+
+				.vjs-fullscreen-control {
+					right: touch.right-slot(0);
+				}
+
+				.vjs-settings-button {
+					right: touch.right-slot(1);
+				}
+
+				.vjs-subs-caps-button {
+					right: touch.right-slot(2) !important;
+				}
+
+				.vjs-volume-panel {
+					right: touch.right-slot(3);
+				}
+
+				&:has(.vjs-subs-caps-button.vjs-hidden) .vjs-volume-panel {
+					right: touch.right-slot(2);
+				}
+			}
+
+			.video-js .vjs-control-bar > .vjs-subs-caps-button.vjs-control {
+				right: touch.right-slot(2);
+				height: touch.$control-height !important;
+			}
+
+			// Keep captions above the taller control bar.
+			.vjs-text-track-display {
+				bottom: 7em !important;
+			}
+		}
+
+		@container godam-player-minimal-skin (min-width: 481px) {
+
+			.video-js {
+
+				@include touch.control-row;
 			}
 		}
 	}

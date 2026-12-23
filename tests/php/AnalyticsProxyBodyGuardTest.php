@@ -181,10 +181,8 @@ class AnalyticsProxyBodyGuardTest extends TestCase {
 	}
 
 	/**
-	 * The same non-2xx guard on fetch_placement_funnels. Unlike the two proxies
-	 * above, this method's error branch returns status + message only (no
-	 * errorType), so the assertion is that it is an error carrying the upstream
-	 * detail rather than an empty `placement_funnels` success.
+	 * The same non-2xx guard on fetch_placement_funnels: an error carrying the
+	 * upstream detail rather than an empty `placement_funnels` success.
 	 */
 	public function test_fetch_placement_funnels_treats_non_2xx_as_error() {
 		$this->set_http_response( 503, '{"detail":"Service Unavailable"}' );
