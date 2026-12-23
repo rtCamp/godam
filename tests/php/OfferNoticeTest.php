@@ -5,8 +5,9 @@
  * Joel's rules from the 2.5.2 release thread: a WP-admin notice, only for free
  * and trial sites (never paid), gone after each offer ends, and a message
  * picked by the integrations the site uses. Black Friday and Cyber Monday runs
- * from November 13 to December 3 (the BFCM 2026 campaign doc). The Halloween 2026
- * campaign is removed: it ended on November 9 and must never show again.
+ * from November 13 to December 3 (the BFCM 2026 campaign doc), Christmas and New
+ * Year from December 23 to January 4. The Halloween 2026 campaign is removed: it
+ * ended on November 9 and must never show again.
  *
  * @package GoDAM
  */
@@ -310,6 +311,72 @@ class OfferNoticeTest extends TestCase {
 
 		// WordPress's do_action() passes '' to a one-argument callback: it must read the real clock, not fail.
 		$this->assertSame( 'success', $this->call_dismiss( '' ) );
+	}
+
+	public function test_the_holiday_offer_shows_from_the_first_second_of_december_23_to_the_last_of_january_4() {
+		foreach ( array( 'UTC', 'Asia/Kolkata', 'America/New_York' ) as $zone ) {
+			$timezone                            = new \DateTimeZone( $zone );
+			$GLOBALS['rtgodam_stub']['timezone'] = $timezone;
+
+			$at = static fn( $time ) => new \DateTime( $time, $timezone );
+
+			$this->assertNull( Offer_Notice::get_campaign( $at( '2026-12-22 23:59:59' ) ), $zone );
+			$this->assertFalse( Offer_Notice::should_show( $at( '2026-12-22 23:59:59' ), $this->user_data() ), $zone );
+			$this->assertTrue( Offer_Notice::should_show( $at( '2026-12-23 00:00:00' ), $this->user_data() ), $zone );
+			$this->assertTrue( Offer_Notice::should_show( $at( '2027-01-01 12:00:00' ), $this->user_data() ), $zone );
+			$this->assertTrue( Offer_Notice::should_show( $at( '2027-01-04 23:59:59' ), $this->user_data() ), $zone );
+			$this->assertFalse( Offer_Notice::should_show( $at( '2027-01-05 00:00:00' ), $this->user_data() ), $zone );
+			$this->assertFalse( Offer_Notice::should_show( $at( '2027-12-25 12:00:00' ), $this->user_data() ), $zone );
+			$this->assertSame( 'holiday-2026', Offer_Notice::get_campaign( $at( '2026-12-23 00:00:00' ) ), $zone );
+		}
+	}
+
+	public function test_a_black_friday_dismissal_does_not_hide_the_holiday_offer_and_its_own_dismissal_does() {
+		$this->stub_ajax();
+		$GLOBALS['rtgodam_stub']['nonce_ok'] = true;
+		$now                                 = $this->moment( '2026-12-25 12:00:00' );
+
+		$GLOBALS['rtgodam_stub']['options']['rtgodam_offer_bfcm_2026_dismissed'] = 1793170000;
+		$this->assertTrue( Offer_Notice::should_show( $now, $this->user_data() ) );
+
+		$GLOBALS['rtgodam_stub']['options'] = array();
+		$this->assertSame( 'success', $this->call_dismiss( $now ) );
+		$this->assertSame( array( 'rtgodam_offer_holiday_2026_dismissed' ), array_keys( $GLOBALS['rtgodam_stub']['options'] ) );
+		$this->assertFalse( Offer_Notice::should_show( $now, $this->user_data() ) );
+	}
+
+	public function test_a_paid_site_never_sees_the_holiday_offer() {
+		$this->connect( 'Starter', gmdate( 'Y-m-d H:i:s', time() + 300 * DAY_IN_SECONDS ) );
+
+		$this->assertFalse( Offer_Notice::should_show( $this->moment( '2026-12-25 12:00:00' ), $this->user_data() ) );
+	}
+
+	public function test_holiday_render_has_its_code_copy_pricing_link_and_decorative_art() {
+		$this->stub_render();
+
+		ob_start();
+		Offer_Notice::render( 'dashboard', $this->moment( '2026-12-25 12:00:00' ), $this->user_data() );
+		$html = ob_get_clean();
+
+		$this->assertStringContainsString( 'https://godam.io/pricing/?utm_source=godam-plugin&utm_medium=admin-notice&utm_campaign=holiday-2026&utm_content=dashboard-general', $html );
+		$this->assertStringContainsString( 'data-code="HOLIDAY50"', $html );
+		$this->assertStringContainsString( 'Christmas and New Year offer', $html );
+		$this->assertStringContainsString( 'This Christmas and New Year, get <span>50% off GoDAM</span>', $html );
+		$this->assertStringContainsString( 'Claim 50% off', $html );
+		$this->assertStringContainsString( 'Ends January 4 at 11:59 p.m. 50% off your first month or year on any plan.', $html );
+		$this->assertStringNotContainsString( 'Black Friday', $html );
+		// Sized in the markup, so a missing or stale admin.css cannot blow the drawing up to full width.
+		$this->assertStringContainsString( 'viewBox="0 0 380 186" width="380" height="186" aria-hidden="true"', $html );
+		$this->assertStringNotContainsString( '<img', $html );
+	}
+
+	public function test_every_campaign_has_its_own_copy() {
+		foreach ( array_keys( Offer_Notice::CAMPAIGNS ) as $key ) {
+			$copy = Offer_Notice::get_copy( $key );
+
+			$this->assertSame( array( 'eyebrow', 'title', 'highlight', 'claim', 'ends' ), array_keys( $copy ), $key );
+			$this->assertStringContainsString( '%s', $copy['title'], $key );
+		}
 	}
 
 	/**
