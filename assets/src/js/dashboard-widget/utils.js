@@ -101,5 +101,11 @@ export function failureMessage( summary, canManage ) {
 			: __( 'GoDAM analytics could not load. Ask a site administrator to check the API key in GoDAM Settings.', 'godam' );
 	}
 
+	if ( 'site_origin_unavailable' === summary.errorType ) {
+		return canManage
+			? __( 'GoDAM analytics could not load. Check the Site Address in Settings > General.', 'godam' )
+			: __( 'GoDAM analytics could not load. Ask a site administrator to check the Site Address in Settings > General.', 'godam' );
+	}
+
 	return __( 'GoDAM analytics could not load right now.', 'godam' );
 }

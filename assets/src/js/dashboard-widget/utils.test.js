@@ -111,6 +111,14 @@ describe( 'failureMessage', () => {
 			.toBe( 'GoDAM analytics could not load. Ask a site administrator to check the API key in GoDAM Settings.' );
 	} );
 
+	it( 'points to the Site Address when the site address could not be read', () => {
+		const summary = { status: 'error', errorType: 'site_origin_unavailable' };
+		expect( failureMessage( summary, true ) )
+			.toBe( 'GoDAM analytics could not load. Check the Site Address in Settings > General.' );
+		expect( failureMessage( summary, false ) )
+			.toBe( 'GoDAM analytics could not load. Ask a site administrator to check the Site Address in Settings > General.' );
+	} );
+
 	it( 'gives no reason for an error it does not know', () => {
 		expect( failureMessage( { status: 'error', errorType: 'something_new' }, true ) )
 			.toBe( 'GoDAM analytics could not load right now.' );
