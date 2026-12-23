@@ -13,8 +13,12 @@ Inputs (download into an empty directory first):
 ANALYTICS_NAMES names the drawn shapes whose Natural Earth / holtzy name differs from the name the
 analytics service sends. It wins over both inputs.
 
-Output: one `name` property per feature, Douglas-Peucker simplified (finer for India and its Kashmir
-neighbours), coordinates rounded to 3 decimals, exterior rings clockwise (d3), no Antarctica.
+Output: one `name` property per feature, coordinates rounded to 3 decimals, exterior rings clockwise
+(d3), no Antarctica. Borders are Douglas-Peucker simplified. A border two countries share is
+simplified once, at the finer of their tolerances, so neighbours always meet without gaps or overlaps.
+
+Islands too small to see are dropped. Land that touches another country is always kept. The build
+stops if a dropped polygon would end up drawn as part of another country, and lists the tiny ones that do.
 Python standard library only.
 """
 
@@ -22,14 +26,30 @@ import json
 import sys
 
 BASE_TOL = 0.15  # degrees, about 0.3 px on the 800 px wide map
-KASHMIR_TOL = 0.05  # India, China, Pakistan: keeps Shaksgam/Aksai Chin/PoK edges accurate
-KASHMIR_NAMES = ("India", "China", "Pakistan")
+FINE_TOL = 0.05
+# India, China, Pakistan: keeps Shaksgam/Aksai Chin/PoK edges accurate.
+# Malaysia: keeps its coast clear of Singapore.
+# Israel, West Bank (the service's name for Palestine): keeps Gaza and the coast next to it accurate.
+FINE_NAMES = ("India", "China", "Pakistan", "Israel", "West Bank", "Malaysia")
 MIN_AREA = BASE_TOL * BASE_TOL  # islands smaller than this (square degrees) are dropped
+# Islands kept although they are small: without its own shape, over a third of Singapore is drawn as Malaysia.
+KEPT_ISLANDS = ("Singapore",)
+# Places the analytics service has no name for. They are left blank.
+NOT_DRAWN = (
+    "Akrotiri Sovereign Base Area",
+    "Brazilian Island",
+    "Dhekelia Sovereign Base Area",
+    "US Naval Base Guantanamo Bay",
+)
+MAX_ELSEWHERE = 0.2  # share of a dropped polygon that may be drawn as another country
+MAX_ELSEWHERE_AREA = 0.005  # square degrees, about 60 km2: smaller ones are only listed
 CODE_KEYS = ("ADM0_A3", "ISO_A3", "GU_A3")
 NAME_KEYS = ("NAME", "ADMIN", "NAME_LONG")
 # Natural Earth ADM0_A3 -> the analytics service's name (see the docstring).
 ANALYTICS_NAMES = {
     "ALD": "Åland Islands",  # Natural Earth "Aland"
+    "MAC": "Macao",  # Natural Earth "Macao S.A.R"
+    "VAT": "Vatican City",  # Natural Earth "Vatican"
     "ATF": "French Southern Territories",  # holtzy "French Southern and Antarctic Lands"
     "HKG": "Hong Kong",  # Natural Earth "Hong Kong S.A.R."
     "SGS": "South Georgia and the South Sandwich Islands",  # Natural Earth "South Georgia and the Islands"
@@ -75,18 +95,46 @@ def douglas_peucker(pts, tol):
     return [p for p, k in zip(pts, keep, strict=True) if k]
 
 
-def simplify_ring(ring, tol):
+def edge(p, q):
+    """A border segment, the same whichever way round it is walked."""
+    a, b = tuple(p[:2]), tuple(q[:2])
+    return (a, b) if a < b else (b, a)
+
+
+def simplify_line(pts, tol):
+    """Simplify in one fixed direction, so both sides of a shared border get the same points."""
+    if tuple(pts[0]) <= tuple(pts[-1]):
+        return douglas_peucker(pts, tol)
+    return douglas_peucker(pts[::-1], tol)[::-1]
+
+
+def simplify_ring(ring, edge_users, tols):
+    """Simplify a closed ring. `edge_users` maps each segment to the polygons using it, `tols` those to tolerances."""
     r = ring[:-1] if ring[0] == ring[-1] else ring[:]
-    if len(r) < 3:
+    n = len(r)
+    if n < 3:
         return None
-    # Split the closed ring at the point farthest from the first, so DP has two anchors.
-    far = max(range(len(r)), key=lambda i: (r[i][0] - r[0][0]) ** 2 + (r[i][1] - r[0][1]) ** 2)
-    s = douglas_peucker(r[: far + 1], tol)[:-1] + douglas_peucker([*r[far:], r[0]], tol)[:-1]
+    users = [edge_users[edge(r[i], r[(i + 1) % n])] for i in range(n)]
+    # Cut the ring where the neighbour on the other side changes.
+    cuts = [i for i in range(n) if users[i] != users[i - 1]]
+    if len(cuts) < 2:
+        # An island, or one neighbour all the way round (an enclave): cut at two far apart points. For an
+        # enclave they must be points its neighbour's hole, which may start elsewhere, picks as well.
+        first = 0 if len(users[0]) == 1 else min(range(n), key=lambda i: tuple(r[i]))
+        far = max(range(n), key=lambda i: ((r[i][0] - r[first][0]) ** 2 + (r[i][1] - r[first][1]) ** 2, tuple(r[i])))
+        cuts = sorted({*cuts, first, far})
+    s = []
+    for k, start in enumerate(cuts):
+        end = cuts[(k + 1) % len(cuts)]
+        line = [r[i % n] for i in range(start, (end if end > start else end + n) + 1)]
+        s += simplify_line(line, min(tols[u] for u in users[start]))[:-1]
     out = []
     for x, y in s:
         p = [round(x, 3), round(y, 3)]
         if not out or p != out[-1]:
             out.append(p)
+    if out[0] == out[-1]:
+        out.pop()
     if len(out) < 3:
         return None
     out.append(out[0])
@@ -118,27 +166,37 @@ def feature_name(props, by_code, known_names):
     return props.get("ADMIN") or props.get("NAME")
 
 
-def simplify_feature(geom, tol):
-    raw = polygons(geom)
-    if not raw:
-        return []
-    biggest = max(raw, key=lambda pl: abs(area(pl[0])))
-    out = []
-    for pl in raw:
-        if pl is not biggest and abs(area(pl[0])) < MIN_AREA:
-            continue
-        ext = simplify_ring(pl[0], tol)
-        if not ext:
-            continue
-        rings = [orient(ext, True)]
-        for hole in pl[1:]:
-            if abs(area(hole)) < MIN_AREA:
-                continue
-            h = simplify_ring(hole, tol)
-            if h:
-                rings.append(orient(h, False))
-        out.append(rings)
-    return out
+def inside(polygon, x, y):
+    """Even-odd test over all rings, so a point in a hole is outside."""
+    hit = False
+    for ring in polygon:
+        for (xi, yi), (xj, yj) in zip(ring, ring[1:], strict=False):
+            if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi:
+                hit = not hit
+    return hit
+
+
+def bounds(ring):
+    xs, ys = [p[0] for p in ring], [p[1] for p in ring]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def sample_points(polygon, n=10):
+    x0, y0, x1, y1 = bounds(polygon[0])
+    grid = [(x0 + (x1 - x0) * (i + 0.5) / n, y0 + (y1 - y0) * (j + 0.5) / n) for i in range(n) for j in range(n)]
+    return [p for p in grid if inside(polygon, *p)]
+
+
+def drawn_elsewhere(name, polygon, drawn):
+    """How much of a source polygon ends up in another country's shape: {country: share}."""
+    x0, y0, x1, y1 = bounds(polygon[0])
+    near = [(n, p) for n, p, b in drawn if n != name and b[0] <= x1 and b[2] >= x0 and b[1] <= y1 and b[3] >= y0]
+    points = sample_points(polygon) if near else []
+    counts = {}
+    for x, y in points:
+        for other in {n for n, p in near if inside(p, x, y)}:
+            counts[other] = counts.get(other, 0) + 1
+    return {n: c / len(points) for n, c in counts.items()}
 
 
 def main(src, names_src, out_path):
@@ -149,19 +207,55 @@ def main(src, names_src, out_path):
     with open(src) as f:
         data = json.load(f)
 
-    merged = {}
+    source = []  # (name, polygon)
     for f in data["features"]:
-        props = f["properties"]
-        if props.get("ADMIN") == "Antarctica":
+        if f["properties"].get("ADMIN") != "Antarctica":
+            name = feature_name(f["properties"], by_code, known_names)
+            source += [(name, pl) for pl in polygons(f["geometry"])]
+
+    edge_users = {}
+    for i, (_, pl) in enumerate(source):
+        for ring in pl:
+            for p, q in zip(ring, ring[1:], strict=False):
+                edge_users[edge(p, q)] = edge_users.get(edge(p, q), frozenset()) | {i}
+
+    biggest = {}
+    for name, pl in source:
+        biggest[name] = max(biggest.get(name, 0), abs(area(pl[0])))
+    tols, has_neighbour = [], []
+    for i, (name, pl) in enumerate(source):
+        tol = FINE_TOL if name in FINE_NAMES else BASE_TOL
+        users = frozenset().union(*(edge_users[edge(p, q)] for ring in pl for p, q in zip(ring, ring[1:], strict=False)))
+        has_neighbour.append(any(source[u][0] != name for u in users))
+        # A small territory between its neighbours gets a tolerance it can survive.
+        small = has_neighbour[i] or name in KEPT_ISLANDS
+        tols.append(min(tol, abs(area(pl[0])) ** 0.5 / 8) if small else tol)
+
+    merged, dropped = {}, []
+    for i, (name, pl) in enumerate(source):
+        size = abs(area(pl[0]))
+        keep = has_neighbour[i] or size == biggest[name] or size >= MIN_AREA
+        ext = simplify_ring(pl[0], edge_users, tols) if keep and name not in NOT_DRAWN else None
+        if not ext:
+            dropped.append((name, pl))
             continue
-        name = feature_name(props, by_code, known_names)
-        polys = simplify_feature(f["geometry"], KASHMIR_TOL if name in KASHMIR_NAMES else BASE_TOL)
-        if not polys:
-            continue
-        if name in merged:
-            merged[name] += polys
-        else:
-            merged[name] = polys
+        holes = [simplify_ring(hole, edge_users, tols) for hole in pl[1:]]
+        merged.setdefault(name, []).append([orient(ext, True)] + [orient(h, False) for h in holes if h])
+
+    drawn = [(name, pl, bounds(pl[0])) for name, polys in merged.items() for pl in polys]
+    wrong = []
+    for name, pl in dropped:
+        shares = {} if name in NOT_DRAWN else drawn_elsewhere(name, pl, drawn)
+        if sum(shares.values()) >= MAX_ELSEWHERE:
+            where = f"{name} at {pl[0][0]}: " + ", ".join(f"{s:.0%} in {n}" for n, s in shares.items())
+            if abs(area(pl[0])) >= MAX_ELSEWHERE_AREA:
+                wrong.append(where)
+            else:
+                print(f"Tiny, drawn as another country: {where}", file=sys.stderr)
+    print(f"{len(dropped)} small polygons dropped", file=sys.stderr)
+    print("No shape: " + ", ".join(sorted({n for n, _ in dropped} - set(merged))), file=sys.stderr)
+    if wrong:
+        sys.exit("Dropped land drawn as part of another country:\n" + "\n".join(wrong))
 
     features = []
     for name in sorted(merged):

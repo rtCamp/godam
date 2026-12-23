@@ -18,7 +18,6 @@ const NO_PLAYS = '#ddd';
 const TOP_OF_SCALE = 'rgb(171, 58, 108)';
 
 const shapeNames = world.features.map( ( feature ) => feature.properties.name );
-const shapeNamed = ( name ) => world.features.find( ( feature ) => feature.properties.name === name );
 
 const renderMap = async ( countryViews ) => {
 	document.body.innerHTML = '<div id="map"></div><div id="table"></div>';
@@ -35,22 +34,34 @@ const tooltipFor = ( name ) => {
 };
 
 describe( 'world-countries.json', () => {
+	// "West Bank" is the analytics service's name for Palestine, Gaza included.
 	it.each( [
-		[ 'Gilgit', [ 74.31, 35.92 ] ],
-		[ 'Skardu', [ 75.63, 35.3 ] ],
-		[ 'Muzaffarabad', [ 73.47, 34.37 ] ],
-		[ 'Aksai Chin', [ 79.5, 35.2 ] ],
-		[ 'Leh', [ 77.58, 34.16 ] ],
-		[ 'Shaksgam', [ 76.5, 36.2 ] ],
-	] )( 'draws %s inside India only', ( place, point ) => {
+		[ 'Gilgit', 'India', [ 74.31, 35.92 ] ],
+		[ 'Skardu', 'India', [ 75.63, 35.3 ] ],
+		[ 'Muzaffarabad', 'India', [ 73.47, 34.37 ] ],
+		[ 'Aksai Chin', 'India', [ 79.5, 35.2 ] ],
+		[ 'Leh', 'India', [ 77.58, 34.16 ] ],
+		[ 'Shaksgam', 'India', [ 76.5, 36.2 ] ],
+		[ 'Islamabad', 'Pakistan', [ 73.05, 33.68 ] ],
+		[ 'Gaza City', 'West Bank', [ 34.46, 31.51 ] ],
+		[ 'Khan Yunis', 'West Bank', [ 34.31, 31.35 ] ],
+		[ 'Ramallah', 'West Bank', [ 35.2, 31.9 ] ],
+		[ 'Tel Aviv', 'Israel', [ 34.79, 32.08 ] ],
+		[ 'Ashkelon', 'Israel', [ 34.58, 31.67 ] ],
+		[ 'El Arish', 'Egypt', [ 33.8, 31.1 ] ],
+		[ 'Amman', 'Jordan', [ 35.93, 31.95 ] ],
+		[ 'Andorra la Vella', 'Andorra', [ 1.52, 42.5 ] ],
+		[ 'Singapore', 'Singapore', [ 103.82, 1.35 ] ],
+	] )( 'draws %s inside %s only', ( place, country, point ) => {
 		const owners = world.features
 			.filter( ( feature ) => d3.geoContains( feature, point ) )
 			.map( ( feature ) => feature.properties.name );
-		expect( owners ).toEqual( [ 'India' ] );
+		expect( owners ).toEqual( [ country ] );
 	} );
 
-	it( 'keeps Islamabad in Pakistan', () => {
-		expect( d3.geoContains( shapeNamed( 'Pakistan' ), [ 73.05, 33.68 ] ) ).toBe( true );
+	it( 'has no inside-out shape, which d3 would paint over the whole map', () => {
+		const insideOut = world.features.filter( ( feature ) => d3.geoArea( feature ) > Math.PI );
+		expect( insideOut ).toEqual( [] );
 	} );
 
 	it( 'names countries as the analytics service does, each once', () => {
