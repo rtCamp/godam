@@ -2,8 +2,8 @@
 
 ## v2.11.3 (December XX, 2026) ##
 
-- Feat: Free and trial sites see a Christmas and New Year offer notice on the GoDAM Dashboard and in the Media Library until January 4. It can be dismissed.
 - Security: Updated DOMPurify to 3.5.0, and updated build tools (websocket-driver, cross-spawn, ws, webpack-dev-middleware, protobufjs, terser) to close Dependabot alerts.
+- Tweak: Free and trial sites now see a Christmas and New Year offer in wp-admin, with 50% off the first month or year, until January 4.
 - Fix: When GoDAM's analytics service refuses a site's API key, Single Video Analytics and the GoDAM Dashboard now show the reason and a link to GoDAM Settings, instead of 0 plays or a blank page.
 - Fix: The Views by Location map in analytics now shows India's official border.
 
