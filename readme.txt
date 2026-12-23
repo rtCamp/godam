@@ -273,7 +273,7 @@ If your banner does not support the WP Consent API, add `add_filter( 'godam_visi
 
 == Changelog ==
 
-= v2.11.3 (December XX, 2026) =
+= v2.11.3 (December 23, 2026) =
 
 - Security: Updated DOMPurify to 3.5.0, and updated build tools (websocket-driver, cross-spawn, ws, webpack-dev-middleware, protobufjs, terser) to close Dependabot alerts.
 - Tweak: Free and trial sites now see a Christmas and New Year offer in wp-admin, with 50% off the first month or year, until January 4.
