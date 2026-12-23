@@ -2,8 +2,9 @@
 /**
  * The seasonal offer notice: who sees it, when, and which message.
  *
- * Joel's rules from the 2.5.2 release thread: a WP-admin notice, only for free
- * and trial sites (never paid), gone after each offer ends, and a message
+ * A WP-admin notice for sites without a working paid plan: no API key, an expired
+ * key, or the Free plan with its trial running or ended. Never on a paid site, or
+ * while GoDAM Central cannot be reached. Gone after each offer ends, with a message
  * picked by the integrations the site uses. Black Friday and Cyber Monday runs
  * from November 13 to December 3 (the BFCM 2026 campaign doc), Christmas and New
  * Year from December 23 to January 4. The Halloween 2026 campaign is removed: it
@@ -116,20 +117,29 @@ class OfferNoticeTest extends TestCase {
 	public function test_a_trial_site_sees_it() {
 		$this->connect( 'Free', gmdate( 'Y-m-d H:i:s', time() + 10 * DAY_IN_SECONDS ) );
 
-		$this->assertTrue( Offer_Notice::is_free_or_trial_site( $this->user_data() ) );
+		$this->assertTrue( Offer_Notice::is_offer_site( $this->user_data() ) );
 	}
 
 	public function test_a_paid_site_never_sees_it() {
 		$this->connect( 'Starter', gmdate( 'Y-m-d H:i:s', time() + 300 * DAY_IN_SECONDS ) );
 
-		$this->assertFalse( Offer_Notice::is_free_or_trial_site( $this->user_data() ) );
+		$this->assertFalse( Offer_Notice::is_offer_site( $this->user_data() ) );
 		$this->assertFalse( Offer_Notice::should_show( $this->moment( '2026-11-20 12:00:00' ), $this->user_data() ) );
 	}
 
-	public function test_a_connected_free_plan_whose_trial_has_ended_does_not_see_it() {
+	public function test_a_connected_free_plan_whose_trial_has_ended_sees_it() {
 		$this->connect( 'Free', gmdate( 'Y-m-d H:i:s', time() - DAY_IN_SECONDS ) );
 
-		$this->assertFalse( Offer_Notice::is_free_or_trial_site( $this->user_data() ) );
+		$this->assertTrue( Offer_Notice::is_offer_site( $this->user_data() ) );
+		$this->assertTrue( Offer_Notice::should_show( $this->moment( '2026-12-25 12:00:00' ), $this->user_data() ) );
+	}
+
+	public function test_a_valid_key_without_a_known_plan_does_not_see_it() {
+		$this->connect( '', '' );
+		$this->assertFalse( Offer_Notice::is_offer_site( $this->user_data() ) );
+
+		unset( $GLOBALS['rtgodam_stub']['user_data']['user_data'] );
+		$this->assertFalse( Offer_Notice::is_offer_site( $this->user_data() ) );
 	}
 
 	public function test_only_administrators_see_it() {
@@ -187,14 +197,23 @@ class OfferNoticeTest extends TestCase {
 		$this->assertStringContainsString( 'Video hosting, transcoding and analytics', $message['message'] );
 	}
 
-	public function test_a_site_with_a_stored_key_that_is_not_valid_never_sees_it() {
-		foreach ( array( 'expired', 'verification_failed' ) as $status ) {
+	public function test_a_site_with_an_expired_key_sees_it_but_not_while_central_is_unreachable() {
+		foreach (
+			array(
+				'expired'             => true,
+				'verification_failed' => false,
+				'valid'               => false,
+			) as $status => $expected
+		) {
 			$GLOBALS['rtgodam_stub']['user_data'] = array(
 				'valid_api_key'  => false,
 				'api_key_status' => $status,
+				// A lapsed key keeps its last plan data: the status decides, not the plan.
+				'user_data'      => array( 'active_plan' => 'Starter' ),
 			);
 
-			$this->assertFalse( Offer_Notice::is_free_or_trial_site( $this->user_data() ), $status );
+			$this->assertSame( $expected, Offer_Notice::is_offer_site( $this->user_data() ), $status );
+			$this->assertSame( $expected, Offer_Notice::should_show( $this->moment( '2026-12-25 12:00:00' ), $this->user_data() ), $status );
 		}
 	}
 

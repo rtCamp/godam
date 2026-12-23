@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-23T08:11:58+00:00\n"
+"POT-Creation-Date: 2026-12-23T08:23:00+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: godam\n"
@@ -239,7 +239,7 @@ msgstr ""
 #: assets/build/blocks/godam-audio/index.js:1
 #: assets/build/blocks/godam-audio/view.js:1
 #: assets/build/pages/video-editor.min.js:2
-#: inc/classes/class-offer-notice.php:406
+#: inc/classes/class-offer-notice.php:404
 #: assets/src/blocks/godam-audio/tabs.js:198
 #: assets/src/blocks/godam-audio/view.js:136
 #: pages/video-editor/components/audio/AudioCardPreview.js:308
@@ -4425,7 +4425,7 @@ msgstr[1] ""
 #. translators: 1: first position, 2: second position.
 #. translators: 1: comma-separated positions, 2: last position.
 #: assets/build/pages/analytics.min.js:2
-#: inc/classes/class-offer-notice.php:234
+#: inc/classes/class-offer-notice.php:232
 #: pages/analytics/timeline/LayerModifiedNotice.js:63
 #: pages/analytics/timeline/LayerModifiedNotice.js:71
 #, js-format,php-format
@@ -13411,102 +13411,102 @@ msgstr ""
 msgid "Action Scheduler is required to run the GoDAM media usage backfill."
 msgstr ""
 
-#: inc/classes/class-offer-notice.php:212
+#: inc/classes/class-offer-notice.php:210
 msgid "Host your LifterLMS course videos on GoDAM, with adaptive streaming and video analytics. We move your entire video library from Vimeo for free."
 msgstr ""
 
-#: inc/classes/class-offer-notice.php:216
+#: inc/classes/class-offer-notice.php:214
 msgid "Add shoppable videos and product hotspots to your WooCommerce store with GoDAM for Woo. Turn video views into product clicks, and product clicks into sales."
 msgstr ""
 
 #. translators: %s: page builder name, Elementor or WPBakery.
-#: inc/classes/class-offer-notice.php:223
+#: inc/classes/class-offer-notice.php:221
 #, php-format
 msgid "Add GoDAM videos, galleries and audio to your %s pages, with adaptive streaming on every paid plan."
 msgstr ""
 
 #. translators: %s: one or two form plugin names.
-#: inc/classes/class-offer-notice.php:239
+#: inc/classes/class-offer-notice.php:237
 #, php-format
 msgid "Show forms from %s inside your videos, and collect video and audio answers with the GoDAM recorder field."
 msgstr ""
 
 #. translators: %s: one or two form plugin names.
-#: inc/classes/class-offer-notice.php:241
+#: inc/classes/class-offer-notice.php:239
 #, php-format
 msgid "Show forms from %s inside your videos, so viewers can sign up without leaving the video."
 msgstr ""
 
-#: inc/classes/class-offer-notice.php:246
+#: inc/classes/class-offer-notice.php:244
 msgid "Video hosting, transcoding and analytics for your WordPress media, with interactive layers and a custom player."
 msgstr ""
 
-#: inc/classes/class-offer-notice.php:267
+#: inc/classes/class-offer-notice.php:265
 msgid "Black Friday and Cyber Monday offer"
 msgstr ""
 
 #. translators: %s: the discount, shown in the accent colour, for example "Get 50% off".
-#: inc/classes/class-offer-notice.php:269
+#: inc/classes/class-offer-notice.php:267
 #, php-format
 msgid "Black Friday and Cyber Monday deal: %s GoDAM"
 msgstr ""
 
-#: inc/classes/class-offer-notice.php:270
+#: inc/classes/class-offer-notice.php:268
 msgid "Get 50% off"
 msgstr ""
 
-#: inc/classes/class-offer-notice.php:271
-#: inc/classes/class-offer-notice.php:279
+#: inc/classes/class-offer-notice.php:269
+#: inc/classes/class-offer-notice.php:277
 msgid "Claim 50% off"
 msgstr ""
 
-#: inc/classes/class-offer-notice.php:272
+#: inc/classes/class-offer-notice.php:270
 msgid "Ends December 3 at 11:59 p.m. 50% off your first month or year on any plan."
 msgstr ""
 
-#: inc/classes/class-offer-notice.php:275
+#: inc/classes/class-offer-notice.php:273
 msgid "Christmas and New Year offer"
 msgstr ""
 
 #. translators: %s: the discount, shown in the accent colour: "50% off GoDAM".
-#: inc/classes/class-offer-notice.php:277
+#: inc/classes/class-offer-notice.php:275
 #, php-format
 msgid "This Christmas and New Year, get %s"
 msgstr ""
 
-#: inc/classes/class-offer-notice.php:278
+#: inc/classes/class-offer-notice.php:276
 msgid "50% off GoDAM"
 msgstr ""
 
-#: inc/classes/class-offer-notice.php:280
+#: inc/classes/class-offer-notice.php:278
 msgid "Ends January 4 at 11:59 p.m. IST. 50% off your first month or year on any plan."
 msgstr ""
 
 #. translators: %s: plugin name, for example LifterLMS.
-#: inc/classes/class-offer-notice.php:389
+#: inc/classes/class-offer-notice.php:387
 #, php-format
 msgid "Works with %s"
 msgstr ""
 
 #. translators: %s: offer code.
-#: inc/classes/class-offer-notice.php:402
+#: inc/classes/class-offer-notice.php:400
 #, php-format
 msgid "Copy the code %s"
 msgstr ""
 
-#: inc/classes/class-offer-notice.php:405
+#: inc/classes/class-offer-notice.php:403
 msgid "Code"
 msgstr ""
 
-#: inc/classes/class-offer-notice.php:411
+#: inc/classes/class-offer-notice.php:409
 msgid "Code copied"
 msgstr ""
 
-#: inc/classes/class-offer-notice.php:419
+#: inc/classes/class-offer-notice.php:417
 msgid "Dismiss this offer"
 msgstr ""
 
-#: inc/classes/class-offer-notice.php:437
+#: inc/classes/class-offer-notice.php:435
 msgid "You are not allowed to dismiss this offer."
 msgstr ""
 

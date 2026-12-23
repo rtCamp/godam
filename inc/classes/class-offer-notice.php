@@ -1,6 +1,6 @@
 <?php
 /**
- * Seasonal offer notice shown in wp-admin to free and trial sites.
+ * Seasonal offer notice shown in wp-admin to sites without a working paid plan.
  *
  * Each campaign has fixed dates, a code, its own copy and its own dismissal:
  * Black Friday and Cyber Monday 2026 (BFCM2026, November 13 to December 3), then
@@ -75,7 +75,7 @@ class Offer_Notice {
 	/**
 	 * Whether the notice should show to the current user right now.
 	 *
-	 * Only site administrators of free or trial sites see it, never paid sites,
+	 * Only site administrators see it, never on a site with a working paid plan (is_offer_site()),
 	 * and only until the campaign ends or an administrator dismisses it.
 	 *
 	 * @since 2.5.2
@@ -95,7 +95,7 @@ class Offer_Notice {
 			return false;
 		}
 
-		return self::is_free_or_trial_site( $user_data );
+		return self::is_offer_site( $user_data );
 	}
 
 	/**
@@ -121,33 +121,31 @@ class Offer_Notice {
 	}
 
 	/**
-	 * Whether the site has no API key at all, or is on the free trial.
+	 * Whether the offer is meant for this site: one without a working paid plan.
 	 *
-	 * The 60-day trial is a Free plan on GoDAM Central, so it is told apart by
-	 * `active_plan` "Free" with an end date still ahead, the same test as the
-	 * trial banner on GoDAM's own pages.
+	 * That is a site with no API key, with an expired key (a lapsed paid customer may use the
+	 * offer too), or on the Free plan, whether its 60-day trial is running or has ended. Central
+	 * keeps the key valid and `active_plan` "Free" after the trial ends.
 	 *
-	 * @since 2.5.2
+	 * @since 2.11.3
 	 *
 	 * @param array|null $user_data The site's GoDAM account data, read from rtgodam_get_user_data() when null.
 	 *
 	 * @return bool
 	 */
-	public static function is_free_or_trial_site( $user_data = null ) {
+	public static function is_offer_site( $user_data = null ) {
 		$user_data = is_array( $user_data ) ? $user_data : rtgodam_get_user_data();
 
-		// Free means no API key at all. A stored key that is not valid right now is a paid or
-		// lapsed account, or a paid site during a short Central outage (`verification_failed`):
-		// none of them should be offered a first payment.
+		// `verification_failed` is left out: Central could not be reached, so it can be a paying site.
 		if ( empty( $user_data['valid_api_key'] ) ) {
-			return isset( $user_data['api_key_status'] ) && \RTGODAM\Inc\Enums\Api_Key_Status::NO_API_KEY === $user_data['api_key_status'];
+			$status = isset( $user_data['api_key_status'] ) ? $user_data['api_key_status'] : '';
+
+			return in_array( $status, array( \RTGODAM\Inc\Enums\Api_Key_Status::NO_API_KEY, \RTGODAM\Inc\Enums\Api_Key_Status::EXPIRED ), true );
 		}
 
 		$api_data = isset( $user_data['user_data'] ) && is_array( $user_data['user_data'] ) ? $user_data['user_data'] : array();
-		$plan     = isset( $api_data['active_plan'] ) ? strtolower( (string) $api_data['active_plan'] ) : '';
-		$end_date = isset( $api_data['end_date'] ) ? strtotime( (string) $api_data['end_date'] . ' UTC' ) : false;
 
-		return 'free' === $plan && $end_date && $end_date > time();
+		return isset( $api_data['active_plan'] ) && 'free' === strtolower( (string) $api_data['active_plan'] );
 	}
 
 	/**
