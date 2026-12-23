@@ -41,6 +41,8 @@ const AnalyticsRefusedNotice = ( { data, area = 'dashboard' } ) => {
 	}
 
 	const rateLimited = ERROR_TYPE.RATE_LIMITED === data.errorType;
+	// Only administrators can open GoDAM Settings; Authors and Editors see this notice too.
+	const canOpenSettings = !! window.godamRestRoute?.isAdmin;
 	const message = 'string' === typeof data.message ? data.message : '';
 
 	return (
@@ -58,7 +60,9 @@ const AnalyticsRefusedNotice = ( { data, area = 'dashboard' } ) => {
 				{ ! rateLimited && (
 					<>
 						{ ' ' }
-						<a href="admin.php?page=rtgodam_settings">{ __( 'Check the API key in GoDAM Settings', 'godam' ) }</a>
+						{ canOpenSettings
+							? <a href="admin.php?page=rtgodam_settings">{ __( 'Check the API key in GoDAM Settings', 'godam' ) }</a>
+							: __( 'Ask a site administrator to check the API key in GoDAM Settings.', 'godam' ) }
 					</>
 				) }
 			</Notice>

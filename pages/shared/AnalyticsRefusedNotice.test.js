@@ -41,6 +41,28 @@ describe( 'isAnalyticsRefused', () => {
 } );
 
 describe( 'AnalyticsRefusedNotice', () => {
+	beforeEach( () => {
+		window.godamRestRoute = { isAdmin: '1' };
+	} );
+
+	afterEach( () => {
+		delete window.godamRestRoute;
+	} );
+
+	// wp_localize_script() sends false as an empty string.
+	it.each( [
+		[ 'an Author or Editor', { isAdmin: '' } ],
+		[ 'a page without the flag', undefined ],
+	] )( 'asks for an administrator instead of linking to settings for %s', ( label, restRoute ) => {
+		window.godamRestRoute = restRoute;
+		const html = renderToString(
+			<AnalyticsRefusedNotice area="dashboard" data={ { errorType: 'invalid_key', message: LICENCE_DETAIL } } />,
+		);
+
+		expect( html ).toContain( 'Ask a site administrator to check the API key in GoDAM Settings.' );
+		expect( html ).not.toContain( 'page=rtgodam_settings' );
+	} );
+
 	it( 'shows the service\'s reason for a refused key, with a link to the API key setting', () => {
 		const html = renderToString(
 			<AnalyticsRefusedNotice area="analytics" data={ { errorType: 'invalid_key', message: LICENCE_DETAIL } } />,
