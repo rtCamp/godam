@@ -311,11 +311,12 @@ const Analytics = ( { attachmentID } ) => {
 	// from the all-time query and are intentionally left untouched here.
 	useEffect( () => {
 		// The history feeds none of these, so the page does not wait for one that failed.
+		// The cards mount with the media details, which can arrive after the numbers.
 		if ( ! rangedAnalyticsData || rangedAnalyticsFailed || ( ! processedAnalyticsHistory && ! isHistoryError ) ) {
 			return;
 		}
 		renderVideoAnalyticsCharts();
-	}, [ rangedAnalyticsData, rangedAnalyticsFailed, processedAnalyticsHistory, isHistoryError ] );
+	}, [ rangedAnalyticsData, rangedAnalyticsFailed, processedAnalyticsHistory, isHistoryError, attachmentData ] );
 
 	// Sync A/B test comparison data
 	useEffect( () => {
@@ -521,7 +522,7 @@ const Analytics = ( { attachmentID } ) => {
 			'.retention-curve-tooltip',
 			{ width: 900, height: 320 },
 		);
-	}, [ retentionHeatmap, retentionHasData, retentionRangeFailed ] );
+	}, [ retentionHeatmap, retentionHasData, retentionRangeFailed, attachmentData ] );
 
 	const openVideoUploader = () => {
 		const fileFrame = wp.media( {

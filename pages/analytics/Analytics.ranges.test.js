@@ -64,6 +64,7 @@ import apiFetch from '@wordpress/api-fetch';
  */
 import Analytics from './Analytics';
 import { main as renderCharts } from './charts.js';
+import { generateRetentionCurve } from './helper';
 import store from './redux/store';
 import { analyticsApi } from './redux/api/analyticsApi';
 
@@ -266,6 +267,28 @@ describe( 'Single Video Analytics: answers that fail after the page has loaded',
 
 		expect( renderCharts ).toHaveBeenCalled();
 		expect( document.getElementById( 'play-rate' ).textContent ).toBe( 'rate of 40' );
+	} );
+
+	it.each( [
+		[ 'with a history', { data: { status: 'success', processed_analytics: [] } } ],
+		[ 'without one', refusal( 'rate_limited' ) ],
+	] )( 'draws everything when the media details arrive after the numbers, %s', async ( label, history ) => {
+		const log = jest.spyOn( console, 'error' ).mockImplementation( () => {} );
+		let sendMedia;
+		apiFetch.mockImplementation( () => new Promise( ( resolve ) => {
+			sendMedia = () => resolve( { id: ORIGINAL_ID, title: { rendered: 'Video' }, meta: {} } );
+		} ) );
+		answers.history = history;
+		await open();
+		expect( document.getElementById( 'retention-curve' ) ).toBeNull();
+		renderCharts.mockClear();
+		generateRetentionCurve.mockClear();
+
+		await settle( sendMedia );
+		log.mockRestore();
+
+		expect( document.getElementById( 'play-rate' ).textContent ).toBe( 'rate of 40' );
+		expect( generateRetentionCurve ).toHaveBeenCalled();
 	} );
 
 	describe( 'a comparison tried again', () => {
