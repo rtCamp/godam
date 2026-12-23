@@ -32,6 +32,13 @@ require_once dirname( __DIR__ ) . '/stubs/post-functions.php';
  * @covers \RTGODAM\Inc\REST_API\Analytics::fetch_analytics_data
  * @covers \RTGODAM\Inc\REST_API\Analytics::fetch_dashboard_metrics
  * @covers \RTGODAM\Inc\REST_API\Analytics::fetch_layer_analytics
+ * @covers \RTGODAM\Inc\REST_API\Analytics::fetch_analytics_history
+ * @covers \RTGODAM\Inc\REST_API\Analytics::fetch_dashboard_history
+ * @covers \RTGODAM\Inc\REST_API\Analytics::fetch_top_videos
+ * @covers \RTGODAM\Inc\REST_API\Analytics::fetch_top_products
+ * @covers \RTGODAM\Inc\REST_API\Analytics::fetch_placement_funnels
+ * @covers \RTGODAM\Inc\REST_API\Analytics::fetch_revenue_summary
+ * @covers \RTGODAM\Inc\REST_API\Analytics::fetch_video_funnel
  * @covers \RTGODAM\Inc\REST_API\Engagement::get_views
  */
 class AnalyticsProxyStatusTest extends TestCase {
@@ -50,7 +57,7 @@ class AnalyticsProxyStatusTest extends TestCase {
 	/**
 	 * Fallback messages, used when the body has no text `detail`.
 	 */
-	const FALLBACK_KEY     = 'The GoDAM analytics service did not accept this site\'s API key. Check the key in GoDAM > Settings.';
+	const FALLBACK_KEY     = 'The GoDAM analytics service did not accept this site\'s API key.';
 	const FALLBACK_LIMITED = 'Too many analytics requests right now. Wait a minute and try again.';
 	const FALLBACK_ERROR   = 'Unexpected error from analytics server.';
 
@@ -289,18 +296,157 @@ class AnalyticsProxyStatusTest extends TestCase {
 	}
 
 	/**
-	 * Engagement views: only a 200 is a views count, and only a 200 is cached.
+	 * A 200 that is JSON but carries no `processed_analytics` is a failed call, not 0 plays.
+	 *
+	 * @dataProvider bodies_without_analytics
+	 *
+	 * @param string $body    Response body.
+	 * @param string $message Expected message.
+	 */
+	public function test_video_analytics_200_without_the_key_is_an_error( $body, $message ) {
+		$data = $this->video_analytics( 200, $body );
+
+		$this->assertSame( 'error', $data['status'] );
+		$this->assertSame( 'microservice_error', $data['errorType'] );
+		$this->assertSame( $message, $data['message'] );
+	}
+
+	/**
+	 * The history route has the same guard.
+	 *
+	 * @dataProvider bodies_without_analytics
+	 *
+	 * @param string $body    Response body.
+	 * @param string $message Expected message.
+	 */
+	public function test_history_200_without_the_key_is_an_error( $body, $message ) {
+		$data = $this->ranged_route( 'fetch_analytics_history', 200, $body );
+
+		$this->assertSame( 'error', $data['status'] );
+		$this->assertSame( 'microservice_error', $data['errorType'] );
+		$this->assertSame( $message, $data['message'] );
+	}
+
+	/**
+	 * JSON bodies of a 200 that is not an analytics answer.
+	 *
+	 * @return array[] [ body, message ].
+	 */
+	public static function bodies_without_analytics() {
+		return array(
+			'an empty object' => array( '{}', self::FALLBACK_ERROR ),
+			'only a detail'   => array( self::detail( 'Something else' ), 'Something else' ),
+			'not an object'   => array( '{"processed_analytics":"oops"}', self::FALLBACK_ERROR ),
+		);
+	}
+
+	/**
+	 * Call one of the routes that take a date range against a fake answer.
+	 *
+	 * @param string $method Analytics method.
+	 * @param int    $code   HTTP status.
+	 * @param string $body   Response body.
+	 * @return array Response data.
+	 */
+	private function ranged_route( $method, $code, $body ) {
+		$this->answer( $code, $body );
+		$request = new \WP_REST_Request(
+			array(
+				'video_id' => 7,
+				'site_url' => 'https://example.test',
+				'search'   => '',
+			)
+		);
+
+		return $this->analytics()->$method( $request )->get_data();
+	}
+
+	/**
+	 * The history route answers every non-200 with an error, never an empty history.
 	 *
 	 * @dataProvider refusals
 	 *
-	 * @param int    $code HTTP status.
-	 * @param string $body Response body.
+	 * @param int    $code       HTTP status.
+	 * @param string $body       Response body.
+	 * @param string $error_type Expected errorType.
+	 * @param string $message    Expected message.
 	 */
-	public function test_engagement_views_ignore_and_do_not_cache_a_non_200( $code, $body ) {
-		$this->answer( $code, $body );
+	public function test_history_reads_every_status_as_an_error( $code, $body, $error_type, $message ) {
+		$data = $this->ranged_route( 'fetch_analytics_history', $code, $body );
+
+		$this->assertSame( 'error', $data['status'], 'a non-200 answer must never look like a video with no plays' );
+		$this->assertSame( 400 === $code ? 'bad_request' : $error_type, $data['errorType'] );
+		$this->assertSame( $message, $data['message'] );
+		$this->assertArrayNotHasKey( 'processed_analytics', $data );
+	}
+
+	/**
+	 * The history route still passes on a real history, and the service's empty one.
+	 */
+	public function test_history_200_is_data() {
+		$data = $this->ranged_route( 'fetch_analytics_history', 200, '{"processed_analytics":[{"date":"2026-12-01","plays":4}]}' );
+		$this->assertSame( 'success', $data['status'] );
+		$this->assertSame( 4, $data['processed_analytics'][0]['plays'] );
+
+		$data = $this->ranged_route( 'fetch_analytics_history', 200, '{"processed_analytics":[]}' );
+		$this->assertSame( 'success', $data['status'] );
+		$this->assertSame( array(), $data['processed_analytics'] );
+	}
+
+	/**
+	 * Every other route that takes a date range, with every non-200 answer.
+	 *
+	 * @return array[] [ method, status, body, errorType, message ].
+	 */
+	public static function other_route_refusals() {
+		$cases = array();
+		foreach ( array( 'fetch_dashboard_history', 'fetch_top_videos', 'fetch_top_products', 'fetch_placement_funnels', 'fetch_revenue_summary', 'fetch_video_funnel' ) as $method ) {
+			foreach ( self::refusals() as $name => $refusal ) {
+				$cases[ $method . ': ' . $name ] = array_merge( array( $method ), $refusal );
+			}
+		}
+		return $cases;
+	}
+
+	/**
+	 * These routes name a refused key and a rate limit too, so the abilities do not call them an outage.
+	 * A 400 is there also a bad date range, so it stays a request error.
+	 *
+	 * @dataProvider other_route_refusals
+	 *
+	 * @param string $method     Analytics method.
+	 * @param int    $code       HTTP status.
+	 * @param string $body       Response body.
+	 * @param string $error_type Expected errorType.
+	 * @param string $message    Expected message.
+	 */
+	public function test_other_routes_read_every_status_as_an_error( $method, $code, $body, $error_type, $message ) {
+		$data = $this->ranged_route( $method, $code, $body );
+
+		$this->assertSame( 'error', $data['status'] );
+		$this->assertSame( 400 === $code ? 'bad_request' : $error_type, $data['errorType'] );
+		$this->assertSame( $message, $data['message'] );
+	}
+
+	/**
+	 * A 200 without the history is still a failed call on the Dashboard history route.
+	 */
+	public function test_dashboard_history_200_without_the_key_is_an_error() {
+		$data = $this->ranged_route( 'fetch_dashboard_history', 200, '{}' );
+
+		$this->assertSame( 'error', $data['status'] );
+		$this->assertSame( 'microservice_error', $data['errorType'] );
+	}
+
+	/**
+	 * Ask for the views of video 7.
+	 *
+	 * @return array
+	 */
+	private function views() {
 		$engagement = ( new \ReflectionClass( Engagement::class ) )->newInstanceWithoutConstructor();
 
-		$views = $engagement->get_views(
+		return $engagement->get_views(
 			array(
 				'video_id'      => 7,
 				'site_url'      => 'https://example.test',
@@ -308,9 +454,32 @@ class AnalyticsProxyStatusTest extends TestCase {
 				'api_key'       => 'test-key',
 			)
 		);
+	}
 
-		$this->assertSame( array(), $views, 'a refused or failed call has no views count' );
-		$this->assertEmpty( $GLOBALS['rtgodam_stub']['transient'] ?? array(), 'a refused or failed call must not be cached for 15 minutes' );
+	/**
+	 * Engagement views: only a 200 is a views count. A failure is remembered for the
+	 * shortest cache time, so the next visitors do not each wait for the same refusal.
+	 *
+	 * @dataProvider refusals
+	 *
+	 * @param int    $code HTTP status.
+	 * @param string $body Response body.
+	 */
+	public function test_engagement_views_remember_a_failure_briefly( $code, $body ) {
+		$key = 'rtgodam-engagements-views-video-id-7';
+		$this->answer( $code, $body );
+
+		$this->assertSame( array(), $this->views(), 'a refused or failed call has no views count' );
+		$this->assertSame( 300, $GLOBALS['rtgodam_stub']['transient_expiration'][ $key ], 'a failure must not be kept for the 15 minutes a count is kept' );
+
+		unset( $GLOBALS['rtgodam_stub']['last_remote_url'] );
+		$this->assertSame( array(), $this->views(), 'a remembered failure has no views count either' );
+		$this->assertArrayNotHasKey( 'last_remote_url', $GLOBALS['rtgodam_stub'], 'the second visitor must not trigger another call' );
+
+		// The marker has expired and the key is fixed.
+		unset( $GLOBALS['rtgodam_stub']['transient'][ $key ] );
+		$this->answer( 200, '{"processed_analytics":{"post_views":{"3":4}}}' );
+		$this->assertSame( 4, array_sum( $this->views()['processed_analytics']['post_views'] ) );
 	}
 
 	/**
@@ -318,18 +487,11 @@ class AnalyticsProxyStatusTest extends TestCase {
 	 */
 	public function test_engagement_views_cache_a_200() {
 		$this->answer( 200, '{"processed_analytics":{"post_views":{"3":4,"5":6}}}' );
-		$engagement = ( new \ReflectionClass( Engagement::class ) )->newInstanceWithoutConstructor();
 
-		$views = $engagement->get_views(
-			array(
-				'video_id'      => 7,
-				'site_url'      => 'https://example.test',
-				'account_token' => 'verified-account',
-				'api_key'       => 'test-key',
-			)
-		);
+		$views = $this->views();
 
 		$this->assertSame( 10, array_sum( $views['processed_analytics']['post_views'] ) );
 		$this->assertSame( $views, $GLOBALS['rtgodam_stub']['transient']['rtgodam-engagements-views-video-id-7'] );
+		$this->assertSame( 900, $GLOBALS['rtgodam_stub']['transient_expiration']['rtgodam-engagements-views-video-id-7'] );
 	}
 }

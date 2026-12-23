@@ -231,6 +231,31 @@ class EngagementVideoScopeTest extends TestCase {
 	}
 
 	/**
+	 * A failed views call is a null count, which the player shows as a dash; a video
+	 * the service has no views for is a real 0 and says nothing, as before.
+	 */
+	public function test_a_failed_views_call_is_null_not_zero() {
+		$GLOBALS['rtgodam_stub']['http'] = array(
+			'code' => 429,
+			'body' => '{"detail":"Too many API key checks."}',
+		);
+
+		foreach ( array( 'the failed call', 'the remembered failure' ) as $when ) {
+			$data = $this->get_activities( self::PUBLIC_VIDEO )->get_data()['data'];
+			$this->assertArrayHasKey( 'views_count', $data, $when );
+			$this->assertNull( $data['views_count'], $when );
+			$this->assertSame( 3, $data['likes_count'], 'likes and comments still come through' );
+		}
+
+		$GLOBALS['rtgodam_stub']['transient'] = array();
+		$GLOBALS['rtgodam_stub']['http']      = array(
+			'code' => 200,
+			'body' => '{"processed_analytics":null}',
+		);
+		$this->assertArrayNotHasKey( 'views_count', $this->get_activities( self::PUBLIC_VIDEO )->get_data()['data'] );
+	}
+
+	/**
 	 * Run POST /engagement/user-hit-like.
 	 *
 	 * @param int|string $video_id Video ID as the player sends it.

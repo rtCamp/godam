@@ -47,6 +47,15 @@ class Engagement extends Base {
 	const OWNERSHIP_LOOKUP_MAX_PAGES = 5;
 
 	/**
+	 * Marks a cached views lookup as failed. A plain empty array would read as "not cached".
+	 *
+	 * @since n.e.x.t
+	 *
+	 * @var string
+	 */
+	const VIEWS_FAILED = 'views_failed';
+
+	/**
 	 * Get REST routes.
 	 */
 	public function get_rest_routes() {
@@ -306,6 +315,9 @@ class Engagement extends Base {
 
 		if ( ! empty( $analytics_data['processed_analytics'] ) ) {
 			$response_data['views_count'] = array_sum( $analytics_data['processed_analytics']['post_views'] ?? array() );
+		} elseif ( ! array_key_exists( 'processed_analytics', $analytics_data ) ) {
+			// The count could not be loaded, which is not the same as no views: the player shows a dash.
+			$response_data['views_count'] = null;
 		}
 
 		$likes                        = $this->get_likes( $transcoder_job_id, $account_credentials );
@@ -408,14 +420,14 @@ class Engagement extends Base {
 	 * Get analytics data for given query parameters.
 	 *
 	 * @param array $query_params Query parameters for analytics microservice.
-	 * @return array|WP_REST_Response Analytics data or error response.
+	 * @return array Analytics data, or an empty array when it could not be loaded.
 	 */
 	public function get_views( $query_params ) {
 		$cache_key   = 'rtgodam-engagements-views-video-id-' . $query_params['video_id'];
 		$cached_data = rtgodam_cache_get( $cache_key );
 
 		if ( $cached_data ) {
-			return $cached_data;
+			return ( is_array( $cached_data ) && ! empty( $cached_data[ self::VIEWS_FAILED ] ) ) ? array() : $cached_data;
 		}
 
 		// Define API URL for fetching analytics.
@@ -425,20 +437,23 @@ class Engagement extends Base {
 		// Send request to analytics microservice.
 		$analytics_response = wp_remote_get( $analytics_url, $this->analytics_request_args() );
 
-		// Only a 200 is views data. A refused key (401/403), too many key checks
-		// (429) or an outage shows no count and is not cached, so the count comes
-		// back as soon as the key or the service is fixed, not 15 minutes later.
-		if ( is_wp_error( $analytics_response ) || 200 !== (int) wp_remote_retrieve_response_code( $analytics_response ) ) {
-			return array();
-		}
+		// Only a 200 with analytics in it is views data.
+		$analytics_data = 200 === (int) wp_remote_retrieve_response_code( $analytics_response )
+			? $this->process_response( $analytics_response )
+			: null;
 
-		$analytics_data = $this->process_response( $analytics_response );
-
-		if ( is_array( $analytics_data ) ) {
+		if ( is_array( $analytics_data ) && array_key_exists( 'processed_analytics', $analytics_data ) ) {
 			// Cache the response data for future requests.
 			rtgodam_cache_set( $cache_key, $analytics_data );
 			return $analytics_data;
 		}
+
+		// A refused key (401/403), too many key checks (429) or an outage. This route is
+		// public, so without a cache every visitor would wait for the same refusal and
+		// add one more key check. 5 minutes is the shortest rtgodam_cache_set() keeps
+		// anything, so the count is back soon after the key or the service is fixed.
+		rtgodam_cache_set( $cache_key, array( self::VIEWS_FAILED => true ), 5 * MINUTE_IN_SECONDS );
+
 		return array();
 	}
 

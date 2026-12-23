@@ -477,11 +477,12 @@ if ( ! function_exists( 'set_transient' ) ) {
 	/**
 	 * @param string $key        Transient key.
 	 * @param mixed  $value      Value to store.
-	 * @param int    $expiration Ignored.
+	 * @param int    $expiration Kept under 'transient_expiration', for tests to read.
 	 * @return true
 	 */
-	function set_transient( $key, $value, $expiration = 0 ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed
-		$GLOBALS['rtgodam_stub']['transient'][ $key ] = $value;
+	function set_transient( $key, $value, $expiration = 0 ) {
+		$GLOBALS['rtgodam_stub']['transient'][ $key ]            = $value;
+		$GLOBALS['rtgodam_stub']['transient_expiration'][ $key ] = $expiration;
 		return true;
 	}
 }
