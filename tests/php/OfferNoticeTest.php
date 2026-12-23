@@ -313,21 +313,19 @@ class OfferNoticeTest extends TestCase {
 		$this->assertSame( 'success', $this->call_dismiss( '' ) );
 	}
 
-	public function test_the_holiday_offer_shows_from_the_first_second_of_december_23_to_the_last_of_january_4() {
-		foreach ( array( 'UTC', 'Asia/Kolkata', 'America/New_York' ) as $zone ) {
-			$timezone                            = new \DateTimeZone( $zone );
-			$GLOBALS['rtgodam_stub']['timezone'] = $timezone;
+	public function test_the_holiday_offer_starts_and_ends_at_the_same_ist_moment_on_every_site() {
+		// In UTC: 23 Dec 00:00:00 IST is 22 Dec 18:30:00, and 4 Jan 23:59:59 IST is 4 Jan 18:29:59.
+		foreach ( array( 'America/New_York', 'Asia/Kolkata', 'Australia/Sydney' ) as $zone ) {
+			$GLOBALS['rtgodam_stub']['timezone'] = new \DateTimeZone( $zone );
 
-			$at = static fn( $time ) => new \DateTime( $time, $timezone );
-
-			$this->assertNull( Offer_Notice::get_campaign( $at( '2026-12-22 23:59:59' ) ), $zone );
-			$this->assertFalse( Offer_Notice::should_show( $at( '2026-12-22 23:59:59' ), $this->user_data() ), $zone );
-			$this->assertTrue( Offer_Notice::should_show( $at( '2026-12-23 00:00:00' ), $this->user_data() ), $zone );
-			$this->assertTrue( Offer_Notice::should_show( $at( '2027-01-01 12:00:00' ), $this->user_data() ), $zone );
-			$this->assertTrue( Offer_Notice::should_show( $at( '2027-01-04 23:59:59' ), $this->user_data() ), $zone );
-			$this->assertFalse( Offer_Notice::should_show( $at( '2027-01-05 00:00:00' ), $this->user_data() ), $zone );
-			$this->assertFalse( Offer_Notice::should_show( $at( '2027-12-25 12:00:00' ), $this->user_data() ), $zone );
-			$this->assertSame( 'holiday-2026', Offer_Notice::get_campaign( $at( '2026-12-23 00:00:00' ) ), $zone );
+			$this->assertNull( Offer_Notice::get_campaign( $this->moment( '2026-12-22 18:29:59' ) ), $zone );
+			$this->assertFalse( Offer_Notice::should_show( $this->moment( '2026-12-22 18:29:59' ), $this->user_data() ), $zone );
+			$this->assertSame( 'holiday-2026', Offer_Notice::get_campaign( $this->moment( '2026-12-22 18:30:00' ) ), $zone );
+			$this->assertTrue( Offer_Notice::should_show( $this->moment( '2026-12-22 18:30:00' ), $this->user_data() ), $zone );
+			$this->assertTrue( Offer_Notice::should_show( $this->moment( '2027-01-01 12:00:00' ), $this->user_data() ), $zone );
+			$this->assertTrue( Offer_Notice::should_show( $this->moment( '2027-01-04 18:29:59' ), $this->user_data() ), $zone );
+			$this->assertFalse( Offer_Notice::should_show( $this->moment( '2027-01-04 18:30:00' ), $this->user_data() ), $zone );
+			$this->assertFalse( Offer_Notice::should_show( $this->moment( '2027-12-25 12:00:00' ), $this->user_data() ), $zone );
 		}
 	}
 
@@ -363,7 +361,7 @@ class OfferNoticeTest extends TestCase {
 		$this->assertStringContainsString( 'Christmas and New Year offer', $html );
 		$this->assertStringContainsString( 'This Christmas and New Year, get <span>50% off GoDAM</span>', $html );
 		$this->assertStringContainsString( 'Claim 50% off', $html );
-		$this->assertStringContainsString( 'Ends January 4 at 11:59 p.m. 50% off your first month or year on any plan.', $html );
+		$this->assertStringContainsString( 'Ends January 4 at 11:59 p.m. IST. 50% off your first month or year on any plan.', $html );
 		$this->assertStringNotContainsString( 'Black Friday', $html );
 		// Sized in the markup, so a missing or stale admin.css cannot blow the drawing up to full width.
 		$this->assertStringContainsString( 'viewBox="0 0 380 186" width="380" height="186" aria-hidden="true"', $html );

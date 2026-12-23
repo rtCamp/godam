@@ -27,10 +27,11 @@ class Offer_Notice {
 	/**
 	 * The campaigns, in date order.
 	 *
-	 * `start` and `end` are the first and last moment the notice shows, in the site's time zone,
-	 * matching the offer on godam.io. Each campaign has its own dismiss option, so a site that
-	 * dismissed an earlier offer still sees the next one. `path` is the godam.io page the Claim
-	 * button opens, and `utm` its tracking (`utm_content` is added per placement and message).
+	 * `start` and `end` are the first and last moment the notice shows. With an offset such as
+	 * `+05:30` (IST) they are the same moment on every site, matching the offer on godam.io;
+	 * without one they are read in the site's time zone. Each campaign has its own dismiss option,
+	 * so a site that dismissed an earlier offer still sees the next one. `path` is the godam.io page
+	 * the Claim button opens, and `utm` its tracking (`utm_content` is added per placement and message).
 	 * The words are in get_copy(), because a constant cannot hold translated text.
 	 *
 	 * @since 2.8.1
@@ -51,8 +52,8 @@ class Offer_Notice {
 			),
 		),
 		'holiday-2026' => array(
-			'start'          => '2026-12-23 00:00:00',
-			'end'            => '2027-01-04 23:59:59',
+			'start'          => '2026-12-23 00:00:00+05:30',
+			'end'            => '2027-01-04 23:59:59+05:30',
 			'code'           => 'HOLIDAY50',
 			'dismiss_option' => 'rtgodam_offer_holiday_2026_dismissed',
 			'path'           => '/pricing/',
@@ -98,7 +99,7 @@ class Offer_Notice {
 	}
 
 	/**
-	 * The campaign running at the given moment, in the site's time zone.
+	 * The campaign running at the given moment. Dates without an offset are in the site's time zone.
 	 *
 	 * @since 2.8.1
 	 *
@@ -276,7 +277,7 @@ class Offer_Notice {
 				'title'     => __( 'This Christmas and New Year, get %s', 'godam' ),
 				'highlight' => __( '50% off GoDAM', 'godam' ),
 				'claim'     => __( 'Claim 50% off', 'godam' ),
-				'ends'      => __( 'Ends January 4 at 11:59 p.m. 50% off your first month or year on any plan.', 'godam' ),
+				'ends'      => __( 'Ends January 4 at 11:59 p.m. IST. 50% off your first month or year on any plan.', 'godam' ),
 			),
 		);
 
