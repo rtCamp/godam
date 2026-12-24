@@ -56,7 +56,7 @@ jest.mock( '@wordpress/components', () => {
 	};
 } );
 
-const renderWithImage = async () => {
+const renderWithImage = async ( imageMedia, onRendered ) => {
 	const actions = [];
 	const layer = { id: 'cta-1', type: 'cta', cta_type: 'image', image: 52, cardLayout: 'card-layout--imagecover-text' };
 	const store = configureStore( {
@@ -69,12 +69,15 @@ const renderWithImage = async () => {
 	document.body.appendChild( container );
 	const root = createRoot( container );
 	await act( async () => {
-		root.render( <Provider store={ store }><CardCTA layerID="cta-1" /></Provider> );
+		root.render( <Provider store={ store }><CardCTA layerID="cta-1" imageMedia={ imageMedia } /></Provider> );
 	} );
 	// Let the rejected request settle.
 	await act( async () => {
 		await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
 	} );
+	if ( onRendered ) {
+		onRendered( container );
+	}
 	act( () => root.unmount() );
 	container.remove();
 	return actions.filter( ( action ) => 'updateLayerField' === action.type && 'image' === action.payload.field );
@@ -95,6 +98,16 @@ describe( 'CardCTA saved image', () => {
 		const cleared = await renderWithImage();
 
 		expect( apiFetch ).toHaveBeenCalledWith( { path: '/wp/v2/media/52' } );
+		expect( cleared ).toEqual( [] );
+	} );
+
+	it( 'uses a supplied attachment without fetching again', async () => {
+		const media = { source_url: 'https://example.test/cta.png', title: { rendered: 'CTA image' }, media_details: { filesize: 1024 } };
+		const cleared = await renderWithImage( media, ( container ) => {
+			expect( container.querySelector( '.godam-ve-media__thumb' ).getAttribute( 'src' ) ).toBe( media.source_url );
+			expect( container.querySelector( '.godam-ve-media__name' ).textContent ).toBe( 'CTA image' );
+		} );
+		expect( apiFetch ).not.toHaveBeenCalled();
 		expect( cleared ).toEqual( [] );
 	} );
 
