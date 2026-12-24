@@ -156,12 +156,13 @@ describe( 'iPhone and iPad, where video.js replaces the <video>', () => {
 		expect( eventsFor( 201 )[ 0 ] ).toBe( 'page load' );
 	} );
 
-	it( 'sends no page load for a player that opted out after video.js wrapped it', () => {
-		startPlayer( addToPage( videoMarkup( { id: 202 } ) ), {
+	it( 'sends neither a page load nor watch time for a player that opted out after video.js wrapped it', () => {
+		const { player } = startPlayer( addToPage( videoMarkup( { id: 202 } ) ), {
 			ios: true,
 			wrapperAttributes: { 'data-godam-no-auto-analytics': '1' },
 		} );
 		scrollIntoView( document.body );
+		player.ranges = [ [ 0, 5 ] ];
 		hideTab();
 		expect( eventsFor( 202 ) ).toEqual( [] );
 	} );
@@ -203,5 +204,27 @@ describe( 'gallery pop-up closed before the page load was sent', () => {
 
 		hideTab();
 		expect( eventsFor( 401 ) ).toEqual( [] );
+	} );
+
+	it( 'hands over nothing without statistics consent, and does not keep the page load for later', () => {
+		const { player } = startPlayer( addToPage( videoMarkup( { id: 402 } ) ) );
+		scrollIntoView( document.body );
+		player.ranges = [ [ 0, 0.6 ] ];
+
+		window.wp_has_consent = () => false;
+		expect( window.godamGalleryFlushPayloads() ).toEqual( [] );
+		delete window.wp_has_consent;
+		expect( window.godamPageLoadQueue ).toHaveLength( 0 );
+	} );
+} );
+
+describe( 'player removed before the page load was sent', () => {
+	it( 'sends the page load ahead of the watch time, once', () => {
+		const { player } = startPlayer( addToPage( videoMarkup( { id: 501 } ) ) );
+		scrollIntoView( document.body );
+		player.ranges = [ [ 0, 0.6 ] ];
+		player.trigger( 'dispose' );
+		hideTab();
+		expect( eventsFor( 501 ) ).toEqual( [ 'page load', 'watched' ] );
 	} );
 } );

@@ -1042,8 +1042,9 @@ function setupPlayerAnalytics( player, video ) {
 	// Skip wrappers that opted out of auto-instrumentation. Reel-pop widget
 	// previews use this so the SDK does not register them in
 	// godamTrackedPlayers — unload-flush would otherwise send type=2 for the
-	// muted preview that the user never engaged with through the modal.
-	if ( video && video.getAttribute && video.getAttribute( 'data-godam-no-auto-analytics' ) === '1' ) {
+	// muted preview that the user never engaged with through the modal. The same
+	// element decides the page load, so neither event is sent without the other.
+	if ( [ video, pageLoadElement ].some( ( element ) => element?.getAttribute?.( 'data-godam-no-auto-analytics' ) === '1' ) ) {
 		return;
 	}
 
@@ -1077,6 +1078,8 @@ function setupPlayerAnalytics( player, video ) {
 			// own context — don't fire a second (cancelled) request as the
 			// iframe tears down.
 			if ( ! entry.flushedByGallery ) {
+				// A page load still waiting in the queue has to go before the watch time.
+				flushPageLoadQueue( true );
 				sendPlayerHeatmap( player, entry.videoEl, entry.lastSentKey );
 			}
 			window.godamTrackedPlayers.delete( player );
