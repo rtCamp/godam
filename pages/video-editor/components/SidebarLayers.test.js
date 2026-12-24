@@ -330,6 +330,11 @@ describe( 'Layer API contract: SidebarLayers', () => {
 	} );
 
 	describe( 'media-type gating', () => {
+		it( 'describes video layer options in the empty state', () => {
+			render();
+			expect( container.querySelector( '.godam-ve-layers__empty-text' ).textContent ).toBe( 'Add interactive elements like CTAs, polls, and forms to your video' );
+		} );
+
 		it( 'disables "Add layer" on video until the playhead has moved', () => {
 			render( { currentTime: 0 } );
 			expect( container.querySelector( '#add-layer-btn' ).disabled ).toBe( true );
@@ -346,6 +351,7 @@ describe( 'Layer API contract: SidebarLayers', () => {
 			render( { currentTime: 0, state: { mediaType: 'image' } } );
 			expect( container.querySelector( '#add-layer-btn' ).disabled ).toBe( false );
 			expect( menuKeys() ).toEqual( [ 'hotspot', 'woo' ] );
+			expect( container.querySelector( '.godam-ve-layers__empty-text' ).textContent ).toBe( 'Add hotspots to make your image interactive' );
 		} );
 	} );
 
