@@ -11,6 +11,7 @@ defined( 'ABSPATH' ) || exit;
 
 use RTGODAM\Inc\Traits\Singleton;
 use RTGODAM\Inc\Layers\Layer_Type_Registry;
+use RTGODAM\Inc\Shortcodes\GoDAM_Player;
 
 /**
  * Class Blocks
@@ -94,21 +95,11 @@ class Blocks {
 		// prints it reliably whenever the block renders — including block themes /
 		// FSE, where a late wp_enqueue_style() from render.php is not printed.
 		//
-		// `godam-player-style` depends on `godam-player-wrapper-style` (the player
-		// placeholder / poster / aspect-ratio rules), a dependency declared where
-		// the player registers its scripts (class-godam-player.php), on
-		// `wp_enqueue_scripts`. On classic themes, `enqueue_block_assets` fires at
-		// the very start of `wp_enqueue_scripts`, so this block-style callback
-		// registers `godam-player-style` FIRST — and a later wp_register_style()
-		// for an already-registered handle is a silent no-op, which would drop the
-		// wrapper dependency. That left a page carrying both a godam/video and a
-		// godam/image block with the player's aspect-ratio CSS missing, so the
-		// video poster rendered at its natural (oversized) height. Declaring the
-		// same dependency here keeps it regardless of which registration wins the
-		// race. GoDAM_Player::register_player_styles() registers both handles on
-		// `init`, so the dependency also resolves in the block editor canvas, whose
-		// styles are collected before `admin_enqueue_scripts` registers anything.
+		// The block style can register before the player's init callback. Register
+		// its wrapper dependency first so it resolves in both frontend and editor
+		// stylesheets, regardless of which callback runs first.
 		if ( function_exists( 'wp_enqueue_block_style' ) ) {
+			GoDAM_Player::register_player_wrapper_style();
 			$godam_player_css = RTGODAM_PATH . 'assets/build/css/godam-player.css';
 			wp_enqueue_block_style(
 				'godam/image',

@@ -58,6 +58,28 @@ class GoDAM_Player {
 	 * @return void
 	 */
 	public static function register_player_styles() {
+		self::register_player_wrapper_style();
+
+		wp_register_style(
+			'godam-player-style',
+			RTGODAM_URL . 'assets/build/css/godam-player.css',
+			array( 'godam-player-wrapper-style' ),
+			filemtime( RTGODAM_PATH . 'assets/build/css/godam-player.css' )
+		);
+	}
+
+	/**
+	 * Register the shared player wrapper stylesheet before its dependents.
+	 *
+	 * @since 2.9.0
+	 *
+	 * @return void
+	 */
+	public static function register_player_wrapper_style() {
+		if ( wp_style_is( 'godam-player-wrapper-style', 'registered' ) ) {
+			return;
+		}
+
 		/**
 		 * Player wrapper styles (placeholder / poster / loading states).
 		 *
@@ -77,13 +99,6 @@ class GoDAM_Player {
 			RTGODAM_URL . 'assets/build/css/godam-player-wrapper.css',
 			array(),
 			filemtime( RTGODAM_PATH . 'assets/build/css/godam-player-wrapper.css' )
-		);
-
-		wp_register_style(
-			'godam-player-style',
-			RTGODAM_URL . 'assets/build/css/godam-player.css',
-			array( 'godam-player-wrapper-style' ),
-			filemtime( RTGODAM_PATH . 'assets/build/css/godam-player.css' )
 		);
 	}
 
