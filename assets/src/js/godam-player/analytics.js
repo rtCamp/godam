@@ -72,6 +72,22 @@ function resolveAnalyticsVideoElement( video ) {
 }
 
 /**
+ * The element to watch for a player's page_load.
+ *
+ * On iPhone and iPad, video.js replaces the <video> it was given with a copy, so the
+ * element `godamPlayerReady` passes on is no longer in the page and would never be
+ * reported as visible. The player's own element is in the page and carries the same
+ * data attributes.
+ *
+ * @param {Object}      player - VideoJS player instance.
+ * @param {HTMLElement} video  - Element the player was created from.
+ * @return {HTMLElement} The element to observe.
+ */
+function getPageLoadElement( player, video ) {
+	return video?.isConnected ? video : player?.el?.() || video;
+}
+
+/**
  * Build analytics metadata for a single video instance.
  *
  * @param {HTMLElement} video - Candidate video or wrapper element.
@@ -157,6 +173,47 @@ function enqueuePageLoad( videoInfo ) {
 }
 
 /**
+ * Empty the pending page_load batch into ready-to-send requests, for callers that
+ * must send at once (page teardown, gallery modal close).
+ *
+ * @return {Array<{endpoint: string, body: Object}>} One request per host attribution.
+ */
+function takeQueuedPageLoads() {
+	if ( window.godamPageLoadFlushTimer ) {
+		clearTimeout( window.godamPageLoadFlushTimer );
+		window.godamPageLoadFlushTimer = null;
+	}
+
+	const batch = window.godamPageLoadQueue.splice( 0 );
+
+	// Not sendable now (admin page, preview, or no statistics consent). The batch
+	// is dropped rather than letting the queue grow unbounded across bfcache
+	// restores; nothing is held to send after consent arrives.
+	if ( ! batch.length || shouldSkipAnalytics() ) {
+		return [];
+	}
+
+	const userToken = window.analytics?.user?.()?.anonymousId || '';
+	const requests = [];
+
+	// One request per host attribution: post_id is a single top-level field.
+	groupBatchByHostPostId( batch ).forEach( ( videoIds, hostPostId ) => {
+		const { endpoint, body } = buildAnalyticsRequestBody( {
+			type: 1,
+			userToken,
+			videoIds,
+			hostPostId: hostPostId || null,
+		} );
+
+		if ( endpoint ) {
+			requests.push( { endpoint, body } );
+		}
+	} );
+
+	return requests;
+}
+
+/**
  * Flush the pending page_load batch.
  *
  * Normal path goes through window.analytics.track() so the plugin pipeline
@@ -182,30 +239,7 @@ function flushPageLoadQueue( sync = false ) {
 		// request is initiated before the JS context tears down. keepalive
 		// guarantees the browser carries the request to completion at the
 		// network layer.
-		if ( shouldSkipAnalytics() ) {
-			// Not sendable now (admin page, preview, or no statistics consent).
-			// Drop them rather than letting the queue grow unbounded across
-			// bfcache restores; nothing is held to send after consent arrives.
-			window.godamPageLoadQueue.length = 0;
-			return;
-		}
-
-		const batch = window.godamPageLoadQueue.splice( 0 );
-		const userToken = window.analytics?.user?.()?.anonymousId || '';
-
-		// One request per host attribution: post_id is a single top-level field.
-		groupBatchByHostPostId( batch ).forEach( ( videoIds, hostPostId ) => {
-			const { endpoint, body } = buildAnalyticsRequestBody( {
-				type: 1,
-				userToken,
-				videoIds,
-				hostPostId: hostPostId || null,
-			} );
-
-			if ( ! endpoint ) {
-				return;
-			}
-
+		takeQueuedPageLoads().forEach( ( { endpoint, body } ) => {
 			fetch( endpoint + '/analytics/', {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
@@ -681,7 +715,6 @@ if ( ! window.pageLoadEventTracked ) {
 		// Set up analytics for each player when it's ready
 		// This prevents double initialization issues during async plugin loading
 		document.addEventListener( 'godamPlayerReady', ( event ) => {
-			observePageLoadForVideo( event.detail.videoElement );
 			setupPlayerAnalytics( event.detail.player, event.detail.videoElement );
 		} );
 
@@ -938,7 +971,7 @@ function sendPlayerHeatmap( player, video, skipIfKey = null ) {
 
 /*
  * Gallery-modal-close flush — exposed for the GoDAM gallery modal in the
- * parent window. Returns the heatmap payloads the parent should POST from
+ * parent window. Returns the page_load and heatmap payloads the parent should POST from
  * its own (not-being-destroyed) context before tearing this iframe down.
  * Sending them from here would lose the request to the iframe-teardown
  * cancel. Stamps each player's lastSentKey so the iframe's own pagehide /
@@ -964,7 +997,9 @@ const isGalleryIframeContext = ( () => {
 
 if ( isGalleryIframeContext ) {
 	window.godamGalleryFlushPayloads = function() {
-		const payloads = [];
+		// Page loads still waiting in the queue go first: a play only counts when its
+		// page load came before it, and this iframe is about to be torn down.
+		const payloads = takeQueuedPageLoads();
 		if ( ! window.godamTrackedPlayers ) {
 			return payloads;
 		}
@@ -993,7 +1028,8 @@ if ( isGalleryIframeContext ) {
 }
 
 function setupPlayerAnalytics( player, video ) {
-	observePageLoadForVideo( video );
+	const pageLoadElement = getPageLoadElement( player, video );
+	observePageLoadForVideo( pageLoadElement );
 
 	// Skip if already set up for this player instance.
 	// We use the player object rather than the DOM element because
@@ -1027,11 +1063,13 @@ function setupPlayerAnalytics( player, video ) {
 
 	// Send heatmap when player is unmounted/disposed (e.g. AJAX navigation)
 	player.on( 'dispose', () => {
-		const pageLoadVideo = resolveAnalyticsVideoElement( video );
-		if ( pageLoadVideo && window.godamPageLoadObserver ) {
-			window.godamPageLoadObserver.unobserve( pageLoadVideo );
-			window.godamObservedPageLoadVideos.delete( pageLoadVideo );
-		}
+		[ video, pageLoadElement ].forEach( ( element ) => {
+			const pageLoadVideo = resolveAnalyticsVideoElement( element );
+			if ( pageLoadVideo && window.godamPageLoadObserver ) {
+				window.godamPageLoadObserver.unobserve( pageLoadVideo );
+				window.godamObservedPageLoadVideos.delete( pageLoadVideo );
+			}
+		} );
 
 		if ( window.godamTrackedPlayers.has( player ) ) {
 			const entry = window.godamTrackedPlayers.get( player );
