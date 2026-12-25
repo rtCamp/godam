@@ -56,17 +56,18 @@ class Mp4ReplacementTest extends TestCase {
 
 		$GLOBALS['rtgodam_hooks'] = array();
 		$GLOBALS['rtgodam_stub']  = array(
-			'mime'          => 'video/quicktime',
-			'attached_file' => $this->uploads . '/holiday.mov',
-			'upload_dir'    => array(
+			'mime'            => 'video/quicktime',
+			'attached_file'   => $this->uploads . '/holiday.mov',
+			'upload_dir'      => array(
 				'path'    => $this->uploads,
 				'basedir' => dirname( $this->uploads ),
 				'error'   => false,
 			),
-			'files'         => array(),
-			'downloads'     => array(),
-			'temp_files'    => array(),
-			'updates'       => array(),
+			'files'           => array(),
+			'uploads_basedir' => dirname( $this->uploads ),
+			'downloads'       => array(),
+			'temp_files'      => array(),
+			'updates'         => array(),
 		);
 
 		$GLOBALS['wp_filesystem_double'] = new class() {
@@ -122,6 +123,7 @@ class Mp4ReplacementTest extends TestCase {
 			}'
 		);
 		eval( 'function wp_upload_dir() { return $GLOBALS["rtgodam_stub"]["upload_dir"]; }' );
+		eval( 'function wp_is_writable( $path ) { return is_writable( $path ); }' );
 		eval( 'function get_attached_file( $id ) { return $GLOBALS["rtgodam_stub"]["attached_file"]; }' );
 		eval( 'function update_attached_file( $id, $path ) { $GLOBALS["rtgodam_stub"]["attached_file"] = $path; return true; }' );
 		eval( 'function wp_update_post( $postarr ) { $GLOBALS["rtgodam_stub"]["updates"][] = $postarr; return $postarr["ID"]; }' );
@@ -144,14 +146,19 @@ class Mp4ReplacementTest extends TestCase {
 			}'
 		);
 		// phpcs:enable Squiz.PHP.Eval.Discouraged
+
+		// After the stubs above, so their versions of the shared functions are the ones defined.
+		require_once dirname( __DIR__ ) . '/stubs/media-file-functions.php';
+		require_once dirname( __DIR__, 2 ) . '/admin/godam-transcoder-functions.php';
 	}
 
 	/**
 	 * Remove the uploads folder and the temp files of the test.
 	 */
 	protected function tearDown(): void {
-		foreach ( glob( $this->uploads . '/*' ) as $file ) {
-			unlink( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink -- test fixture folder.
+		$items = new \RecursiveIteratorIterator( new \RecursiveDirectoryIterator( $this->uploads, \FilesystemIterator::SKIP_DOTS ), \RecursiveIteratorIterator::CHILD_FIRST );
+		foreach ( $items as $item ) {
+			$item->isDir() ? rmdir( $item->getPathname() ) : unlink( $item->getPathname() ); // phpcs:ignore WordPress.WP.AlternativeFunctions.rmdir_rmdir, WordPress.WP.AlternativeFunctions.unlink_unlink -- test fixture folder.
 		}
 		rmdir( $this->uploads ); // phpcs:ignore WordPress.WP.AlternativeFunctions.rmdir_rmdir -- test fixture folder.
 
@@ -329,6 +336,98 @@ class Mp4ReplacementTest extends TestCase {
 	}
 
 	/**
+	 * An MP4 uploaded in an earlier month is replaced where it is, not copied into this month's folder.
+	 */
+	public function test_an_older_upload_is_replaced_in_its_own_folder() {
+		$GLOBALS['rtgodam_stub']['mime']          = 'video/mp4';
+		$GLOBALS['rtgodam_stub']['attached_file'] = $this->uploads . '/2024/01/clip.mp4';
+		$this->use_current_month_folder();
+		$this->put_file( '2024/01/clip.mp4', 'uploaded mp4 bytes' );
+
+		$this->finish_job( 'https://n8e0ka87m9.gdcdn.us/vo15od683f/clip.mp4' );
+
+		$this->assertSame( self::NEW_MP4, $this->read_file( '2024/01/clip.mp4' ) );
+		$this->assertSame( $this->uploads . '/2024/01/clip.mp4', $GLOBALS['rtgodam_stub']['attached_file'] );
+		$this->assertSame( array(), $this->uploads_listing( '2026/12' ), 'Nothing is written to this month\'s folder.' );
+	}
+
+	/**
+	 * A video in another format uploaded in an earlier month gets its MP4 next to it.
+	 */
+	public function test_an_older_upload_in_another_format_gets_the_mp4_next_to_it() {
+		$GLOBALS['rtgodam_stub']['attached_file'] = $this->uploads . '/2024/01/holiday.mov';
+		$this->use_current_month_folder();
+		$this->put_file( '2024/01/holiday.mov', 'uploaded mov bytes' );
+
+		$this->finish_job( 'https://n8e0ka87m9.gdcdn.us/vo15od683f/holiday.mp4' );
+
+		$this->assertSame( array( 'holiday.mov', 'holiday.mp4' ), $this->uploads_listing( '2024/01' ) );
+		$this->assertSame( $this->uploads . '/2024/01/holiday.mp4', $GLOBALS['rtgodam_stub']['attached_file'] );
+		$this->assertSame( array(), $this->uploads_listing( '2026/12' ) );
+	}
+
+	/**
+	 * An attachment whose file is outside the uploads folder gets the MP4 in this month's folder.
+	 */
+	public function test_a_file_outside_the_uploads_folder_falls_back_to_the_current_month() {
+		$outside = $this->uploads . '-outside';
+		mkdir( $outside ); // phpcs:ignore WordPress.WP.AlternativeFunctions.mkdir_mkdir -- test fixture folder.
+		file_put_contents( $outside . '/clip.mp4', 'not in uploads' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_put_contents_file_put_contents -- test fixture folder.
+
+		$GLOBALS['rtgodam_stub']['mime']                  = 'video/mp4';
+		$GLOBALS['rtgodam_stub']['attached_file']         = $outside . '/clip.mp4';
+		$GLOBALS['rtgodam_stub']['uploads_basedir']       = $this->uploads;
+		$GLOBALS['rtgodam_stub']['upload_dir']['basedir'] = $this->uploads;
+		$this->use_current_month_folder();
+
+		$this->finish_job( 'https://n8e0ka87m9.gdcdn.us/vo15od683f/clip.mp4' );
+
+		$outside_content = file_get_contents( $outside . '/clip.mp4' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- test fixture folder.
+		unlink( $outside . '/clip.mp4' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink -- test fixture folder.
+		rmdir( $outside ); // phpcs:ignore WordPress.WP.AlternativeFunctions.rmdir_rmdir -- test fixture folder.
+
+		$this->assertSame( 'not in uploads', $outside_content );
+		$this->assertSame( self::NEW_MP4, $this->read_file( '2026/12/clip.mp4' ) );
+		$this->assertSame( $this->uploads . '/2026/12/clip.mp4', $GLOBALS['rtgodam_stub']['attached_file'] );
+	}
+
+	/**
+	 * An older folder that cannot be written to does not lose the MP4: it goes to this month's folder.
+	 */
+	public function test_an_older_folder_that_cannot_be_written_to_falls_back_to_the_current_month() {
+		$GLOBALS['rtgodam_stub']['mime']          = 'video/mp4';
+		$GLOBALS['rtgodam_stub']['attached_file'] = $this->uploads . '/2024/01/clip.mp4';
+		$this->use_current_month_folder();
+		$this->put_file( '2024/01/clip.mp4', 'uploaded mp4 bytes' );
+		chmod( $this->uploads . '/2024/01', 0555 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_chmod -- test fixture folder.
+
+		$this->finish_job( 'https://n8e0ka87m9.gdcdn.us/vo15od683f/clip.mp4' );
+
+		chmod( $this->uploads . '/2024/01', 0777 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_chmod -- test fixture folder.
+
+		$this->assertSame( 'uploaded mp4 bytes', $this->read_file( '2024/01/clip.mp4' ) );
+		$this->assertSame( self::NEW_MP4, $this->read_file( '2026/12/clip.mp4' ) );
+		$this->assertSame( $this->uploads . '/2026/12/clip.mp4', $GLOBALS['rtgodam_stub']['attached_file'] );
+	}
+
+	/**
+	 * A relative file path, as get_attached_file() returns when the uploads folder has an error, falls back to this month's folder.
+	 */
+	public function test_a_relative_file_path_falls_back_to_the_current_month() {
+		$GLOBALS['rtgodam_stub']['mime']                  = 'video/mp4';
+		$GLOBALS['rtgodam_stub']['attached_file']         = '2024/01/clip.mp4';
+		$GLOBALS['rtgodam_stub']['uploads_basedir']       = $this->uploads;
+		$GLOBALS['rtgodam_stub']['upload_dir']['basedir'] = $this->uploads;
+		$this->use_current_month_folder();
+		$this->put_file( '2024/01/clip.mp4', 'uploaded mp4 bytes' );
+
+		$this->finish_job( 'https://n8e0ka87m9.gdcdn.us/vo15od683f/clip.mp4' );
+
+		$this->assertSame( self::NEW_MP4, $this->read_file( '2026/12/clip.mp4' ) );
+		$this->assertSame( $this->uploads . '/2026/12/clip.mp4', $GLOBALS['rtgodam_stub']['attached_file'] );
+	}
+
+	/**
 	 * Run the callback hook GoDAM Central's finished job triggers, with `mp4_url` set.
 	 *
 	 * @param string $url The callback's mp4_url. Served with NEW_MP4 unless the test set its own content.
@@ -344,12 +443,23 @@ class Mp4ReplacementTest extends TestCase {
 	}
 
 	/**
+	 * Make `uploads/2026/12` the folder WordPress puts new uploads in.
+	 */
+	private function use_current_month_folder() {
+		mkdir( $this->uploads . '/2026/12', 0777, true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.mkdir_mkdir -- test fixture folder.
+		$GLOBALS['rtgodam_stub']['upload_dir']['path'] = $this->uploads . '/2026/12';
+	}
+
+	/**
 	 * Put a file in the uploads folder.
 	 *
 	 * @param string $name    File name.
 	 * @param string $content File content.
 	 */
 	private function put_file( $name, $content ) {
+		if ( ! is_dir( dirname( $this->uploads . '/' . $name ) ) ) {
+			mkdir( dirname( $this->uploads . '/' . $name ), 0777, true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.mkdir_mkdir -- test fixture folder.
+		}
 		file_put_contents( $this->uploads . '/' . $name, $content ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_put_contents_file_put_contents -- test fixture folder.
 	}
 
@@ -364,12 +474,13 @@ class Mp4ReplacementTest extends TestCase {
 	}
 
 	/**
-	 * Names of the files in the uploads folder.
+	 * Names of the files in the uploads folder, or in a folder inside it.
 	 *
+	 * @param string $folder Folder inside the uploads folder, or '' for the uploads folder itself.
 	 * @return string[]
 	 */
-	private function uploads_listing() {
-		$names = array_map( 'basename', glob( $this->uploads . '/*' ) );
+	private function uploads_listing( $folder = '' ) {
+		$names = array_map( 'basename', array_filter( glob( rtrim( $this->uploads . '/' . $folder, '/' ) . '/*' ), 'is_file' ) );
 		sort( $names );
 
 		return $names;
