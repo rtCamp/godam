@@ -496,6 +496,15 @@ export class VisibilityManager {
 		// Playing again: any pending resume belongs to an earlier pause.
 		entry.resumeWhenVisible = false;
 		entry.resumeNeedsHide = false;
+		// The CSS-hidden flag may be left over from an earlier fade-out, for
+		// example a popup that closed and is now fading in again. Starting
+		// playback re-arms the debounce, so the player must stay CSS-hidden for
+		// STYLE_HIDDEN_DEBOUNCE_MS again before it is paused.
+		if ( ! entry.styleVisible ) {
+			entry.styleVisible = true;
+			entry.styleHiddenSince = null;
+			this.refreshStyleVisibility( entry );
+		}
 		const byVisitor = this.hasRecentGesture( entry ) && ! entry.isPreview();
 		if ( byVisitor ) {
 			this.markInteraction( entry.player );
@@ -504,8 +513,40 @@ export class VisibilityManager {
 		// Something other than the visitor resumed a hidden player (a script, a
 		// hover handler, a sequence): apply the out-of-view rule again.
 		if ( ! this.isVisible( entry ) ) {
-			this.win.setTimeout( () => this.evaluate( entry ), 0 );
+			this.win.setTimeout( () => {
+				// The observer may not have reported a move yet (a player moved
+				// into a popup is still flagged at its old, off-screen spot), so
+				// check the real position before pausing.
+				if ( ! entry.inViewport ) {
+					this.measureViewport( entry );
+				}
+				this.evaluate( entry );
+			}, 0 );
 		}
+	}
+
+	/**
+	 * Set `inViewport` from the player's current position, the same way an
+	 * observer record would.
+	 *
+	 * @param {Object} entry - Player entry.
+	 */
+	measureViewport( entry ) {
+		const width = this.win.innerWidth;
+		const height = this.win.innerHeight;
+		if ( ! width || ! height || typeof entry.el.getBoundingClientRect !== 'function' ) {
+			return;
+		}
+		const rect = entry.el.getBoundingClientRect();
+		const visibleWidth = Math.max( 0, Math.min( rect.right, width ) - Math.max( rect.left, 0 ) );
+		const visibleHeight = Math.max( 0, Math.min( rect.bottom, height ) - Math.max( rect.top, 0 ) );
+		const area = rect.width * rect.height;
+		entry.inViewport = isRecordVisible( {
+			isIntersecting: visibleWidth > 0 && visibleHeight > 0,
+			intersectionRatio: area > 0 ? ( visibleWidth * visibleHeight ) / area : 0,
+			rootBounds: { width, height },
+			intersectionRect: { width: visibleWidth, height: visibleHeight },
+		} );
 	}
 
 	handlePause( entry ) {
