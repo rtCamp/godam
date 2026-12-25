@@ -22,7 +22,7 @@ export const SUPPORT_URL = 'https://app.godam.io/helpdesk/my-tickets';
  * Deliberately plain markup (no @wordpress/components) so it renders through
  * `renderToString` in unit tests, like the analytics error components.
  *
- * @since n.e.x.t
+ * @since 2.11.3
  *
  * @param {Object} props
  * @param {string} props.testId data-test-id for the link.

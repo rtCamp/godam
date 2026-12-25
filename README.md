@@ -10,7 +10,7 @@ Tested up to: 7.2
 
 Requires PHP: 7.4
 
-Stable tag: 2.11.2
+Stable tag: 2.11.3
 
 License: [GPLv2 or later](http://www.gnu.org/licenses/gpl-2.0.html)
 
