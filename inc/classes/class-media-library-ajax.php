@@ -1206,14 +1206,16 @@ class Media_Library_Ajax {
 			$current_file = get_attached_file( $attachment_id );
 			$name_source  = $current_file ? $current_file : rawurldecode( wp_basename( (string) wp_parse_url( $file_url, PHP_URL_PATH ) ) );
 			$new_filename = sanitize_file_name( pathinfo( wp_basename( $name_source ), PATHINFO_FILENAME ) . '.mp4' );
-			$new_filepath = trailingslashit( $upload_dir['path'] ) . $new_filename;
+
+			$target_dir   = $this->get_transcoded_mp4_folder( $current_file, $upload_dir );
+			$new_filepath = trailingslashit( $target_dir ) . $new_filename;
 
 			// Only the attachment's own file is overwritten; any other file keeps its name and the new one gets a free one.
 			$replaces_own_file = $current_file && wp_normalize_path( $current_file ) === wp_normalize_path( $new_filepath );
 
 			if ( ! $replaces_own_file ) {
-				$new_filename = wp_unique_filename( $upload_dir['path'], $new_filename );
-				$new_filepath = trailingslashit( $upload_dir['path'] ) . $new_filename;
+				$new_filename = wp_unique_filename( $target_dir, $new_filename );
+				$new_filepath = trailingslashit( $target_dir ) . $new_filename;
 			}
 
 			// Only an MP4 replaces the attachment's file.
@@ -1252,6 +1254,33 @@ class Media_Library_Ajax {
 		}
 
 		return $attachment_id;
+	}
+
+	/**
+	 * Folder the transcoded MP4 is stored in: the attachment's own folder, so an older upload is not
+	 * left behind in another month's folder, or this month's folder when that one cannot be used.
+	 *
+	 * @since n.e.x.t
+	 *
+	 * @param string|false $current_file The attachment's file, from get_attached_file().
+	 * @param array        $upload_dir   wp_upload_dir() for this request.
+	 *
+	 * @return string Folder path.
+	 */
+	private function get_transcoded_mp4_folder( $current_file, $upload_dir ) {
+		$basedir = empty( $upload_dir['basedir'] ) ? '' : trailingslashit( wp_normalize_path( $upload_dir['basedir'] ) );
+
+		if (
+			$current_file &&
+			'' !== $basedir &&
+			0 === strpos( wp_normalize_path( $current_file ), $basedir ) &&
+			rtgodam_get_uploads_file_path( $current_file ) &&
+			wp_is_writable( dirname( $current_file ) )
+		) {
+			return dirname( $current_file );
+		}
+
+		return $upload_dir['path'];
 	}
 
 	/**
