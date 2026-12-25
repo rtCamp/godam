@@ -1,7 +1,7 @@
 /**
  * Internal dependencies
  */
-import { addRange, getWatchedRanges, mergeRanges, subtractRanges } from './timeRanges';
+import { MIN_RESEND_SECONDS, addRange, getUnsentRanges, getWatchedRanges, mergeRanges, subtractRanges } from './timeRanges';
 
 describe( 'timeRanges', () => {
 	it( 'merges overlapping and touching ranges', () => {
@@ -37,5 +37,39 @@ describe( 'timeRanges', () => {
 	it( 'getWatchedRanges returns played ranges as-is when nothing was hidden', () => {
 		const player = { played: () => ( { length: 1, start: () => 1, end: () => 4 } ) };
 		expect( getWatchedRanges( player ) ).toEqual( [ [ 1, 4 ] ] );
+	} );
+
+	describe( 'getUnsentRanges', () => {
+		it( 'returns everything when nothing was sent yet', () => {
+			expect( getUnsentRanges( [ [ 0, 20 ] ], undefined ) ).toEqual( [ [ 0, 20 ] ] );
+			expect( getUnsentRanges( [ [ 0, 20 ] ], [] ) ).toEqual( [ [ 0, 20 ] ] );
+		} );
+
+		it( 'returns only the part past what was sent', () => {
+			expect( getUnsentRanges( [ [ 0, 40 ] ], [ [ 0, 20 ] ] ) ).toEqual( [ [ 20, 40 ] ] );
+		} );
+
+		it( 'returns nothing when nothing new was watched', () => {
+			expect( getUnsentRanges( [ [ 0, 20 ] ], [ [ 0, 20 ] ] ) ).toEqual( [] );
+		} );
+
+		it( 'returns new pieces on both sides of what was sent', () => {
+			expect( getUnsentRanges( [ [ 0, 50 ] ], [ [ 10, 30 ] ] ) ).toEqual( [ [ 0, 10 ], [ 30, 50 ] ] );
+		} );
+
+		it( 'returns a separate range watched after a skip', () => {
+			expect( getUnsentRanges( [ [ 0, 20 ], [ 60, 70 ] ], [ [ 0, 20 ] ] ) ).toEqual( [ [ 60, 70 ] ] );
+		} );
+
+		it( 'drops leftovers shorter than MIN_RESEND_SECONDS', () => {
+			expect( MIN_RESEND_SECONDS ).toBe( 0.5 );
+			expect( getUnsentRanges( [ [ 0, 20.3 ] ], [ [ 0, 20 ] ] ) ).toEqual( [] );
+			expect( getUnsentRanges( [ [ 0, 20.0001 ], [ 30, 40 ] ], [ [ 0, 20 ] ] ) ).toEqual( [ [ 30, 40 ] ] );
+			expect( getUnsentRanges( [ [ 0, 20.5 ] ], [ [ 0, 20 ] ] ) ).toEqual( [ [ 20, 20.5 ] ] );
+		} );
+
+		it( 'does not drop short ranges on the first send', () => {
+			expect( getUnsentRanges( [ [ 3, 3.2 ] ], [] ) ).toEqual( [ [ 3, 3.2 ] ] );
+		} );
 	} );
 } );
