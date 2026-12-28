@@ -13,12 +13,12 @@ import { info } from '@wordpress/icons';
 /**
  * Internal dependencies
  */
-import { ERROR_TYPE } from '../shared/enums';
 import AnalyticsUnavailableNotice from '../shared/AnalyticsUnavailableNotice';
+import useAnalyticsOutage from '../shared/useAnalyticsOutage';
 import TrialDaysNotice from '../shared/TrialDaysNotice';
 import AnalyticsSectionError from '../shared/AnalyticsSectionError';
 import { generateCountryHeatmap } from '../analytics/helper';
-import { useFetchDashboardMetricsQuery, useFetchDashboardMetricsHistoryQuery, useFetchRevenueSummaryQuery, useFetchVideoFunnelQuery } from './redux/api/dashboardAnalyticsApi';
+import { dashboardAnalyticsApi, useFetchDashboardMetricsQuery, useFetchDashboardMetricsHistoryQuery, useFetchRevenueSummaryQuery, useFetchVideoFunnelQuery } from './redux/api/dashboardAnalyticsApi';
 import GodamHeader from '../godam/components/GoDAMHeader.jsx';
 import { getAPIKeyErrorInfo, hasAPIKey } from '../godam/utils';
 import { canViewStoreData } from '../shared/canViewStoreData';
@@ -231,7 +231,8 @@ const Dashboard = () => {
 	// Skip all analytics queries when there is no API key or there is a locally-known key error.
 	const shouldSkipAnalytics = ! hasAPIKey || !! apiKeyErrorType;
 
-	const { data: dashboardMetrics, isLoading: isDashboardMetricsLoading, isError: isDashboardMetricsError } = useFetchDashboardMetricsQuery( { siteUrl }, { skip: shouldSkipAnalytics } );
+	const dashboardMetricsQuery = useFetchDashboardMetricsQuery( { siteUrl }, { skip: shouldSkipAnalytics } );
+	const { data: dashboardMetrics, isLoading: isDashboardMetricsLoading, isError: isDashboardMetricsError } = dashboardMetricsQuery;
 	window.dashboardMetrics = dashboardMetrics;
 
 	// Per-card date range for the "Total Plays / Unique Viewers" card (gauge +
@@ -291,7 +292,7 @@ const Dashboard = () => {
 	// Scoped error states for the per-card range queries. Without these a
 	// range-scoped error made the whole Insights group vanish (cards return
 	// null on missing data) or read a fake 0, with NO notice — the top-level
-	// `analyticsUnreachable` only watches the all-time primary query. We instead
+	// `analyticsError` only watches the all-time primary query. We instead
 	// surface the failure in-place, the way PlacementFunnelCard already does.
 	//
 	// Two levels, matching what the service now returns:
@@ -355,10 +356,13 @@ const Dashboard = () => {
 
 	const [ placementFunnelRange, setPlacementFunnelRange ] = useState( { startDate: null, endDate: null } );
 
-	// Connected, but the analytics backend is unreachable (server down) or returned
-	// a microservice error. Gated on a valid key so it never shows for a
-	// disconnected site — that case is handled by the onboarding overlay.
-	const analyticsUnreachable = !! window.userData?.validApiKey && ! shouldSkipAnalytics && ( isDashboardMetricsError || dashboardMetrics?.errorType === ERROR_TYPE.MICROSERVICE_ERROR );
+	// The service refused this site's key, is limiting its key checks, or can't be reached.
+	const analyticsError = useAnalyticsOutage( {
+		query: dashboardMetricsQuery,
+		api: dashboardAnalyticsApi,
+		enabled: ! shouldSkipAnalytics,
+		connected: !! window.userData?.validApiKey,
+	} );
 
 	// Reveal the dashboard once the primary metrics call settles. The onboarding
 	// overlay handles the disconnected case, so there's no in-dashboard overlay.
@@ -371,12 +375,13 @@ const Dashboard = () => {
 		if ( loadingEl ) {
 			loadingEl.style.display = 'none';
 		}
-		// Don't reveal the (data-less) dashboard when the backend is unreachable —
-		// the unavailable notice is shown instead.
-		if ( container && ! analyticsUnreachable ) {
-			container.classList.remove( 'hidden' );
+		if ( ! container ) {
+			return;
 		}
-	}, [ dashboardMetrics, isDashboardMetricsLoading, isDashboardMetricsError, analyticsUnreachable ] );
+		// Don't show the (data-less) dashboard when the backend refused the site or is
+		// unreachable: its tables would say "No video plays yet". A card is shown instead.
+		container.classList.toggle( 'hidden', !! analyticsError.errorType );
+	}, [ dashboardMetrics, isDashboardMetricsLoading, isDashboardMetricsError, analyticsError.errorType ] );
 
 	useEffect( () => {
 		// The geography map lives inside the gauge card, so it follows the same
@@ -415,7 +420,7 @@ const Dashboard = () => {
 	}, [] );
 
 	return (
-		<div className="godam-dashboard-container">
+		<div className="godam-dashboard-container" ref={ analyticsError.pageRef } tabIndex={ -1 }>
 			<GodamHeader />
 
 			<div id="loading-analytics-animation" className="progress-bar-wrapper">
@@ -426,7 +431,17 @@ const Dashboard = () => {
 				</div>
 			</div>
 
-			{ analyticsUnreachable && <AnalyticsUnavailableNotice area="dashboard" /> }
+			{ analyticsError.errorType && (
+				<AnalyticsUnavailableNotice
+					area="dashboard"
+					errorType={ analyticsError.errorType }
+					message={ analyticsError.message }
+					onRetry={ dashboardMetricsQuery.refetch }
+					checking={ analyticsError.checking }
+					lastChecked={ analyticsError.lastChecked }
+					errorCode={ analyticsError.errorCode }
+				/>
+			) }
 
 			{ /* On a GoDAM trial: how many days are left, with a link to upgrade (#114). */ }
 			<TrialDaysNotice area="dashboard" />
