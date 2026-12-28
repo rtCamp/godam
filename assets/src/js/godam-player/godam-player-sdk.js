@@ -64,6 +64,11 @@ class GodamPlayer {
 		const handleMessage = ( event ) => {
 			const { data, origin } = event;
 
+			// Other frames on the page can post messages too. Only listen to this player's own iframe.
+			if ( ! event.source || event.source !== this.iframe.contentWindow ) {
+				return;
+			}
+
 			if ( ! this.isOriginAllowed( origin ) ) {
 				this.log( `Blocked message from unauthorized origin: ${ origin }` );
 				return;
@@ -114,8 +119,10 @@ class GodamPlayer {
 		return (
 			this.options.allowedOrigins?.some( ( allowed ) => {
 				if ( allowed.startsWith( '*.' ) ) {
+					// Match the domain itself or a real subdomain, not a name that only ends the same way.
 					const domain = allowed.slice( 2 );
-					return origin.endsWith( domain );
+					const host = origin.split( '://' ).pop();
+					return host === domain || host.endsWith( `.${ domain }` );
 				}
 				return origin === allowed;
 			} ) || false
