@@ -192,6 +192,9 @@ export default class GodamVideoPlayer {
 
 		this.deferMetadataPreloadUntilInView = true;
 
+		// Playback fetches the media itself, so the deferred load is not needed.
+		this.player.one( 'play', () => this.cancelDeferredMetadataPreload() );
+
 		if ( ! ( 'IntersectionObserver' in window ) ) {
 			this.preloadVideoMetadata();
 			return;
@@ -224,12 +227,36 @@ export default class GodamVideoPlayer {
 			return;
 		}
 
-		this.deferMetadataPreloadUntilInView = false;
-		this.cleanupMetadataPreloadObserver();
+		this.cancelDeferredMetadataPreload();
+
+		// The `play` event fires after `play()` returns, so check the state too.
+		if ( this.isPlaybackRequested() ) {
+			return;
+		}
 
 		this.player.preload( 'metadata' );
 		this.video.setAttribute( 'preload', 'metadata' );
 		this.player.load();
+	}
+
+	/**
+	 * Stop waiting for the player to scroll into view.
+	 */
+	cancelDeferredMetadataPreload() {
+		this.deferMetadataPreloadUntilInView = false;
+		this.cleanupMetadataPreloadObserver();
+	}
+
+	/**
+	 * Whether playback was requested, even if no media has arrived yet.
+	 *
+	 * Calling `load()` in that state resets the media element, which cancels the
+	 * playback and leaves the video paused at 0 seconds.
+	 *
+	 * @return {boolean} True when `load()` would cancel playback.
+	 */
+	isPlaybackRequested() {
+		return ! this.player.paused();
 	}
 
 	/**
@@ -586,8 +613,8 @@ export default class GodamVideoPlayer {
 			return;
 		}
 
-		// Force load. Required.
-		if ( this.player.readyState() === 0 ) {
+		// Force load. Required, unless playback is already fetching the media.
+		if ( this.player.readyState() === 0 && ! this.isPlaybackRequested() ) {
 			this.player.load();
 		}
 
