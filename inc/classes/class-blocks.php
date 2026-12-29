@@ -33,6 +33,7 @@ class Blocks {
 	 * @return void
 	 */
 	public function setup_hooks() {
+		add_filter( 'block_type_metadata', array( $this, 'set_block_asset_version' ) );
 		add_action( 'init', array( $this, 'register_blocks' ) );
 		add_action( 'enqueue_block_editor_assets', array( $this, 'enqueue_image_layer_view_scripts' ) );
 		add_action( 'enqueue_block_assets', array( $this, 'enqueue_image_layer_view_styles' ) );
@@ -66,6 +67,47 @@ class Blocks {
 	 */
 	public function enqueue_image_layer_view_scripts() {
 		Layer_Type_Registry::get_instance()->enqueue_view_scripts_for_media( 'image' );
+	}
+
+	/**
+	 * Give GoDAM's blocks a version, so their stylesheet URLs change with the plugin.
+	 *
+	 * WordPress uses a block's `version` as the `ver` of its stylesheets, and its
+	 * own version when there is none. That URL stays the same after a GoDAM
+	 * update, so browsers keep using the stylesheet they cached.
+	 *
+	 * The plugin version covers deployments that give every file a fixed
+	 * modified time. The modified time covers a rebuild of the same version.
+	 * Block scripts are not affected: their `*.asset.php` version wins.
+	 *
+	 * Blocks are matched by folder, not by the `godam/` prefix, because GoDAM
+	 * add-ons use that prefix too and are released separately.
+	 *
+	 * @since n.e.x.t
+	 *
+	 * @param array $metadata Block metadata, with the path of its block.json in `file`.
+	 *
+	 * @return array
+	 */
+	public function set_block_asset_version( $metadata ) {
+		// WordPress resolves symlinks in `file`, so resolve them here too.
+		$plugin_path = realpath( RTGODAM_PATH );
+		if ( ! $plugin_path || empty( $metadata['file'] ) ) {
+			return $metadata;
+		}
+
+		// The trailing slash keeps out sibling folders such as `godam-for-woo`.
+		if ( 0 !== strpos( $metadata['file'], trailingslashit( wp_normalize_path( $plugin_path ) ) ) ) {
+			return $metadata;
+		}
+
+		// Every stylesheet of the block, RTL included: they share one version.
+		$stylesheets = glob( dirname( $metadata['file'] ) . '/*.css' );
+		$modified    = $stylesheets ? max( array_map( 'filemtime', $stylesheets ) ) : 0;
+
+		$metadata['version'] = $modified ? RTGODAM_VERSION . '-' . $modified : RTGODAM_VERSION;
+
+		return $metadata;
 	}
 
 	/**

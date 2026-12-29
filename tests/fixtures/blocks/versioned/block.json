@@ -1,0 +1,7 @@
+{
+	"apiVersion": 3,
+	"name": "godam/versioned",
+	"title": "Versioned",
+	"editorStyle": [ "file:./index.css" ],
+	"style": [ "file:./style-index.css", "godam-shared-style" ]
+}
