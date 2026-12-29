@@ -12,6 +12,7 @@
 @use "./cf7-godam-theme";
 @use './variables';
 @use './touch-controls' as touch;
+@use './theme-button-reset';
 
 // Video engagement styles.
 @use "./video-engagement";
@@ -1289,6 +1290,21 @@ body.godam-share-modal-open {
 	background-color: var(--rtgodam-control-bar-color, #2b333fb3) !important;
 	display: flex;
 	z-index: 8;
+
+	// The bar is 30px high. A theme's minimum height makes its buttons hang below it.
+	/* stylelint-disable-next-line no-descending-specificity -- different buttons from the poll and CTA layer rules above. */
+	button {
+
+		@include theme-button-reset.box;
+
+		border-radius: 0;
+	}
+
+	// Settings, captions and other menu buttons fill their control. A theme's side
+	// padding would make them wider than it.
+	button.vjs-menu-button {
+		padding: 0;
+	}
 }
 
 /* stylelint-disable-next-line no-descending-specificity -- hover-effect rule kept in this section; sets different properties than the earlier .vjs-control rule, so order is harmless. */
@@ -3134,6 +3150,9 @@ body.godam-player-modal-open {
  * modalManager.js, since the ratio itself lives on the moved player root, which is
  * a descendant this element cannot inherit from. */
 .godam-player-modal-close {
+
+	@include theme-button-reset.box;
+
 	position: absolute;
 	bottom: calc(100% + 10px);
 	right: calc((100% - min(100%, var(--godam-lightbox-max-h) * (var(--godam-lightbox-ratio, 16 / 9)))) / 2);
@@ -3153,6 +3172,12 @@ body.godam-player-modal-open {
 
 	&.is-active {
 		display: flex;
+	}
+
+	&:focus,
+	&:active {
+		background: rgba(0, 0, 0, 0.4);
+		color: #fff;
 	}
 
 	&:hover {
