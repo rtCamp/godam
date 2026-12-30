@@ -24,6 +24,9 @@ const MediaUsageSyncTab = () => {
 	const [ status, setStatus ] = useState( 'idle' ); // idle | running | stopped | completed
 	const [ processed, setProcessed ] = useState( 0 );
 	const [ total, setTotal ] = useState( 0 );
+	// Running, but nothing is queued in Action Scheduler, so it would never move
+	// on. Start re-queues the batch through the backend's self-heal.
+	const [ stalled, setStalled ] = useState( false );
 	const [ starting, setStarting ] = useState( false );
 	const [ stopping, setStopping ] = useState( false );
 	const [ notice, setNotice ] = useState( { message: '', type: 'info', visible: false } );
@@ -34,13 +37,14 @@ const MediaUsageSyncTab = () => {
 		setStatus( data.status );
 		setProcessed( data.processed );
 		setTotal( data.total );
+		setStalled( !! data.stalled );
 	};
 
 	const fetchStatus = async () => {
 		try {
 			const res = await restClient.get( `${ apiBase() }/status` );
 			applyStatusData( res.data );
-			return res.data.status;
+			return res.data;
 		} catch {
 			return null;
 		}
@@ -58,10 +62,10 @@ const MediaUsageSyncTab = () => {
 			return;
 		}
 		pollRef.current = setInterval( async () => {
-			const nextStatus = await fetchStatus();
-			if ( nextStatus && nextStatus !== 'running' ) {
+			const data = await fetchStatus();
+			if ( data && ( data.status !== 'running' || data.stalled ) ) {
 				stopPolling();
-				if ( nextStatus === 'completed' ) {
+				if ( data.status === 'completed' ) {
 					setNotice( {
 						message: __( 'Media usage sync completed successfully.', 'godam' ),
 						type: 'success',
@@ -74,8 +78,8 @@ const MediaUsageSyncTab = () => {
 
 	// On mount, check whether a backfill is already in progress.
 	useEffect( () => {
-		fetchStatus().then( ( s ) => {
-			if ( s === 'running' ) {
+		fetchStatus().then( ( data ) => {
+			if ( data?.status === 'running' && ! data.stalled ) {
 				startPolling();
 			}
 		} );
@@ -91,7 +95,7 @@ const MediaUsageSyncTab = () => {
 			const res = await restClient.post( `${ apiBase() }/start`, {} );
 			applyStatusData( res.data );
 
-			if ( res.data.status === 'running' ) {
+			if ( res.data.status === 'running' && ! res.data.stalled ) {
 				startPolling();
 			} else if ( res.data.status === 'completed' ) {
 				setNotice( {
@@ -141,7 +145,12 @@ const MediaUsageSyncTab = () => {
 		}
 	};
 
+	const isActivelyRunning = status === 'running' && ! stalled;
+
 	const primaryButtonLabel = () => {
+		if ( stalled ) {
+			return __( 'Resume Sync', 'godam' );
+		}
 		if ( status === 'running' ) {
 			return __( 'Syncing…', 'godam' );
 		}
@@ -157,6 +166,14 @@ const MediaUsageSyncTab = () => {
 	const showProgress = status === 'running' || status === 'stopped' || ( status === 'completed' && total > 0 );
 
 	const progressLabel = () => {
+		if ( stalled ) {
+			return sprintf(
+				// translators: 1: posts synced so far, 2: total posts to sync.
+				__( '%1$d of %2$d posts synced. The sync is not making progress — resume it to continue.', 'godam' ),
+				processed,
+				total,
+			);
+		}
 		if ( status === 'running' ) {
 			return sprintf(
 				// translators: 1: posts synced so far, 2: total posts to sync.
@@ -234,7 +251,7 @@ const MediaUsageSyncTab = () => {
 							variant="primary"
 							className="godam-button"
 							onClick={ handleStart }
-							disabled={ ! isAdmin() || starting || stopping || status === 'running' || status === 'completed' }
+							disabled={ ! isAdmin() || starting || stopping || isActivelyRunning || status === 'completed' }
 						>
 							{ primaryButtonLabel() }
 						</Button>
