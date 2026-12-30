@@ -435,7 +435,7 @@ class Media_Library_Ajax {
 
 		// Captured before the switch below, so this is always the site this
 		// upload belongs to (the one currently active), not the media site.
-		$site_url = get_site_url();
+		$site_url = rtgodam_get_site_url();
 
 		/**
 		 * Fires before reading this attachment's transcoding/virtual-media

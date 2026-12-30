@@ -74,7 +74,7 @@ trait Central_Client {
 
 		// Same address the plugin registers with Central on verify, so site
 		// whitelisting (when the licence has it on) matches.
-		$args['site_url'] = get_site_url();
+		$args['site_url'] = rtgodam_get_site_url();
 
 		$request_args = array(
 			'timeout' => 15, // phpcs:ignore WordPressVIPMinimum.Performance.RemoteRequestTimeout.timeout_timeout -- connect validates credentials against the upstream tool.

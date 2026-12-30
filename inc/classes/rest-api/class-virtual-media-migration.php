@@ -79,7 +79,7 @@ class Virtual_Media_Migration extends Base {
 		return new \WP_REST_Response(
 			array(
 				'success'      => true,
-				'site_url'     => site_url(),
+				'site_url'     => rtgodam_get_site_url(),
 				'callback_url' => $transcoder_callback_url,
 				'job_ids'      => $this->get_job_ids_for_migration(),
 			),

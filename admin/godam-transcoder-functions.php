@@ -660,7 +660,7 @@ function rtgodam_verify_api_key( $api_key, $save = false, $timeout = Api_Key::VE
 	$api_url = RTGODAM_API_BASE . '/api/method/godam_core.api.verification.verify_api_key';
 
 	// Prepare request body with site title.
-	$site_url   = get_site_url();
+	$site_url   = rtgodam_get_site_url();
 	$site_title = get_bloginfo( 'name' ); // Get site title from WordPress options.
 
 	$request_body = array(

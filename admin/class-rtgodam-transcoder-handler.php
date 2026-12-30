@@ -443,7 +443,7 @@ class RTGODAM_Transcoder_Handler {
 			// Get attachment author information.
 			$attachment_author_id = get_post_field( 'post_author', $attachment_id ); // godam-coverage-ignore -- wp_media_transcoding(): covered transitively — every real call site (send_transcoding_request() here, Retranscode_Failed_Media::retranscode_failed_media(), and class-transcoding.php's retranscode_media() via retranscode_media_centralized()) already wraps the call in its own before/after pair.
 			$attachment_author    = get_user_by( 'id', $attachment_author_id );
-			$site_url             = get_site_url();
+			$site_url             = rtgodam_get_site_url();
 
 			// Get author name with fallback to username.
 			$author_first_name = '';

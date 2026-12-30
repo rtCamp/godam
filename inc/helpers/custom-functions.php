@@ -2269,7 +2269,7 @@ function rtgodam_send_video_to_godam_for_transcoding( $form_type = '', $form_tit
 	 */
 	// Get current user information for form submissions (since no specific attachment).
 	$current_user = wp_get_current_user();
-	$site_url     = get_site_url();
+	$site_url     = rtgodam_get_site_url();
 
 	// Get author name with fallback to username.
 	$author_first_name = $current_user->first_name ?? '';
@@ -3783,6 +3783,29 @@ function rtgodam_normalize_origin( $value ) {
 	$default_port = 'https' === $scheme ? 443 : 80;
 
 	return $scheme . '://' . $host . ( $port && $default_port !== $port ? ':' . $port : '' );
+}
+
+/**
+ * Get this site's address to send to GoDAM Central, with the `https` it is saved with.
+ *
+ * WordPress's get_site_url() replaces the saved scheme with the current request's,
+ * so in a background job that doesn't run over https it returns `http://` for an
+ * https site. Central refuses to call back an `http://` address, and lists it as a
+ * different site.
+ *
+ * A site saved as `http` gets what get_site_url() returns, unchanged.
+ *
+ * Callback URLs don't need this: rest_url() is built from home_url(), which keeps
+ * the saved scheme.
+ *
+ * @since 2.11.4
+ *
+ * @return string Site address, such as `https://example.com`.
+ */
+function rtgodam_get_site_url() {
+	$saved_scheme = wp_parse_url( (string) get_option( 'siteurl' ), PHP_URL_SCHEME );
+
+	return 'https' === strtolower( (string) $saved_scheme ) ? get_site_url( null, '', 'https' ) : get_site_url();
 }
 
 /**
