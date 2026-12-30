@@ -19,6 +19,7 @@ use RTGODAM\Inc\Visitor_Consent;
 use RTGODAM\Inc\Map_Tracker;
 use RTGODAM\Inc\Recorder_Upload_Nonce;
 use RTGODAM\Inc\Rewrite;
+use RTGODAM\Inc\BuddyPress;
 use RTGODAM\Inc\Video_Preview;
 use RTGODAM\Inc\Video_Embed;
 use RTGODAM\Inc\Video_Sitemap;
@@ -178,6 +179,9 @@ class Plugin {
 
 		// Load LearnDash integration.
 		LearnDash::get_instance();
+
+		// Load BuddyPress integration.
+		BuddyPress::get_instance();
 
 		// Register abilities for the WordPress Abilities API (WordPress 6.9+).
 		Abilities::get_instance();

@@ -27,6 +27,7 @@ import {
 	resolveDeepLinkTarget,
 } from './utils/lightboxTargets.js';
 import { seekPlayer } from './utils/seekPlayer.js';
+import { watchForPlayers } from './utils/watchForPlayers.js';
 
 import './api/godam-api.js';
 
@@ -168,8 +169,9 @@ const reinitPendingPlayers = () => {
 
 /**
  * Detect a WPBakery editor preview. The re-init timers/observer below are scoped
- * to this so nothing extra runs on the published front end, where the one-shot
- * init above already handles every player present at load.
+ * to this, or to pages that ask for it with `window.godamWatchForPlayers`, so
+ * nothing extra runs on the rest of the front end, where the one-shot init above
+ * already handles every player present at load.
  *
  * @return {boolean} True when running inside a WPBakery editor preview.
  */
@@ -189,29 +191,15 @@ const isBuilderPreview = () => {
 
 // Only in a page-builder preview: the markup is rendered/re-rendered after this
 // script runs, so catch it with a few deferred passes plus an observer for
-// ongoing edits. None of this is scheduled on the published front end.
+// ongoing edits.
 if ( isBuilderPreview() ) {
 	[ 300, 1200, 3000 ].forEach( ( delay ) => setTimeout( reinitPendingPlayers, delay ) );
 
-	if ( 'MutationObserver' in window ) {
-		let scheduled = false;
-		const observer = new MutationObserver( () => {
-			if ( scheduled ) {
-				return;
-			}
-			scheduled = true;
-			window.requestAnimationFrame( () => {
-				scheduled = false;
-				reinitPendingPlayers();
-			} );
-		} );
-		const startObserving = () => observer.observe( document.body, { childList: true, subtree: true } );
-		if ( document.body ) {
-			startObserving();
-		} else {
-			document.addEventListener( 'DOMContentLoaded', startObserving );
-		}
-	}
+	watchForPlayers( reinitPendingPlayers );
+} else if ( window.godamWatchForPlayers ) {
+	// Set by PHP on pages known to load posts over AJAX, such as BuddyPress
+	// activity: every load, tab, "Load More" and new post can add players.
+	watchForPlayers( reinitPendingPlayers );
 }
 
 /**

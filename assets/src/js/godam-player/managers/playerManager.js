@@ -149,13 +149,15 @@ export default class PlayerManager {
 
 	/**
 	 * Initialize players that were added to the DOM after construction (e.g.
-	 * markup rendered by a page builder such as WPBakery's inline editor).
+	 * markup rendered by a page builder such as WPBakery's inline editor, or
+	 * BuddyPress activity posts loaded over AJAX).
 	 *
 	 * Re-scans the document and initializes ONLY elements that are not already
 	 * initialized — initializeVideo() is guarded by `data-godam-initialized`.
 	 * This deliberately does NOT re-run the one-time global setup (keyboard
-	 * handler, autoplay-on-view observer, engagement, blur-up), so it can be
-	 * called repeatedly without ever duplicating global listeners.
+	 * handler, autoplay-on-view observer, engagement), so it can be called
+	 * repeatedly without ever duplicating global listeners. The blur-up pass is
+	 * safe to repeat: it skips placeholders it has already set up.
 	 *
 	 * @return {void}
 	 */
@@ -170,6 +172,7 @@ export default class PlayerManager {
 				this.modalManager.register( video );
 			}
 		} );
+		this.initBlurUpPlaceholders();
 	}
 
 	/**

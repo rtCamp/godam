@@ -306,6 +306,33 @@ class GoDAM_Player {
 	}
 
 	/**
+	 * Enqueue what a player needs on the page: its scripts, its styles and the
+	 * selected skin.
+	 *
+	 * @since n.e.x.t
+	 *
+	 * @return void
+	 */
+	public static function enqueue_player_assets() {
+		wp_enqueue_script( 'godam-player-frontend-script' );
+		wp_enqueue_script( 'godam-player-analytics-script' );
+		wp_enqueue_style( 'godam-player-style' );
+
+		$godam_settings = get_option( 'rtgodam-settings', array() );
+		$selected_skin  = isset( $godam_settings['video_player']['player_skin'] ) ? $godam_settings['video_player']['player_skin'] : '';
+		$skins          = array(
+			'Minimal' => 'godam-player-minimal-skin',
+			'Pills'   => 'godam-player-pills-skin',
+			'Bubble'  => 'godam-player-bubble-skin',
+			'Classic' => 'godam-player-classic-skin',
+		);
+
+		if ( isset( $skins[ $selected_skin ] ) ) {
+			wp_enqueue_style( $skins[ $selected_skin ] );
+		}
+	}
+
+	/**
 	 * Enqueue all player skin styles on the admin settings page.
 	 *
 	 * @param string $hook_suffix The current admin page.
@@ -482,22 +509,7 @@ class GoDAM_Player {
 
 		$is_shortcode = true; // Do not remove this line, this variable is being used in godam-player template.
 
-		wp_enqueue_script( 'godam-player-frontend-script' );
-		wp_enqueue_script( 'godam-player-analytics-script' );
-		wp_enqueue_style( 'godam-player-style' );
-
-		$godam_settings = get_option( 'rtgodam-settings', array() );
-		$selected_skin  = isset( $godam_settings['video_player']['player_skin'] ) ? $godam_settings['video_player']['player_skin'] : '';
-		$skins          = array(
-			'Minimal' => 'godam-player-minimal-skin',
-			'Pills'   => 'godam-player-pills-skin',
-			'Bubble'  => 'godam-player-bubble-skin',
-			'Classic' => 'godam-player-classic-skin',
-		);
-
-		if ( isset( $skins[ $selected_skin ] ) ) {
-			wp_enqueue_style( $skins[ $selected_skin ] );
-		}
+		self::enqueue_player_assets();
 
 		ob_start();
 		require RTGODAM_PATH . 'inc/templates/godam-player.php';
