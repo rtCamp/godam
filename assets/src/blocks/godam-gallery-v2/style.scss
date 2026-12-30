@@ -80,7 +80,8 @@ $godam-card-top-radius: var(--godam-gallery-radius-tl, 0.5rem) var(--godam-galle
 }
 
 // The card clips its content, so a ring on the button inside would be cut off.
-// Draw it on the card instead.
+// Draw it on the card instead. The page behind the card can be light or dark, so
+// the ring has a dark band and a white one.
 @supports selector(:has(*)) {
 
 	.godam-gallery-v2__query-button:focus-visible,
@@ -90,7 +91,7 @@ $godam-card-top-radius: var(--godam-gallery-radius-tl, 0.5rem) var(--godam-galle
 
 	.godam-gallery-v2__query-item:has(.godam-gallery-v2__query-button:focus-visible),
 	.godam-gallery-v2-item:has(.godam-gallery-v2-item__button:focus-visible) {
-		box-shadow: 0 0 0 2px #1e1e1e;
+		box-shadow: 0 0 0 2px #1e1e1e, 0 0 0 4px #fff;
 	}
 }
 
