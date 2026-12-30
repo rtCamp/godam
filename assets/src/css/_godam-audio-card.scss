@@ -17,6 +17,7 @@
  *       .godam-audio-card__body   (title, description, .godam-audio-player)
  *     .godam-audio-tabs           (Chapters / Transcript — optional)
  */
+@use "theme-button-reset";
 
 .godam-audio-card {
 	box-sizing: border-box;
@@ -111,12 +112,17 @@
 	// `button.godam-audio-player__play` is (0,1,1), so these hold. Matches how
 	// .vjs-button.godam-share-button and .button.godam-button do it elsewhere.
 	button#{&}__play {
+
+		@include theme-button-reset.box;
+		@include theme-button-reset.focus-ring;
+
 		flex: 0 0 auto;
 		width: 24px;
 		height: 24px;
 		min-width: 0;
 		padding: 0;
 		border: none;
+		border-radius: 0;
 		background: transparent;
 		color: #1e1e1e;
 		cursor: pointer;
@@ -126,6 +132,12 @@
 		// Keep the glyph on the box's own centre line rather than a theme-inherited
 		// text baseline, so centring does not depend on the inherited line-height.
 		line-height: 0;
+
+		&:focus,
+		&:active {
+			color: #1e1e1e;
+			background: transparent;
+		}
 
 		&:hover:not( :disabled ) {
 			color: #000;
@@ -140,7 +152,8 @@
 		}
 	}
 
-	&__scrubber {
+	// Two classes, because themes size `input[type="range"]`, which outranks one.
+	& &__scrubber {
 		flex: 1 1 auto;
 		// input[type=range] carries an intrinsic min-content width (~129px in
 		// Chrome), and the flex default of min-width:auto pins the track to it. In a
@@ -151,6 +164,7 @@
 		// the end of this file, which gives the player its own full-width row, so
 		// the track no longer has to shrink to nothing to make space.
 		min-width: 0;
+		min-height: 0;
 		appearance: none;
 		-webkit-appearance: none;
 		padding: 0;
@@ -205,14 +219,27 @@
 	}
 
 	&__tab {
+
+		@include theme-button-reset.box;
+		@include theme-button-reset.focus-ring;
+
 		background: none;
 		border: none;
+		border-radius: 0;
 		padding: 14px 2px;
 		font-size: 15px;
 		color: #4b5563;
 		cursor: pointer;
 		border-bottom: 2px solid transparent;
 		margin-bottom: -1px;
+
+		&:hover,
+		&:focus,
+		&:active {
+			background: none;
+			border-color: transparent;
+			color: #4b5563;
+		}
 
 		&.is-active {
 			color: #1e1e1e;
@@ -222,6 +249,11 @@
 	}
 
 	&__toggle {
+
+		@include theme-button-reset.box;
+		@include theme-button-reset.focus-ring;
+
+		padding: 0;
 		background: none;
 		border: 1px solid #e0e0e0;
 		border-radius: 4px;
@@ -232,6 +264,14 @@
 		justify-content: center;
 		cursor: pointer;
 		color: #4b5563;
+
+		&:hover,
+		&:focus,
+		&:active {
+			background: none;
+			border-color: #e0e0e0;
+			color: #4b5563;
+		}
 
 		.dashicons {
 			transition: transform 0.2s ease;
@@ -260,6 +300,10 @@
 	}
 
 	&__row {
+
+		@include theme-button-reset.box;
+		@include theme-button-reset.focus-ring;
+
 		display: flex;
 		align-items: flex-start;
 		gap: 16px;
@@ -270,6 +314,11 @@
 		text-align: left;
 		cursor: pointer;
 		border-radius: 6px;
+
+		&:focus,
+		&:active {
+			background: none;
+		}
 
 		&:hover {
 			background: #f9fafb;
@@ -347,6 +396,11 @@
 	}
 
 	&__copy {
+
+		@include theme-button-reset.box;
+		@include theme-button-reset.focus-ring;
+
+		padding: 0;
 		background: none;
 		border: 1px solid #e0e0e0;
 		border-radius: 6px;
@@ -365,8 +419,16 @@
 			fill: currentcolor;
 		}
 
+		&:focus,
+		&:active {
+			background: none;
+			border-color: #e0e0e0;
+			color: #4b5563;
+		}
+
 		&:hover {
 			background: #f9fafb;
+			border-color: #e0e0e0;
 			color: #1e1e1e;
 		}
 

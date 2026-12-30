@@ -70,6 +70,13 @@
 			}
 		}
   
+		// The padding above leaves no room inside the settings and captions controls,
+		// so their button would be a few pixels wide. Cover the whole control.
+		.vjs-menu-button > button.vjs-menu-button {
+			position: absolute;
+			inset: 0;
+		}
+
 			// Stack buttons vertically from bottom up with 10px gap
 		.vjs-play-control, .vjs-fullscreen-control {
 			bottom: 10px;

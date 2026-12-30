@@ -1,3 +1,5 @@
+@use "../../css/theme-button-reset";
+
 // Card corners follow the block's Styles → Border → Radius, printed as one CSS
 // variable per corner on the gallery wrapper. An unset corner keeps 0.5rem.
 $godam-card-radius: var(--godam-gallery-radius-tl, 0.5rem) var(--godam-gallery-radius-tr, 0.5rem) var(--godam-gallery-radius-br, 0.5rem) var(--godam-gallery-radius-bl, 0.5rem);
@@ -55,15 +57,42 @@ $godam-card-top-radius: var(--godam-gallery-radius-tl, 0.5rem) var(--godam-galle
 
 .godam-gallery-v2__query-button,
 .godam-gallery-v2-item__button {
+
+	@include theme-button-reset.box;
+
 	display: block;
 	width: 100%;
 	padding: 0;
 	border: 0;
+	border-radius: 0;
 	background: transparent;
 	text-align: left;
 	cursor: pointer;
 	color: inherit;
 	font: inherit;
+
+	&:hover,
+	&:focus,
+	&:active {
+		background: transparent;
+		color: inherit;
+	}
+}
+
+// The card clips its content, so a ring on the button inside would be cut off.
+// Draw it on the card instead. The page behind the card can be light or dark, so
+// the ring has a dark band and a white one.
+@supports selector(:has(*)) {
+
+	.godam-gallery-v2__query-button:focus-visible,
+	.godam-gallery-v2-item__button:focus-visible {
+		outline: 2px solid transparent;
+	}
+
+	.godam-gallery-v2__query-item:has(.godam-gallery-v2__query-button:focus-visible),
+	.godam-gallery-v2-item:has(.godam-gallery-v2-item__button:focus-visible) {
+		box-shadow: 0 0 0 2px #1e1e1e, 0 0 0 4px #fff;
+	}
 }
 
 .godam-gallery-v2__query-thumb {
@@ -567,6 +596,10 @@ $godam-card-top-radius: var(--godam-gallery-radius-tl, 0.5rem) var(--godam-galle
  * live in the top-right corner of the video. Same placement as the
  * godam/video lightbox close button. */
 .godam-gallery-v2-modal__close {
+
+	@include theme-button-reset.box;
+	@include theme-button-reset.focus-ring( #fff );
+
 	position: absolute;
 	bottom: calc(100% + 10px);
 
@@ -591,6 +624,13 @@ $godam-card-top-radius: var(--godam-gallery-radius-tl, 0.5rem) var(--godam-galle
 	transition: opacity 0.2s ease, transform 0.2s ease;
 	z-index: 1000000;
 
+	&:hover,
+	&:focus,
+	&:active {
+		background: rgba(15, 18, 12, 0.84);
+		color: #fff;
+	}
+
 	svg {
 		width: 20px;
 		height: 20px;
@@ -603,6 +643,10 @@ $godam-card-top-radius: var(--godam-gallery-radius-tl, 0.5rem) var(--godam-galle
 }
 
 .godam-gallery-v2-modal__nav {
+
+	@include theme-button-reset.box;
+	@include theme-button-reset.focus-ring( #fff );
+
 	position: fixed;
 	top: 50%;
 	display: inline-flex;
@@ -622,8 +666,15 @@ $godam-card-top-radius: var(--godam-gallery-radius-tl, 0.5rem) var(--godam-galle
 	transition: opacity 0.2s ease, background-color 0.2s ease;
 	z-index: 1000000;
 
+	&:focus,
+	&:active {
+		background: rgba(15, 18, 12, 0.84);
+		color: #fff;
+	}
+
 	&:hover {
 		background: rgba(15, 18, 12, 0.95);
+		color: #fff;
 	}
 
 	svg {
