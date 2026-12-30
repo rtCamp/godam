@@ -99,7 +99,7 @@ const GoDAMLifterLMSEmbedIntegration = {
 
 		if ( godamIframe ) {
 			const godamPlayer = new window.GoDAMPlayer( godamIframe, {
-				allowedOrigins: [ '*' ],
+				allowedOrigins: [ new URL( GODAM_API_BASE ).origin ],
 			} );
 
 			if ( godamPlayer ) {
