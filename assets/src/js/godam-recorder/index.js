@@ -18,6 +18,7 @@ import { __, sprintf } from '@wordpress/i18n';
  * Internal dependencies
  */
 import { forgetGravityFormsSavedFile, hasGravityFormsSavedFile } from './gravity-forms-saved-file';
+import { isScreenCaptureSupported } from './screen-capture-support';
 
 /**
  * Finds the file input and trigger button that belong to a recorder container.
@@ -240,11 +241,27 @@ class UppyVideoUploader {
 			enabledPlugins.push( 'Webcam' );
 		}
 
-		if ( this.selectorArray.includes( 'screen_capture' ) ) {
+		// Most mobile browsers cannot record the screen. Offering the option there opens a
+		// blank panel, so leave it out and say why instead.
+		const screenCaptureRequested = this.selectorArray.includes( 'screen_capture' );
+		const useScreenCapture = screenCaptureRequested && isScreenCaptureSupported();
+
+		if ( useScreenCapture ) {
 			enabledPlugins.push( 'ScreenCapture' );
 		}
 
-		const localFileInput = this.selectorArray.includes( 'file_input' );
+		// A field that offers only screen recording has nothing left on such a device. Let the
+		// visitor pick a video file instead, so the dashboard isn't empty.
+		const otherRecorderOffered = this.selectorArray.includes( 'webcam' ) || this.selectorArray.includes( 'audio' );
+		const screenCaptureFallback = screenCaptureRequested && ! useScreenCapture && ! otherRecorderOffered;
+		const localFileInput = this.selectorArray.includes( 'file_input' ) || screenCaptureFallback;
+
+		let note = null;
+		if ( screenCaptureFallback ) {
+			note = __( 'Screen recording is not supported on this device or browser. You can upload a video file instead.', 'godam' );
+		} else if ( screenCaptureRequested && ! useScreenCapture ) {
+			note = __( 'Screen recording is not supported on this device or browser.', 'godam' );
+		}
 
 		// Configure Uppy Dashboard with plugin support and GoldenRetriever for state restoration.
 		this.uppy
@@ -257,6 +274,7 @@ class UppyVideoUploader {
 				showProgressDetails: true,
 				plugins: enabledPlugins,
 				disableLocalFiles: ! localFileInput,
+				note,
 				target: this.uppyModalTargetId ? `#${ this.uppyModalTargetId }` : 'body',
 			} )
 			.use( GoldenRetriever, { expires: 10 * 60 * 1000 } ); // 10 min persistence.
@@ -272,7 +290,7 @@ class UppyVideoUploader {
 		}
 
 		// Optional ScreenCapture support.
-		if ( this.selectorArray.includes( 'screen_capture' ) ) {
+		if ( useScreenCapture ) {
 			this.uppy.use( ScreenCapture, { audio: true } );
 		}
 
