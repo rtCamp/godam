@@ -26,7 +26,8 @@ class Virtual_Media_Registrar {
 	const META_ORIGINAL_ID = '_godam_original_id';
 
 	/**
-	 * Meta flag to avoid repeated registrations.
+	 * Meta marker to avoid repeated registrations: the address the site was
+	 * registered with, or 1 from versions before 2.11.4.
 	 *
 	 * @var string
 	 */
@@ -51,7 +52,7 @@ class Virtual_Media_Registrar {
 
 		// Async handlers dispatched by Action Scheduler.
 		add_action( 'godam_async_register_virtual_media_site', array( $this, 'async_register_virtual_media_site' ), 10, 2 );
-		add_action( 'godam_async_remove_virtual_media_site', array( $this, 'async_remove_virtual_media_site' ), 10, 2 );
+		add_action( 'godam_async_remove_virtual_media_site', array( $this, 'async_remove_virtual_media_site' ), 10, 3 );
 	}
 
 	/**
@@ -227,7 +228,7 @@ class Virtual_Media_Registrar {
 		 * @since 2.2.0
 		 */
 		do_action( 'rtgodam_before_attachment_lookup' );
-		update_post_meta( $attachment_id, self::META_REGISTERED, 1 );
+		update_post_meta( $attachment_id, self::META_REGISTERED, $payload['site_url'] );
 		do_action( 'rtgodam_after_attachment_lookup' );
 
 		// Invalidate the cached job ids.
@@ -248,14 +249,15 @@ class Virtual_Media_Registrar {
 
 		/**
 		 * Fires before reading this (about-to-be-deleted) attachment's
-		 * original-id meta, so integrations that centralize media on
+		 * original-id and registration meta, so integrations that centralize media on
 		 * another site can switch context first.
 		 *
 		 * @since 2.2.0
 		 */
 		do_action( 'rtgodam_before_attachment_lookup' );
 		// Only for virtual media attachments.
-		$job_name = get_post_meta( $post_id, self::META_ORIGINAL_ID, true );
+		$job_name      = get_post_meta( $post_id, self::META_ORIGINAL_ID, true );
+		$registered_as = (string) get_post_meta( $post_id, self::META_REGISTERED, true );
 		do_action( 'rtgodam_after_attachment_lookup' );
 
 		if ( empty( $job_name ) ) {
@@ -265,26 +267,30 @@ class Virtual_Media_Registrar {
 		$job_name = (string) $job_name;
 
 		if ( function_exists( 'as_enqueue_async_action' ) ) {
-			if ( ! as_has_scheduled_action( 'godam_async_remove_virtual_media_site', array( $job_name, $post_id ) ) ) {
-				as_enqueue_async_action( 'godam_async_remove_virtual_media_site', array( $job_name, $post_id ) );
+			$args = array( $job_name, $post_id, $registered_as );
+			if ( ! as_has_scheduled_action( 'godam_async_remove_virtual_media_site', $args ) ) {
+				as_enqueue_async_action( 'godam_async_remove_virtual_media_site', $args );
 			}
 		} else {
 			// Action Scheduler unavailable — call synchronously through the same handler.
-			$this->async_remove_virtual_media_site( $job_name, $post_id );
+			$this->async_remove_virtual_media_site( $job_name, $post_id, $registered_as );
 		}
 	}
 
 	/**
 	 * Async Action Scheduler handler: perform the HTTP removal call.
-	 * Receives job_name directly because post meta is already gone when this runs.
+	 * Receives the meta values directly because post meta is already gone when this runs.
 	 *
-	 * @param string $job_name The original job name passed by Action Scheduler.
-	 * @param int    $post_id Optional attachment ID for richer fallback logging.
+	 * @since 2.11.4 Added the `$registered_as` parameter.
+	 *
+	 * @param string $job_name      The original job name passed by Action Scheduler.
+	 * @param int    $post_id       Optional attachment ID for richer fallback logging.
+	 * @param string $registered_as Optional value of the META_REGISTERED marker.
 	 *
 	 * @return void
 	 */
-	public function async_remove_virtual_media_site( $job_name, $post_id = 0 ) {
-		$result = $this->remove_virtual_media_site( $job_name );
+	public function async_remove_virtual_media_site( $job_name, $post_id = 0, $registered_as = '' ) {
+		$result = $this->remove_virtual_media_site( (string) $job_name, (string) $registered_as );
 
 		if ( is_wp_error( $result ) ) {
 			error_log( // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
@@ -299,12 +305,39 @@ class Virtual_Media_Registrar {
 	}
 
 	/**
+	 * Take this site off a job on GoDAM Central.
+	 *
+	 * Central matches the exact address. Before 2.11.4 a background job could register an
+	 * https site as `http://`, so that address is removed too, unless the marker shows
+	 * the media was registered with the address sent now.
+	 *
+	 * The marker is only compared, never sent: on a copy of the site it holds the
+	 * original site's address, whose entry must stay.
+	 *
+	 * @param string $job_name      The original job name associated with this virtual media site.
+	 * @param string $registered_as Value of the META_REGISTERED marker, empty if there is none.
+	 * @return true|\WP_Error True if an address was removed, WP_Error if none was.
+	 */
+	private function remove_virtual_media_site( string $job_name, string $registered_as ) {
+		$site_url = rtgodam_get_site_url();
+		$http_url = get_site_url( null, '', 'http' );
+		$result   = $this->request_removal( $job_name, $site_url );
+
+		if ( $registered_as === $site_url || $http_url === $site_url ) {
+			return $result;
+		}
+
+		return true === $this->request_removal( $job_name, $http_url ) ? true : $result;
+	}
+
+	/**
 	 * Call GoDAM Central: remove_virtual_media_site
 	 *
 	 * @param string $job_name The original job name associated with this virtual media site.
+	 * @param string $site_url Address to remove.
 	 * @return true|\WP_Error True if removal is successful, WP_Error if it fails.
 	 */
-	private function remove_virtual_media_site( string $job_name ) {
+	private function request_removal( string $job_name, string $site_url ) {
 		$api_key = get_option( 'rtgodam-api-key' );
 		if ( empty( $api_key ) ) {
 			return new \WP_Error( 'godam_missing_api_key', __( 'GoDAM API key is not configured on this site.', 'godam' ) );
@@ -318,7 +351,7 @@ class Virtual_Media_Registrar {
 
 		$payload = array(
 			'job_name' => $job_name,
-			'site_url' => rtgodam_get_site_url(),
+			'site_url' => $site_url,
 			'api_key'  => $api_key,
 		);
 
