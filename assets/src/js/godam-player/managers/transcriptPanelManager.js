@@ -14,6 +14,7 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 import { isPlayerFullscreen, setupFullscreenReparenting } from '../utils/fullscreenReparent.js';
 import { compileQuery, computeTranscriptLayout, matchRanges, normaliseQuery } from '../utils/transcriptPanelLayout.js';
 import { toWebVttTrackSrc } from '../utils/captionTrackSrc.js';
+import { copyTextToClipboard } from '../../utils/clipboard.js';
 
 // Minimum container width (px) at which the Bubble skin routes the button into
 // the control bar instead of overlaying it — matches ShareManager.
@@ -1097,9 +1098,12 @@ export default class TranscriptPanelManager {
 			}, COPY_FEEDBACK_DELAY );
 		};
 
-		if ( navigator.clipboard?.writeText ) {
-			navigator.clipboard.writeText( text ).then( showFeedback ).catch( () => {} );
-		}
+		// Works on plain HTTP too; show the check mark only when the copy landed.
+		copyTextToClipboard( text ).then( ( copied ) => {
+			if ( copied ) {
+				showFeedback();
+			}
+		} );
 	}
 
 	/**

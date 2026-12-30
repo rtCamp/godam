@@ -1,4 +1,4 @@
-/* global jQuery, _, Backbone, jqXHR */
+/* global jQuery, _, Backbone */
 /**
  * Custom Collection model of DAM (GoDAM) Attachments for WordPress Media Library.
  *
@@ -11,6 +11,11 @@
  * WordPress dependencies
  */
 import { __ } from '@wordpress/i18n';
+
+/**
+ * Internal dependencies
+ */
+import { getRestNonce, isInvalidNonceError, refreshRestNonce } from '../../../../../pages/utils/rest-api';
 
 /**
  * Derive a clear, user-facing message from a failed GoDAM tab request.
@@ -176,7 +181,7 @@ const GODAMAttachmentCollection = wp?.media?.model?.Query?.extend(
 		 * @param {string}         method  - Backbone method (only 'read' expected).
 		 * @param {Backbone.Model} model   - The model instance.
 		 * @param {Object}         options - AJAX options.
-		 * @return {jqXHR} A jQuery XMLHttpRequest (jqXHR) promise that resolves with the fetched media items.
+		 * @return {Promise} A jQuery promise that settles as the request's jqXHR would.
 		 */
 		sync( method, model, options = {} ) {
 			const perPage = this._perPage;
@@ -188,77 +193,99 @@ const GODAMAttachmentCollection = wp?.media?.model?.Query?.extend(
 				...( this.props?.get( 'type' ) && { type: this.props.get( 'type' ) } ),
 			};
 
-			// Perform AJAX fetch to custom endpoint.
-			return jQuery.ajax( {
+			const onSuccess = ( response ) => {
+				if ( response.success && Array.isArray( response?.data ) ) {
+					const items = response.data;
+					const totalCount = parseInt( response.total_count ?? response.total_items, 10 ) || 0;
+					const totalPages = parseInt( response.total_pages, 10 ) || 0;
+					const currentPage = Math.max( 1, parseInt( response.current_page ?? page, 10 ) || page );
+					const loadedCount = this.length + items.length;
+					const effectiveTotal = totalCount > 0 ? totalCount : loadedCount;
+					let hasMore = items.length === perPage;
+
+					if ( totalPages > 0 ) {
+						hasMore = currentPage < totalPages;
+					}
+
+					if ( 'boolean' === typeof response.has_more ) {
+						hasMore = response.has_more;
+					}
+
+					// Successful response — clear any error from a previous failed fetch.
+					this._godamError = null;
+
+					// Update pagination state - stop loading if no more results or empty response.
+					this._hasMore = hasMore && items.length > 0;
+
+					// Increment page counter only on successful response with items.
+					if ( items.length > 0 ) {
+						this._page++;
+					}
+
+					// Update supplementary pagination data.
+					this.total = effectiveTotal;
+					this.totalPages = totalPages;
+					this.currentPage = currentPage;
+
+					// Call success callback with items - this resolves the promise.
+					// NOTE: options.success triggers Backbone's collection.set(), which fires
+					// 'add' events, causing WordPress's _addToTotalAttachments to increment
+					// this.totalAttachments once per newly added item. We must set
+					// totalAttachments AFTER this to counteract that inflation and keep
+					// the "Showing X of Y" footer accurate.
+					options.success?.( items );
+
+					// WordPress uses this field for the "Showing x of y media items" footer text.
+					// Set AFTER options.success so it overrides the increments from _addToTotalAttachments.
+					this.totalAttachments = effectiveTotal;
+
+					return items;
+				}
+
+				// Reached on `success:false` (e.g. the REST proxy relaying an upstream
+				// 401/403 for an invalid key, or an unexpected response format).
+				this._hasMore = false;
+				this.total = 0;
+				this._godamError = deriveGodamTabError( response );
+				options.error?.( response );
+			};
+
+			// Reached on an HTTP-level failure (401/403, network error, etc.).
+			const onError = ( xhr ) => {
+				this._hasMore = false;
+				this._godamError = deriveGodamTabError( xhr );
+				options.error?.( xhr );
+			};
+
+			// Perform AJAX fetch to custom endpoint. When the REST nonce has expired (a Media
+			// Library left open), fetch a fresh one and send the request once more.
+			const result = jQuery.Deferred();
+
+			const send = ( retried ) => jQuery.ajax( {
 				url: window.godamTabCallback.apiUrl,
 				method: 'GET',
 				data: requestData,
 				beforeSend( xhr ) {
-					xhr.setRequestHeader( 'X-WP-Nonce', window.godamTabCallback.nonce );
+					xhr.setRequestHeader( 'X-WP-Nonce', getRestNonce() );
 				},
-				success: ( response ) => {
-					if ( response.success && Array.isArray( response?.data ) ) {
-						const items = response.data;
-						const totalCount = parseInt( response.total_count ?? response.total_items, 10 ) || 0;
-						const totalPages = parseInt( response.total_pages, 10 ) || 0;
-						const currentPage = Math.max( 1, parseInt( response.current_page ?? page, 10 ) || page );
-						const loadedCount = this.length + items.length;
-						const effectiveTotal = totalCount > 0 ? totalCount : loadedCount;
-						let hasMore = items.length === perPage;
-
-						if ( totalPages > 0 ) {
-							hasMore = currentPage < totalPages;
-						}
-
-						if ( 'boolean' === typeof response.has_more ) {
-							hasMore = response.has_more;
-						}
-
-						// Successful response — clear any error from a previous failed fetch.
-						this._godamError = null;
-
-						// Update pagination state - stop loading if no more results or empty response.
-						this._hasMore = hasMore && items.length > 0;
-
-						// Increment page counter only on successful response with items.
-						if ( items.length > 0 ) {
-							this._page++;
-						}
-
-						// Update supplementary pagination data.
-						this.total = effectiveTotal;
-						this.totalPages = totalPages;
-						this.currentPage = currentPage;
-
-						// Call success callback with items - this resolves the promise.
-						// NOTE: options.success triggers Backbone's collection.set(), which fires
-						// 'add' events, causing WordPress's _addToTotalAttachments to increment
-						// this.totalAttachments once per newly added item. We must set
-						// totalAttachments AFTER this to counteract that inflation and keep
-						// the "Showing X of Y" footer accurate.
-						options.success?.( items );
-
-						// WordPress uses this field for the "Showing x of y media items" footer text.
-						// Set AFTER options.success so it overrides the increments from _addToTotalAttachments.
-						this.totalAttachments = effectiveTotal;
-
-						return items;
+			} )
+				.done( ( response, textStatus, xhr ) => {
+					onSuccess( response );
+					result.resolve( response, textStatus, xhr );
+				} )
+				.fail( async ( xhr, textStatus, errorThrown ) => {
+					if ( ! retried && isInvalidNonceError( xhr.status, xhr.responseJSON ) && ( await refreshRestNonce() ) ) {
+						send( true );
+						return;
 					}
 
-					// Reached on `success:false` (e.g. the REST proxy relaying an upstream
-					// 401/403 for an invalid key, or an unexpected response format).
-					this._hasMore = false;
-					this.total = 0;
-					this._godamError = deriveGodamTabError( response );
-					options.error?.( response );
-				},
-				error: ( xhr ) => {
-					// Reached on an HTTP-level failure (401/403, network error, etc.).
-					this._hasMore = false;
-					this._godamError = deriveGodamTabError( xhr );
-					options.error?.( xhr );
-				},
-			} );
+					onError( xhr );
+					result.reject( xhr, textStatus, errorThrown );
+				} );
+
+			send( false );
+
+			return result.promise();
 		},
 
 	},

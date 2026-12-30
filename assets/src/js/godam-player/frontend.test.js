@@ -131,8 +131,31 @@ const trackListeners = ( target ) => {
 	} );
 };
 
+/**
+ * MutationObservers the loader created during a test, stopped after it.
+ *
+ * @type {Array<MutationObserver>}
+ */
+let mutationObservers = [];
+
+const RealMutationObserver = window.MutationObserver;
+
+/**
+ * Wait past the next animation frame, when a page watcher reacts to new markup.
+ *
+ * @return {Promise<void>} Resolves after the frame.
+ */
+const nextFrame = () => new Promise( ( resolve ) => setTimeout( resolve, 50 ) );
+
 describe( 'GoDAM player loader', () => {
 	beforeEach( () => {
+		mutationObservers = [];
+		window.MutationObserver = class extends RealMutationObserver {
+			constructor( callback ) {
+				super( callback );
+				mutationObservers.push( this );
+			}
+		};
 		addedListeners = [];
 		trackListeners( document );
 		trackListeners( window );
@@ -149,6 +172,9 @@ describe( 'GoDAM player loader', () => {
 	} );
 
 	afterEach( () => {
+		mutationObservers.forEach( ( observer ) => observer.disconnect() );
+		window.MutationObserver = RealMutationObserver;
+		delete window.godamWatchForPlayers;
 		addedListeners.forEach( ( [ target, type, listener, options ] ) =>
 			target.removeEventListener( type, listener, options ),
 		);
@@ -288,5 +314,43 @@ describe( 'GoDAM player loader', () => {
 
 		expect( runtime ).toBeNull();
 		expect( observedElements() ).toHaveLength( 2 );
+	} );
+
+	it( 'registers players in posts added later on a page that sets godamWatchForPlayers', async () => {
+		window.godamWatchForPlayers = true;
+		document.body.innerHTML = '<div id="activity-stream"></div>';
+		loadLoader();
+
+		const stream = document.getElementById( 'activity-stream' );
+		stream.innerHTML = videoMarkup( { id: '7' } );
+		await nextFrame();
+
+		// Registered the usual way: watched, and started once near the viewport.
+		expect( runtime ).toBeNull();
+		expect( observedElements() ).toEqual( [ stream.querySelector( '.godam-video-wrapper' ) ] );
+	} );
+
+	it( 'starts a Priority player in a post added later straight away', async () => {
+		window.godamWatchForPlayers = true;
+		document.body.innerHTML = '<div id="activity-stream"></div>';
+		loadLoader();
+
+		const stream = document.getElementById( 'activity-stream' );
+		stream.innerHTML = videoMarkup( { id: '7', performanceMode: 'priority' } );
+		await nextFrame();
+		await flush();
+
+		expect( runtime.initVideos ).toHaveBeenCalledWith( [ stream.querySelector( 'video' ) ] );
+	} );
+
+	it( 'does not watch for new markup on any other page', async () => {
+		document.body.innerHTML = '<div id="activity-stream"></div>';
+		loadLoader();
+
+		document.getElementById( 'activity-stream' ).innerHTML = videoMarkup( { id: '7' } );
+		await nextFrame();
+
+		expect( mutationObservers ).toHaveLength( 0 );
+		expect( observedElements() ).toEqual( [] );
 	} );
 } );

@@ -184,7 +184,7 @@ function applyDeepLink() {
 		if ( startTime !== null ) {
 			// The visitor followed a link to this moment, so load the metadata
 			// now: the seek then shows on the progress bar before they press play.
-			if ( player.readyState() === 0 && player.preload() === 'none' ) {
+			if ( player.readyState() === 0 && player.preload() === 'none' && player.paused() ) {
 				player.preload( 'metadata' );
 				player.load();
 			}

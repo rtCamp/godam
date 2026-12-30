@@ -13,6 +13,7 @@ import { useDispatch } from 'react-redux';
 /**
  * Internal dependencies
  */
+import { restFetch } from '../../../utils/rest-api';
 import BrandLogo from '../BrandLogo';
 import { goToStep, setNotice } from '../../redux/slice/onboarding';
 import { config, STEPS, SUPPORT_URL } from '../../utils/constants';
@@ -27,10 +28,8 @@ import { config, STEPS, SUPPORT_URL } from '../../utils/constants';
  * @return {Promise<{ok: boolean, valid: boolean, status: string}>} Whether the request worked, whether the key is valid again, and its status.
  */
 export const checkConnectionAgain = async () => {
-	const response = await window.fetch( `${ config.restUrl || '/wp-json/' }godam/v1/settings/refresh-api-key-status`, {
+	const response = await restFetch( `${ config.restUrl || '/wp-json/' }godam/v1/settings/refresh-api-key-status`, {
 		method: 'POST',
-		credentials: 'same-origin',
-		headers: { 'X-WP-Nonce': config.nonce || window.wpApiSettings?.nonce || '' },
 	} );
 	const body = await response.json().catch( () => ( {} ) );
 

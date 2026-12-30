@@ -12,6 +12,7 @@ import {
 	useFetchProcessedAnalyticsHistoryQuery,
 } from '../../../analytics/redux/api/analyticsApi';
 import Tooltip from '../../../analytics/Tooltip';
+import { getRestNonce } from '../../../utils/rest-api';
 
 /**
  * Format a whole-number count (e.g. 12345 -> "12,345").
@@ -49,7 +50,8 @@ const formatWatchTime = ( seconds ) => {
  * Wires Total Plays / Avg. Watch Time / Total Impressions to the existing
  * `/godam/v1/analytics/fetch` endpoint and Layer CTR (conversion) to the
  * processed-history feed. Read-only and non-breaking: queries are skipped
- * when there is no valid API key, and every cell degrades to `0`/`—`.
+ * when there is no valid API key, and every cell shows `—` until numbers have
+ * loaded. A 0 always means the service answered with 0.
  *
  * @param {Object} props
  * @param {number} props.attachmentID The current video's attachment ID.
@@ -58,17 +60,16 @@ const formatWatchTime = ( seconds ) => {
 const EditorStatsRow = ( { attachmentID } ) => {
 	const siteUrl = window.location.origin;
 	const hasValidApiKey = Boolean( window?.userData?.validApiKey );
-	// The shared analyticsApi sets X-WP-Nonce from window.wpApiSettings.nonce;
-	// skip the queries entirely if it is not localised on this page so the
-	// request never throws — the row then degrades to 0 / —.
-	const skip = ! attachmentID || ! hasValidApiKey || ! window?.wpApiSettings?.nonce;
+	// Skip the queries without a REST nonce: they would be anonymous and fail,
+	// and the row then shows —.
+	const skip = ! attachmentID || ! hasValidApiKey || ! getRestNonce();
 
-	const { data: analytics, isLoading: isAnalyticsLoading } = useFetchAnalyticsDataQuery(
+	const { data: analytics, isLoading: isAnalyticsLoading, isError: isAnalyticsError } = useFetchAnalyticsDataQuery(
 		{ videoId: attachmentID, siteUrl },
 		{ skip },
 	);
 
-	const hasAnalytics = analytics && ! analytics.errorType;
+	const hasAnalytics = analytics && ! analytics.errorType && ! isAnalyticsError;
 
 	const { data: history } = useFetchProcessedAnalyticsHistoryQuery(
 		{ videoId: attachmentID, siteUrl, days: 30 },
@@ -103,7 +104,7 @@ const EditorStatsRow = ( { attachmentID } ) => {
 	const stats = [
 		{
 			label: __( 'Total Plays', 'godam' ),
-			value: formatCount( plays ),
+			value: hasAnalytics ? formatCount( plays ) : '—',
 			tooltip: __( 'The total number of times this video has been played.', 'godam' ),
 		},
 		{
@@ -113,12 +114,12 @@ const EditorStatsRow = ( { attachmentID } ) => {
 		},
 		{
 			label: __( 'Avg. Watch Time', 'godam' ),
-			value: formatWatchTime( avgWatch ),
+			value: hasAnalytics ? formatWatchTime( avgWatch ) : '—',
 			tooltip: __( 'Average time watched per play. Avg. Watch Time = Total watch time / Total plays.', 'godam' ),
 		},
 		{
 			label: __( 'Total Impressions', 'godam' ),
-			value: formatCount( impressions ),
+			value: hasAnalytics ? formatCount( impressions ) : '—',
 			tooltip: __( 'How many times the video player loaded on a page, whether or not it was played.', 'godam' ),
 		},
 	];

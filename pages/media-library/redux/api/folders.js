@@ -1,7 +1,7 @@
 /**
  * External dependencies
  */
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
+import { createApi } from '@reduxjs/toolkit/query/react';
 
 /**
  * WordPress dependencies
@@ -11,6 +11,8 @@ import { __ } from '@wordpress/i18n';
 /**
  * Internal dependencies
  */
+import { restFetch } from '../../../utils/rest-api';
+import { restBaseQuery } from '../../../utils/rest-base-query';
 import { getCurrentMimeTypeFilter, getAllMediaCountRequest } from '../../data/utilities';
 
 const restURL = window.godamRestRoute?.url || window.wpApiSettings?.root || '/wp-json/';
@@ -34,9 +36,7 @@ export async function pollZipJobStatus( jobId, { intervalMs = 2000, timeoutMs = 
 
 	while ( Date.now() - start < timeoutMs ) {
 		try {
-			const res = await fetch( url, {
-				headers: { 'X-WP-Nonce': window.MediaLibrary.nonce },
-			} );
+			const res = await restFetch( url );
 			const json = await res.json();
 
 			// A WP_Error (e.g. 404 unknown/expired job, 403 not-owner) serialises as
@@ -63,20 +63,15 @@ export async function pollZipJobStatus( jobId, { intervalMs = 2000, timeoutMs = 
 
 export const folderApi = createApi( {
 	reducerPath: 'folderApi',
-	baseQuery: fetchBaseQuery( { baseUrl: restURL } ),
+	baseQuery: restBaseQuery( { baseUrl: restURL } ),
 	tagTypes: [ 'Folder' ],
 	endpoints: ( builder ) => ( {
 		getAllMediaCount: builder.query( {
 			async queryFn( arg, api, extraOptions, baseQuery ) {
-				const result = await baseQuery( {
-					...getAllMediaCountRequest(),
-					// Send the REST nonce so the count runs as the current user (matching the
-					// grid). Without it the request is anonymous and only counts public media,
-					// undercounting when private/pending attachments exist.
-					headers: {
-						'X-WP-Nonce': window.MediaLibrary.nonce,
-					},
-				} );
+				// The base query sends the REST nonce, so the count runs as the current user
+				// (matching the grid). Without it the request is anonymous and only counts
+				// public media, undercounting when private/pending attachments exist.
+				const result = await baseQuery( getAllMediaCountRequest() );
 
 				if ( result.error ) {
 					return { error: result.error };
@@ -94,9 +89,6 @@ export const folderApi = createApi( {
 				return {
 					url: `godam/v1/media-library/category-count/${ folderId }`,
 					params: mimeTypeParams,
-					headers: {
-						'X-WP-Nonce': window.MediaLibrary.nonce,
-					},
 				};
 			},
 		} ),
@@ -118,9 +110,6 @@ export const folderApi = createApi( {
 				return {
 					url: 'godam/v1/media-library/media-folders',
 					params,
-					headers: {
-						'X-WP-Nonce': window.MediaLibrary.nonce,
-					},
 				};
 			},
 			transformResponse: ( responseData, meta ) => {
@@ -142,9 +131,6 @@ export const folderApi = createApi( {
 				url: 'wp/v2/media-folder',
 				method: 'POST',
 				body: data,
-				headers: {
-					'X-WP-Nonce': window.MediaLibrary.nonce,
-				},
 			} ),
 			// NOTE: intentionally NOT invalidating 'Folder' here. The createFolder reducer
 			// pushes the new folder optimistically; a refetch would replace page 1 with the
@@ -156,9 +142,6 @@ export const folderApi = createApi( {
 				url: `wp/v2/media-folder/${ data.id }`,
 				method: 'POST',
 				body: data,
-				headers: {
-					'X-WP-Nonce': window.MediaLibrary.nonce,
-				},
 			} ),
 		} ),
 		deleteFolder: builder.mutation( {
@@ -168,9 +151,6 @@ export const folderApi = createApi( {
 					force: true,
 				},
 				method: 'DELETE',
-				headers: {
-					'X-WP-Nonce': window.MediaLibrary.nonce,
-				},
 			} ),
 			invalidatesTags: [ 'Folder' ],
 		} ),
@@ -180,7 +160,6 @@ export const folderApi = createApi( {
 				method: 'DELETE',
 				body: { folder_ids: folderIds, force: true },
 				headers: {
-					'X-WP-Nonce': window.MediaLibrary.nonce,
 					'Content-Type': 'application/json',
 				},
 			} ),
@@ -195,7 +174,6 @@ export const folderApi = createApi( {
 					locked_status: lockedStatus,
 				},
 				headers: {
-					'X-WP-Nonce': window.MediaLibrary.nonce,
 					'Content-Type': 'application/json',
 				},
 			} ),
@@ -209,7 +187,6 @@ export const folderApi = createApi( {
 					bookmark_status: bookmarkStatus,
 				},
 				headers: {
-					'X-WP-Nonce': window.MediaLibrary.nonce,
 					'Content-Type': 'application/json',
 				},
 			} ),
@@ -222,18 +199,12 @@ export const folderApi = createApi( {
 					attachment_ids: attachmentIds,
 					folder_term_id: folderTermId,
 				},
-				headers: {
-					'X-WP-Nonce': window.MediaLibrary.nonce,
-				},
 			} ),
 		} ),
 		downloadZip: builder.mutation( {
 			query: ( { folderId } ) => ( {
 				url: `godam/v1/media-library/download-folder/${ folderId }`,
 				method: 'POST',
-				headers: {
-					'X-WP-Nonce': window.MediaLibrary.nonce,
-				},
 			} ),
 		} ),
 		updateSidebarPreference: builder.mutation( {
@@ -241,9 +212,6 @@ export const folderApi = createApi( {
 				url: 'godam/v1/media-library/sidebar-preference',
 				method: 'POST',
 				body: { hidden },
-				headers: {
-					'X-WP-Nonce': window.MediaLibrary.nonce,
-				},
 			} ),
 		} ),
 		searchFolders: builder.query( {
@@ -258,9 +226,6 @@ export const folderApi = createApi( {
 						// lock/bookmark state. With only id,name the selected folder lost its
 						// meta, defeating the locked-folder checks downstream.
 						_fields: 'id,name,parent,meta',
-					},
-					headers: {
-						'X-WP-Nonce': window.MediaLibrary.nonce,
 					},
 				} );
 

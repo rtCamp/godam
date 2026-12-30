@@ -1,10 +1,14 @@
 /**
  * External dependencies
  */
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
+import { createApi } from '@reduxjs/toolkit/query/react';
+
+/**
+ * Internal dependencies
+ */
+import { restBaseQuery } from '../../../utils/rest-base-query';
 
 const restURL = window.godamRestRoute?.url || window.wpApiSettings?.root || '/wp-json/';
-const restNonce = window.godamRestRoute?.nonce || window.wpApiSettings?.nonce || window.videoData?.nonce || '';
 
 /**
  * REST-backed collection for the Video Editor list view.
@@ -16,14 +20,8 @@ const restNonce = window.godamRestRoute?.nonce || window.wpApiSettings?.nonce ||
  */
 export const videoEditorAPI = createApi( {
 	reducerPath: 'videoEditorAPI',
-	baseQuery: fetchBaseQuery( {
+	baseQuery: restBaseQuery( {
 		baseUrl: restURL,
-		prepareHeaders: ( headers ) => {
-			if ( restNonce ) {
-				headers.set( 'X-WP-Nonce', restNonce );
-			}
-			return headers;
-		},
 	} ),
 	endpoints: ( builder ) => ( {
 		getVideoEditorVideos: builder.mutation( {

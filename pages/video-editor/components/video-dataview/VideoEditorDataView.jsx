@@ -50,7 +50,7 @@ import {
 /**
  * Internal dependencies
  */
-import { copyGoDAMVideoBlock, prefetchMediaDataForCopy } from '../../utils';
+import { copyGoDAMVideoBlock, prefetchMediaDataForCopyBatch } from '../../utils';
 import { notify as notifyGuide, requestWelcome as openGuideWelcome } from '../../onboarding/productGuide';
 import { getTourPrioritizeId, subscribeTourPrioritize } from '../../onboarding/tourPrioritize';
 import { useGetVideoEditorVideosMutation } from '../../redux/api/video-editor';
@@ -491,9 +491,10 @@ const VideoEditorDataView = ( { onEdit } ) => {
 	}, [] );
 
 	// Prefetch copy payloads for the currently loaded videos so the Copy action
-	// is instant (mirrors the legacy MediaItem behaviour).
+	// is instant (mirrors the legacy MediaItem behaviour). One request per page
+	// keeps the cache warm soon after load, which plain-HTTP copying needs.
 	useEffect( () => {
-		items.forEach( ( item ) => prefetchMediaDataForCopy( item.id ) );
+		prefetchMediaDataForCopyBatch( items.map( ( item ) => item.id ) );
 	}, [ items ] );
 
 	const fields = useMemo(

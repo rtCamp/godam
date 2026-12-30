@@ -198,6 +198,18 @@ export default class GodamVideoPlayer {
 	}
 
 	/**
+	 * Whether playback was requested, even if no media has arrived yet.
+	 *
+	 * Calling `load()` in that state resets the media element, which cancels the
+	 * playback and leaves the video paused at 0 seconds.
+	 *
+	 * @return {boolean} True when `load()` would cancel playback.
+	 */
+	isPlaybackRequested() {
+		return ! this.player.paused();
+	}
+
+	/**
 	 * Setup aspect ratio based on context
 	 */
 	setupAspectRatio() {
@@ -579,9 +591,14 @@ export default class GodamVideoPlayer {
 
 		// Start loading when nothing has started yet, so the quality levels appear.
 		// Video.js has usually begun loading already (preload is not 'none'), and a
-		// second load() would re-source the player and fetch the media again.
+		// second load() would re-source the player and fetch the media again. Never
+		// while playback is requested: load() would reset the element and cancel it.
 		const NETWORK_EMPTY = 0;
-		if ( this.player.readyState() === 0 && this.player.networkState() === NETWORK_EMPTY ) {
+		if (
+			this.player.readyState() === 0 &&
+			this.player.networkState() === NETWORK_EMPTY &&
+			! this.isPlaybackRequested()
+		) {
 			this.player.load();
 		}
 

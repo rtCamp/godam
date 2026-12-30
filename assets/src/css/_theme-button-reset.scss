@@ -1,0 +1,38 @@
+/**
+ * Keep theme button styles off GoDAM's own controls.
+ *
+ * Many themes style the bare `button` element: a minimum height, rounded
+ * corners, a shadow, and a solid fill on `:hover` and `:focus`. GoDAM's cards,
+ * tabs and icon buttons are `button` elements too, so they pick all of that up.
+ *
+ * `button:hover` outranks a single class, so a control that sets its colours
+ * only on its own class loses them on hover and focus. Set them again on
+ * `:hover`, `:focus` and `:active` next to these mixins.
+ */
+
+/**
+ * Clear what a theme's `button` rule adds and GoDAM's controls never want.
+ */
+@mixin box {
+	min-height: 0;
+	box-shadow: none;
+	white-space: normal;
+}
+
+/**
+ * Mark keyboard focus.
+ *
+ * Themes that fill a focused button often remove its outline, so without the
+ * fill nothing would show where the focus is. A shadow is used because some
+ * themes remove the outline with `!important`. The transparent outline shows in
+ * Windows high contrast mode, which drops shadows.
+ *
+ * @param {Color} $color Ring colour.
+ */
+@mixin focus-ring( $color: #1e1e1e ) {
+
+	&:focus-visible {
+		outline: 2px solid transparent;
+		box-shadow: 0 0 0 2px $color;
+	}
+}

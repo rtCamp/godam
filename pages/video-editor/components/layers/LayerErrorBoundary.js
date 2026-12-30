@@ -1,4 +1,9 @@
 /**
+ * External dependencies
+ */
+import { CORE_LAYER_TYPES } from '@godam/layers';
+
+/**
  * WordPress dependencies
  */
 import { Component } from '@wordpress/element';
@@ -14,6 +19,9 @@ import { Button } from '@wordpress/components';
  * this boundary catches it and shows a recoverable fallback instead. This is
  * the core-side half of the GoDAM 2.0 forward/backward-compatibility contract:
  * a stale or incompatible add-on degrades gracefully rather than crashing.
+ *
+ * Pass `layerType` so the fallback only blames an add-on for layer types that
+ * come from one. Core types (CTA, Hotspot, Form, Poll, Ad) ship with GoDAM.
  */
 class LayerErrorBoundary extends Component {
 	constructor( props ) {
@@ -43,10 +51,15 @@ class LayerErrorBoundary extends Component {
 			return (
 				<div className="godam-layer-error" role="alert">
 					<p>
-						{ __(
-							'This layer could not be opened. It may be provided by an add-on that needs updating to work with this version of GoDAM.',
-							'godam',
-						) }
+						{ CORE_LAYER_TYPES.includes( this.props.layerType )
+							? __(
+								'This layer could not be opened. Its saved settings may be invalid. You can go back to the layers list, or delete the layer.',
+								'godam',
+							)
+							: __(
+								'This layer could not be opened. It may be provided by an add-on that needs updating to work with this version of GoDAM.',
+								'godam',
+							) }
 					</p>
 					{ this.props.goBack && (
 						<Button variant="secondary" onClick={ this.props.goBack }>

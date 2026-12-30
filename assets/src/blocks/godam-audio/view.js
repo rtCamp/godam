@@ -17,6 +17,7 @@ import { __ } from '@wordpress/i18n';
 /**
  * Internal dependencies
  */
+import { copyTextToClipboard } from '../../js/utils/clipboard';
 import { formatTime } from '../../js/godam-player/utils/dataHelpers';
 import { parseCaptions } from '../../js/godam-player/utils/parseCaptions';
 
@@ -125,10 +126,10 @@ function initAudioPanel( panel ) {
 		copyBtn.innerHTML = COPY_ICON;
 		let copyResetTimer;
 		copyBtn.addEventListener( 'click', async () => {
-			if ( ! navigator.clipboard?.writeText ) {
+			// Works on plain HTTP too; confirm only when the copy landed.
+			if ( ! await copyTextToClipboard( cues.map( ( cue ) => cue.text ).join( '\n' ) ) ) {
 				return;
 			}
-			await navigator.clipboard.writeText( cues.map( ( cue ) => cue.text ).join( '\n' ) );
 			// Confirm the copy with a check mark for a moment, then restore.
 			copyBtn.classList.add( 'is-copied' );
 			copyBtn.innerHTML = CHECK_ICON;

@@ -7,6 +7,7 @@ import apiFetch from '@wordpress/api-fetch';
 /**
  * Internal dependencies
  */
+import { restFetch } from '../../../../pages/utils/rest-api';
 import Attachments from './models/attachments';
 import { isSupportedDocument } from '../../blocks/godam-pdf/constants.js';
 
@@ -111,12 +112,11 @@ async function addManageMediaButton() {
 		}
 
 		try {
-			const response = await fetch(
+			const response = await restFetch(
 				window.godamRestRoute?.url + 'godam/v1/site/site-data',
 				{
 					headers: {
 						'Content-Type': 'application/json',
-						'X-WP-Nonce': window.wpApiSettings.nonce,
 					},
 				} );
 			const result = await response.json();

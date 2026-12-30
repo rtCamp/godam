@@ -1216,7 +1216,7 @@ to ensure proper responsiveness and avoid layout issues.
 	}
 }
 
-/* Seasonal offer notice (Black Friday 2026), shown on the Dashboard and Media Library. */
+/* Seasonal offer notice, shown on the Dashboard and Media Library. */
 .rtgodam-offer-notice {
 	position: relative;
 	display: flex;
@@ -1361,6 +1361,70 @@ to ensure proper responsiveness and avoid layout issues.
 
 		& {
 			padding-left: 12px;
+		}
+	}
+
+	/* Christmas and New Year 2026: a snowy night on the end side, behind the dismiss button. */
+	&--holiday-2026 {
+		min-height: 186px;
+		box-sizing: border-box;
+
+		.rtgodam-offer-notice__body {
+			margin-inline-end: 350px;
+		}
+
+		.rtgodam-offer-notice__text {
+			max-width: 700px;
+		}
+
+		.rtgodam-offer-notice__art {
+			position: absolute;
+			bottom: 0;
+			inset-inline-end: 0;
+			overflow: visible;
+			pointer-events: none;
+		}
+
+		&:dir(rtl) .rtgodam-offer-notice__art {
+			transform: scaleX(-1);
+		}
+
+		.rtgodam-offer-notice__dismiss {
+			top: 8px;
+			inset-inline-end: 12px;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			width: 24px;
+			height: 24px;
+			padding: 0;
+			border-radius: 50%;
+			background: #fff;
+		}
+
+		/* Less room: the right-hand tree slides out of view. */
+		@media (max-width: 1100px) {
+
+			.rtgodam-offer-notice__body {
+				margin-inline-end: 250px;
+			}
+
+			.rtgodam-offer-notice__art {
+				inset-inline-end: -100px;
+			}
+		}
+
+		/* No room beside the text: words only. */
+		@media (max-width: 782px) {
+			min-height: 0;
+
+			.rtgodam-offer-notice__body {
+				margin-inline-end: 0;
+			}
+
+			.rtgodam-offer-notice__art {
+				display: none;
+			}
 		}
 	}
 }

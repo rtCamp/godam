@@ -1,11 +1,12 @@
 /**
  * External dependencies
  */
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
+import { createApi } from '@reduxjs/toolkit/query/react';
 
 /**
  * Internal dependencies
  */
+import { restBaseQuery } from '../../../utils/rest-base-query';
 import { config } from '../../utils/constants';
 
 const restURL = config.restUrl || window.godamRestRoute?.url || window.wpApiSettings?.root || '/wp-json/';
@@ -16,11 +17,10 @@ const base = window.pathJoin ? window.pathJoin( [ restURL, '/godam/v1/onboarding
  * which attaches the godam-core auth (the JWT is held server-side and never
  * reaches the browser) and unwraps Frappe's `message` wrapper.
  */
-const baseQuery = fetchBaseQuery( {
+const baseQuery = restBaseQuery( {
 	baseUrl: base,
 	prepareHeaders: ( headers ) => {
 		headers.set( 'Content-Type', 'application/json' );
-		headers.set( 'X-WP-Nonce', config.nonce || window.wpApiSettings?.nonce || '' );
 		return headers;
 	},
 } );

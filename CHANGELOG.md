@@ -1,5 +1,32 @@
 # Changelog #
 
+## v2.11.3 (December 24, 2026) ##
+
+- Security: Updated DOMPurify to 3.5.0, and updated build tools (websocket-driver, cross-spawn, ws, webpack-dev-middleware, protobufjs, terser, css-what, minimatch) to close Dependabot alerts.
+- Tweak: Sites without a paid plan now see a Christmas and New Year offer in wp-admin, with 50% off the first month or year, until January 4.
+- Fix: When analytics can't load, Single Video Analytics and the GoDAM Dashboard now show an error card instead of 0 plays or a blank page. A refused API key shows the reason and a button to GoDAM Settings, an outage or a busy service shows "Try again", and every card has a "Contact Support" link.
+- Fix: The Views by Location map in analytics now shows India's official border.
+
+## v2.11.2 (December 16, 2026) ##
+
+- Fix: The `[godam_video]` shortcode now reserves the video's own aspect ratio, so the page no longer shifts when the player loads. Portrait and other non-16:9 videos used to get 16:9 space, and a hand-typed `aspectRatio` attribute was ignored. Videos with no stored dimensions keep the 16:9 default.
+- Fix: On touch devices, the player's bottom-row controls are easier to tap in every skin. They have bigger hit areas (44x40px), sit clear of the player's edges, and captions sit above the taller control bar. Mouse and trackpad users see no change.
+- Fix: The player's settings menu now opens on the first click after picking a speed or quality, stays open while a Speed or Quality submenu is shown, and closes with Escape or a click outside it.
+- Fix: Copy buttons now work on sites served over plain HTTP: "Copy GoDAM block" in the Media Editor and the transcript copy buttons in the player, the GoDAM Audio block and the audio editor. "Copied" shows only when the copy worked.
+- Fix: Admin screens no longer fail with "Cookie check failed" (403) after a tab has been open for a long time. GoDAM now refreshes the expired security token and retries the request once.
+- Fix: A Forms layer saved with a missing or unknown form plugin can now be opened in the Video Editor and switched to a supported form plugin. The error message no longer tells you to activate an add-on for a core layer.
+- Fix: On Single Video Analytics, if the video picked for an A/B comparison can't be loaded, the panel shows an error with a "Contact support" link instead of loading forever.
+
+## v2.11.1 (November 27, 2026) ##
+
+- Feat: The Vimeo migration now also replaces Vimeo videos in Elementor's Video widget, WPBakery's Video element and, if you opt in, ACF oEmbed and URL fields. The completion screen shows how many it found and replaced in each place.
+- Tweak: A GoDAM video link for a video in your media library now plays in your site's own GoDAM player, including videos that aren't shared publicly. LifterLMS lessons using Advanced Videos keep the embedded player.
+- Tweak: The GoDAM Video, Image and Video Gallery blocks now have a border radius setting in Styles > Border & Shadow. The GoDAM Image block also takes a border color, style and width.
+- Tweak: Marketo and HubSpot tracking now sends one event per view, when the viewer pauses, leaves the page or reaches the end, carrying how much they watched. GoDAM's own pauses, such as for a form layer, and skipping to the end don't count.
+- Fix: The GoDAM Image block now shows the image's current version, with its current size, on the page and in the editor. Before, it could show the local uploads file instead of GoDAM's CDN copy, or an older version after the image was replaced.
+- Fix: The Vimeo migration no longer corrupts other blocks on a migrated post, strips iframes from Custom HTML blocks, or links the new block to the attachment page instead of the video file.
+- Fix: The bandwidth-exceeded notice no longer says videos may stop being served from the CDN. Videos keep playing.
+
 ## v2.11.0 (November 19, 2026) ##
 
 - Feat: GoDAM videos now work with LearnDash Video Progression on lessons and topics. Turn on "Use GoDAM Video" to use a GoDAM Video block or a picked video, or paste a GoDAM video URL into LearnDash's Video URL field. Mark Complete stays locked until the video ends, and the player follows LearnDash's Autostart, Video Resume and controls settings.

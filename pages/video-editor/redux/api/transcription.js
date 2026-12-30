@@ -1,7 +1,12 @@
 /**
  * External dependencies
  */
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
+import { createApi } from '@reduxjs/toolkit/query/react';
+
+/**
+ * Internal dependencies
+ */
+import { restBaseQuery } from '../../../utils/rest-base-query';
 
 const restURL = window.godamRestRoute?.url || window.wpApiSettings?.root || '/wp-json/';
 
@@ -14,12 +19,8 @@ const restURL = window.godamRestRoute?.url || window.wpApiSettings?.root || '/wp
  */
 export const transcriptionAPI = createApi( {
 	reducerPath: 'transcriptionAPI',
-	baseQuery: fetchBaseQuery( {
+	baseQuery: restBaseQuery( {
 		baseUrl: restURL,
-		prepareHeaders: ( headers ) => {
-			headers.set( 'X-WP-Nonce', window.videoData.nonce );
-			return headers;
-		},
 	} ),
 	tagTypes: [ 'Transcription', 'Captions' ],
 	endpoints: ( builder ) => ( {

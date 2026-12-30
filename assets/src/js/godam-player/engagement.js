@@ -29,6 +29,15 @@ const EmojiPicker = lazy( () => import( /* webpackChunkName: "emoji-picker" */ '
 let signedInCheck = null;
 
 /**
+ * The views count as shown on the player. The server sends null when it could not
+ * load the count: that keeps the "-" the page starts with, because 0 would be wrong.
+ *
+ * @param {number|null|undefined} views Views count from the activities route.
+ * @return {number|string} The count, or "-" when it could not be loaded.
+ */
+export const viewsLabel = ( views ) => ( null === views ? '-' : parseInt( views ) || 0 );
+
+/**
  * Whether the visitor is signed in, for a page that says they are not.
  *
  * A full-page cache can serve the signed-out copy of a page to a signed-in visitor.
@@ -413,7 +422,7 @@ const engagementStore = {
 			const commentsCount = item.querySelector( '.rtgodam-video-engagement--comment-count' );
 			likeLink.classList.toggle( 'is-liked', state.IsUserLiked[ videoAttachmentId ] );
 			likeCount.textContent = parseInt( likes[ videoAttachmentId ] ) || 0;
-			viewCount.textContent = parseInt( views[ videoAttachmentId ] ) || 0;
+			viewCount.textContent = viewsLabel( views[ videoAttachmentId ] );
 			commentsCount.textContent = parseInt( comments[ videoAttachmentId ] ) || 0;
 		} );
 	},
@@ -1216,7 +1225,7 @@ function CommentBox( props ) {
 	const memoizedStoreObj = useMemo( () => storeObj, [ storeObj ] );
 	const commentsCount = memoizedStoreObj.select.getCommentsCount()[ videoAttachmentId ] || 0;
 	const likesCount = memoizedStoreObj.select.getLikes()[ videoAttachmentId ] || 0;
-	const viewsCount = memoizedStoreObj.select.getViews()[ videoAttachmentId ] || 0;
+	const viewsCount = viewsLabel( memoizedStoreObj.select.getViews()[ videoAttachmentId ] );
 	const isUserLiked = memoizedStoreObj.select.getIsUserLiked()[ videoAttachmentId ] || false;
 
 	// Get title from store or fallback to video element's data-video-title attribute

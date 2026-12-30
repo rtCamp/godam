@@ -34,6 +34,7 @@ import {
 	resolveDeepLinkTarget,
 } from './utils/lightboxTargets.js';
 import { initBlurUpPlaceholders } from './utils/blurUp.js';
+import { watchForPlayers } from './utils/watchForPlayers.js';
 
 /**
  * A GoDAM `<video>` before Video.js has wrapped it. Matching on the tag matters:
@@ -395,11 +396,20 @@ function bindLightbox() {
 }
 
 /**
+ * Register players added after this script has run.
+ *
  * Page builders (e.g. WPBakery's inline editor) render the shortcode markup into
  * their preview AFTER this script has run, so catch it with a few deferred passes
- * plus an observer for ongoing edits. Only scheduled inside an editor preview.
+ * plus an observer for ongoing edits. Pages that load posts over AJAX, such as a
+ * BuddyPress activity stream, set `window.godamWatchForPlayers` from PHP: every
+ * load, tab, "Load More" and new post can add players there. New videos are
+ * registered the usual way, so on those pages too they start as they come near
+ * the viewport.
+ *
+ * @param {Object}  [options]                - Options.
+ * @param {boolean} [options.deferredPasses] - Also re-check a few times after load.
  */
-function watchBuilderPreview() {
+function watchForLatePlayers( { deferredPasses = false } = {} ) {
 	const reregister = () => {
 		// Triggers are bound by delegation, so injected markup needs no re-binding —
 		// but a non-interactive trigger still needs its role/tabindex.
@@ -407,24 +417,11 @@ function watchBuilderPreview() {
 		registerVideos();
 	};
 
-	[ 300, 1200, 3000 ].forEach( ( delay ) => setTimeout( reregister, delay ) );
-
-	if ( ! ( 'MutationObserver' in window ) ) {
-		return;
+	if ( deferredPasses ) {
+		[ 300, 1200, 3000 ].forEach( ( delay ) => setTimeout( reregister, delay ) );
 	}
 
-	let scheduled = false;
-	const observer = new MutationObserver( () => {
-		if ( scheduled ) {
-			return;
-		}
-		scheduled = true;
-		window.requestAnimationFrame( () => {
-			scheduled = false;
-			reregister();
-		} );
-	} );
-	observer.observe( document.body, { childList: true, subtree: true } );
+	watchForPlayers( reregister );
 }
 
 /**
@@ -442,7 +439,9 @@ function boot() {
 	}
 
 	if ( isBuilderPreview() ) {
-		watchBuilderPreview();
+		watchForLatePlayers( { deferredPasses: true } );
+	} else if ( window.godamWatchForPlayers ) {
+		watchForLatePlayers();
 	}
 }
 

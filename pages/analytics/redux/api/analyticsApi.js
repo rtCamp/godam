@@ -1,7 +1,12 @@
 /**
  * External dependencies
  */
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
+import { createApi } from '@reduxjs/toolkit/query/react';
+
+/**
+ * Internal dependencies
+ */
+import { restBaseQuery } from '../../../utils/rest-base-query';
 
 const restURL = window.godamRestRoute?.url || window.wpApiSettings?.root || '/wp-json/';
 
@@ -21,11 +26,10 @@ const rangeParams = ( { startDate, endDate } = {} ) => ( {
 
 export const analyticsApi = createApi( {
 	reducerPath: 'analyticsApi',
-	baseQuery: fetchBaseQuery( {
+	baseQuery: restBaseQuery( {
 		baseUrl: restURL,
 		prepareHeaders: ( headers ) => {
 			headers.set( 'Content-Type', 'application/json' );
-			headers.set( 'X-WP-Nonce', window.wpApiSettings.nonce );
 			return headers;
 		},
 	} ),

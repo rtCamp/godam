@@ -1,3 +1,7 @@
+/**
+ * Internal dependencies
+ */
+import { restFetch } from '../../../../../pages/utils/rest-api';
 
 /**
  * Most IDs the status route answers for in one request (Transcoding::MAX_STATUS_IDS).
@@ -29,18 +33,6 @@ class TranscodingChecker {
 	}
 
 	/**
-	 * Send the REST nonce, so the route knows the logged-in user (it adds Central's own
-	 * wording for a refused job only for someone who can edit the file).
-	 *
-	 * @return {Object} fetch() options.
-	 */
-	requestOptions() {
-		const nonce = window.transcoderSettings?.nonce;
-
-		return nonce ? { headers: { 'X-WP-Nonce': nonce } } : {};
-	}
-
-	/**
 	 * Fetch the status of every ID, in requests of at most MAX_IDS_PER_REQUEST.
 	 *
 	 * @param {Array} postIds Attachment IDs.
@@ -55,7 +47,10 @@ class TranscodingChecker {
 		const requests = [];
 		for ( let start = 0; start < validIds.length; start += MAX_IDS_PER_REQUEST ) {
 			const url = this.buildUrl( validIds.slice( start, start + MAX_IDS_PER_REQUEST ) );
-			requests.push( fetch( url, this.requestOptions() ).then( ( response ) => response.json() ) );
+			// restFetch sends the REST nonce, so the route knows the logged-in user (it adds
+			// Central's own wording for a refused job only for someone who can edit the file),
+			// and replaces the nonce when it expires on a page left open.
+			requests.push( restFetch( url ).then( ( response ) => response.json() ) );
 		}
 
 		return Object.assign( {}, ...( await Promise.all( requests ) ) );

@@ -160,10 +160,12 @@ export default class PlayerManager {
 
 	/**
 	 * Initialize players that were added to the DOM after construction (e.g.
-	 * markup rendered by a page builder such as WPBakery's inline editor).
+	 * markup rendered by a page builder such as WPBakery's inline editor, or
+	 * BuddyPress activity posts loaded over AJAX).
 	 *
 	 * Only elements that are not already initialized are started:
-	 * `initializeVideo()` is guarded by `data-godam-initialized`.
+	 * `initializeVideo()` is guarded by `data-godam-initialized`. The blur-up
+	 * pass is safe to repeat: it skips placeholders it has already set up.
 	 *
 	 * @return {Promise<void>} Resolves once the new players have started.
 	 */

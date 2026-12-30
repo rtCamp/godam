@@ -484,6 +484,33 @@ class GoDAM_Player {
 	}
 
 	/**
+	 * Enqueue what a player needs on the page: its scripts, its styles and the
+	 * selected skin.
+	 *
+	 * @since n.e.x.t
+	 *
+	 * @return void
+	 */
+	public static function enqueue_player_assets() {
+		wp_enqueue_script( 'godam-player-frontend-script' );
+		wp_enqueue_script( 'godam-player-analytics-script' );
+		wp_enqueue_style( 'godam-player-style' );
+
+		$godam_settings = get_option( 'rtgodam-settings', array() );
+		$selected_skin  = isset( $godam_settings['video_player']['player_skin'] ) ? $godam_settings['video_player']['player_skin'] : '';
+		$skins          = array(
+			'Minimal' => 'godam-player-minimal-skin',
+			'Pills'   => 'godam-player-pills-skin',
+			'Bubble'  => 'godam-player-bubble-skin',
+			'Classic' => 'godam-player-classic-skin',
+		);
+
+		if ( isset( $skins[ $selected_skin ] ) ) {
+			wp_enqueue_style( $skins[ $selected_skin ] );
+		}
+	}
+
+	/**
 	 * Enqueue all player skin styles on the admin settings page.
 	 *
 	 * @param string $hook_suffix The current admin page.
@@ -586,10 +613,21 @@ class GoDAM_Player {
 			$attributes['outOfViewBehavior'] = $attributes['out_of_view'];
 		}
 
-		// Map WPBakery format (lowercase_underscore) to camelCase for backward compatibility.
-		// Check if WPBakery format exists and camelCase doesn't, then use WPBakery format.
-		if ( isset( $attributes['aspect_ratio'] ) && '' !== $attributes['aspect_ratio'] && ( ! isset( $attributes['aspectRatio'] ) || '' === $attributes['aspectRatio'] ) ) {
+		// Resolve the aspect ratio. WordPress lowercases shortcode attribute names, so
+		// `aspectRatio="4:3"` arrives as `aspectratio`; map it to the camelCase key the
+		// player template reads. An explicit `aspectratio` wins, then the WPBakery
+		// `aspect_ratio`, then 'responsive', which lets the template reserve the
+		// video's own ratio from its attachment metadata before the player loads.
+		// With no ratio given and no metadata, the template keeps the 16:9 default
+		// shortcodes have always used ($aspect_ratio_fallback).
+		$aspect_ratio_fallback = '';
+		if ( is_array( $atts ) && isset( $atts['aspectratio'] ) && '' !== $atts['aspectratio'] ) {
+			$attributes['aspectRatio'] = $attributes['aspectratio'];
+		} elseif ( '' !== $attributes['aspect_ratio'] ) {
 			$attributes['aspectRatio'] = $attributes['aspect_ratio'];
+		} else {
+			$attributes['aspectRatio'] = 'responsive';
+			$aspect_ratio_fallback     = '16:9';
 		}
 		if ( isset( $attributes['hover_select'] ) && '' !== $attributes['hover_select'] && ( ! isset( $attributes['hoverSelect'] ) || 'none' === $attributes['hoverSelect'] ) ) {
 			$attributes['hoverSelect'] = $attributes['hover_select'];
@@ -649,22 +687,7 @@ class GoDAM_Player {
 
 		$is_shortcode = true; // Do not remove this line, this variable is being used in godam-player template.
 
-		wp_enqueue_script( 'godam-player-frontend-script' );
-		wp_enqueue_script( 'godam-player-analytics-script' );
-		wp_enqueue_style( 'godam-player-style' );
-
-		$godam_settings = get_option( 'rtgodam-settings', array() );
-		$selected_skin  = isset( $godam_settings['video_player']['player_skin'] ) ? $godam_settings['video_player']['player_skin'] : '';
-		$skins          = array(
-			'Minimal' => 'godam-player-minimal-skin',
-			'Pills'   => 'godam-player-pills-skin',
-			'Bubble'  => 'godam-player-bubble-skin',
-			'Classic' => 'godam-player-classic-skin',
-		);
-
-		if ( isset( $skins[ $selected_skin ] ) ) {
-			wp_enqueue_style( $skins[ $selected_skin ] );
-		}
+		self::enqueue_player_assets();
 
 		ob_start();
 		require RTGODAM_PATH . 'inc/templates/godam-player.php';

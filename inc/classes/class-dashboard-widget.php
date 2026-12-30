@@ -347,6 +347,8 @@ class Dashboard_Widget {
 				'preview'    => self::preview_state(),
 				'reviewAsk'  => ! empty( $model['review_ask'] ),
 				'reviewPath' => '/godam/v1/dashboard-widget/review-ask',
+				// wp_localize_script() turns false into '', which the script reads as false.
+				'canManage'  => current_user_can( 'manage_options' ),
 			)
 		);
 	}

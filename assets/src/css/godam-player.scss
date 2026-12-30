@@ -11,6 +11,8 @@
 // CF7 Form style.
 @use "./cf7-godam-theme";
 @use './variables';
+@use './touch-controls' as touch;
+@use './theme-button-reset';
 
 // Video engagement styles.
 @use "./video-engagement";
@@ -1288,6 +1290,21 @@ body.godam-share-modal-open {
 	background-color: var(--rtgodam-control-bar-color, #2b333fb3) !important;
 	display: flex;
 	z-index: 8;
+
+	// The bar is 30px high. A theme's minimum height makes its buttons hang below it.
+	/* stylelint-disable-next-line no-descending-specificity -- different buttons from the poll and CTA layer rules above. */
+	button {
+
+		@include theme-button-reset.box;
+
+		border-radius: 0;
+	}
+
+	// Settings, captions and other menu buttons fill their control. A theme's side
+	// padding would make them wider than it.
+	button.vjs-menu-button {
+		padding: 0;
+	}
 }
 
 /* stylelint-disable-next-line no-descending-specificity -- hover-effect rule kept in this section; sets different properties than the earlier .vjs-control rule, so order is harmless. */
@@ -1845,6 +1862,83 @@ body.godam-share-modal-open {
 
 		.vjs-menu-content {
 			max-height: 120px !important;
+		}
+	}
+}
+
+/*
+ * Touch devices: bigger tap targets and a little room around the bottom-row
+ * controls. Gated on a coarse pointer so mouse users keep the current layout.
+ */
+@media (pointer: coarse) {
+
+	.video-js {
+
+		// Narrow player: the absolutely positioned mobile layout above.
+		@container godam-player-default-skin (max-width: 480px) {
+
+			.vjs-control-bar {
+				height: 7em !important;
+
+				.vjs-play-control,
+				.vjs-volume-panel,
+				.vjs-mute-control,
+				.vjs-fullscreen-control,
+				.vjs-settings-button,
+				.vjs-quality-menu-wrapper {
+					height: touch.$control-height !important;
+					width: touch.$control-width !important;
+				}
+
+				.vjs-play-control {
+					left: touch.$edge-inset;
+				}
+
+				.vjs-volume-panel {
+					left: touch.$edge-inset + touch.$control-width;
+				}
+
+				.vjs-fullscreen-control {
+					right: touch.right-slot(0);
+				}
+
+				.vjs-settings-button {
+					right: touch.right-slot(1);
+				}
+
+				.vjs-quality-menu-wrapper {
+					right: touch.right-slot(2);
+				}
+
+				.vjs-time-control {
+					height: touch.$control-height;
+					line-height: touch.$control-height;
+				}
+
+				.vjs-icon-placeholder::before {
+					line-height: touch.$icon-line-height;
+				}
+			}
+
+			.vjs-control-bar > .vjs-subs-caps-button.vjs-control {
+				right: touch.right-slot(3);
+				height: touch.$control-height !important;
+				width: touch.$control-width;
+			}
+		}
+
+		// Wider player (tablets): the regular single-row control bar.
+		@container godam-player-default-skin (min-width: 481px) {
+
+			@include touch.control-row;
+		}
+	}
+
+	// Keep captions above the taller narrow control bar.
+	@container godam-player-default-skin (max-width: 480px) {
+
+		.easydam-video-container .video-js .vjs-text-track-display {
+			bottom: 7em !important;
 		}
 	}
 }
@@ -3056,6 +3150,9 @@ body.godam-player-modal-open {
  * modalManager.js, since the ratio itself lives on the moved player root, which is
  * a descendant this element cannot inherit from. */
 .godam-player-modal-close {
+
+	@include theme-button-reset.box;
+
 	position: absolute;
 	bottom: calc(100% + 10px);
 	right: calc((100% - min(100%, var(--godam-lightbox-max-h) * (var(--godam-lightbox-ratio, 16 / 9)))) / 2);
@@ -3075,6 +3172,12 @@ body.godam-player-modal-open {
 
 	&.is-active {
 		display: flex;
+	}
+
+	&:focus,
+	&:active {
+		background: rgba(0, 0, 0, 0.4);
+		color: #fff;
 	}
 
 	&:hover {

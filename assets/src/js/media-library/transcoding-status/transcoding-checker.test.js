@@ -17,17 +17,17 @@ describe( 'TranscodingChecker — request', () => {
 		window.transcoderSettings = { nonce: 'abc123' };
 		global.fetch = jest.fn().mockResolvedValue( { json: () => Promise.resolve( {} ) } );
 
-		await new TranscodingChecker( 'https://example.test/status', jest.fn(), [ 5 ] ).fetchStatusOnce( [ 5 ] );
+		await new TranscodingChecker( `${ window.location.origin }/status`, jest.fn(), [ 5 ] ).fetchStatusOnce( [ 5 ] );
 
-		expect( global.fetch ).toHaveBeenCalledWith( expect.any( String ), { headers: { 'X-WP-Nonce': 'abc123' } } );
+		expect( global.fetch ).toHaveBeenCalledWith( expect.any( String ), { credentials: 'same-origin', headers: { 'X-WP-Nonce': 'abc123' } } );
 	} );
 
 	it( 'sends no header without a nonce', async () => {
 		global.fetch = jest.fn().mockResolvedValue( { json: () => Promise.resolve( {} ) } );
 
-		await new TranscodingChecker( 'https://example.test/status', jest.fn(), [ 5 ] ).fetchStatusOnce( [ 5 ] );
+		await new TranscodingChecker( `${ window.location.origin }/status`, jest.fn(), [ 5 ] ).fetchStatusOnce( [ 5 ] );
 
-		expect( global.fetch ).toHaveBeenCalledWith( expect.any( String ), {} );
+		expect( global.fetch ).toHaveBeenCalledWith( expect.any( String ), { credentials: 'same-origin' } );
 	} );
 } );
 

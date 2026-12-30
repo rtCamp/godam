@@ -1,0 +1,53 @@
+// Player controls on touch devices (`pointer: coarse`): bigger tap targets and
+// a small gap from the player's edges, so the controls are easier to hit.
+// Used by godam-player.scss and each skin stylesheet.
+
+$control-width: 44px;
+$control-height: 4em; // 40px at the player's 10px base font size.
+$edge-inset: 4px;
+
+// Centers the 1.8em Video.js icon glyph in a control that is $control-height
+// tall (4 / 1.8).
+$icon-line-height: 2.22;
+
+// Right offset of the nth bottom-row control counted from the right edge
+// (0 is the rightmost one).
+@function right-slot($n) {
+
+	@return $edge-inset + $n * $control-width;
+}
+
+// Taller, wider buttons in the regular single-row control bar, used when the
+// player is wider than the 480px mobile layout (tablets). Pass
+// `$edge-padding: false` for a skin that already pads its control bar.
+@mixin control-row($edge-padding: true) {
+
+	.vjs-control-bar {
+		height: $control-height;
+
+		@if $edge-padding {
+			padding: 0 $edge-inset;
+		}
+
+		.vjs-button {
+			width: $control-width;
+		}
+
+		.vjs-icon-placeholder::before {
+			line-height: $icon-line-height;
+		}
+
+		.vjs-time-control {
+			line-height: $control-height;
+		}
+
+		// Without hover the volume slider is hidden and the panel is pinned to
+		// the mute button's width (see godam-player.scss).
+		@media (hover: none) {
+
+			.vjs-volume-panel {
+				width: $control-width !important;
+			}
+		}
+	}
+}
