@@ -172,7 +172,7 @@ class Virtual_Media_Registrar {
 
 		$payload = array(
 			'job_name'     => $job_name,
-			'site_url'     => get_site_url(),
+			'site_url'     => rtgodam_get_site_url(),
 			'callback_url' => $callback_url,
 			'api_key'      => $api_key,
 		);
@@ -318,7 +318,7 @@ class Virtual_Media_Registrar {
 
 		$payload = array(
 			'job_name' => $job_name,
-			'site_url' => get_site_url(),
+			'site_url' => rtgodam_get_site_url(),
 			'api_key'  => $api_key,
 		);
 
