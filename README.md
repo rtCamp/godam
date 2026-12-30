@@ -14,14 +14,16 @@ Stable tag: 2.11.3
 
 License: [GPLv2 or later](http://www.gnu.org/licenses/gpl-2.0.html)
 
-Media hosting for WordPress. Move course, LMS and membership videos off Vimeo: we migrate your entire video library for free. Works with LifterLMS.
+Media hosting for WordPress and any website. Move course and LMS videos off Vimeo: we migrate your whole library free. Works with LifterLMS.
 
 ## Description
 [GoDAM](https://godam.io/?utm_campaign=plugin-readme&utm_source=wordpress-org&utm_medium=plugin&utm_content=description-link) combines multiple media tools into one WordPress plugin and provides three key features:
 
 - **Advanced Media Manager / Digital Asset Management** – Create unlimited folders and sub-folders to organize your media, manage everything from a central media repository, add advanced metadata, and serve automatically transcoded media optimized for each device.
 - **Interactive Video for better conversion** – Embed video layers with in-video forms to capture leads directly from videos, add polls and CTAs to prompt user action, and use hotspots to tag and identify products during playback.
-- **Video Hosting** – WordPress-native video hosting with a customizable player. Upload large videos that get automatically transcoded, stored in the cloud, and delivered through a global CDN with adaptive bitrate streaming.
+- **Video Hosting** – Video hosting with a customizable player, native in WordPress. Upload large videos that get automatically transcoded, stored in the cloud, and delivered through a global CDN with adaptive bitrate streaming.
+
+Your GoDAM library also works outside WordPress. While your GoDAM subscription or trial is active, embed your videos on any website from GoDAM Central with the GoDAM embed code, an iframe or just the video's link on sites that support oEmbed, and embed playlists with an iframe. Embedded videos keep your player skin, colours, logo, captions and chapters.
 
 Let’s dive into each of these in detail.
 
@@ -56,11 +58,11 @@ Check full description [here](https://godam.io/features/wordpress-advanced-media
 - GoDAM Image block – embed interactive images in the block editor, Elementor, and WPBakery
 - Audio editor – manage and customize audio attachments from a dedicated editor, paired with the GoDAM Audio block
 
-#### 📌 GoDAM Central (Digital Asset Management for WordPress) [Paid]
+#### 📌 GoDAM Central (Digital Asset Management for WordPress and any website) [Paid]
 - Centralized media library with unified cloud storage & CDN delivery
 - Sync and use assets across multiple WordPress sites (upload media at one site, insert it anywhere across connected sites)
 - Single video pages with comments, reactions, and role-based team collaboration
-- Media sharing & embeds
+- Media sharing, and embeds on any website (GoDAM embed code, iframe or oEmbed link)
 - Supports video, audio, images & PDFs
 
 Check full description [here](https://godam.io/features/godam-central/?utm_campaign=plugin-readme&utm_source=wordpress-org&utm_medium=plugin&utm_content=godam-central).
