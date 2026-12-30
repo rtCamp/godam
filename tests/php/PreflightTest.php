@@ -180,7 +180,7 @@ class PreflightTest extends TestCase {
 			'site not allowed (403)'                   => array(
 				403,
 				array( 'exception' => 'frappe.exceptions.PermissionError: Site Whitelisting is enabled and this site is not whitelisted. Contact your administrator to whitelist this site.' ),
-				'This site isn\'t on your GoDAM account\'s list of allowed sites. Ask your GoDAM admin to add it.',
+				'site.example isn\'t on your GoDAM Site Allowlist. An owner or manager can add it in GoDAM Central under Sites > Site Allowlist.',
 			),
 			'unknown reason falls back to Central'     => array(
 				417,
@@ -347,6 +347,36 @@ class PreflightTest extends TestCase {
 		$this->assertTrue( rtgodam_refusal_needs_plan( 'frappe.exceptions.PermissionError: License Inactive' ) );
 		$this->assertFalse( rtgodam_refusal_needs_plan( 'Site not whitelisted' ) );
 		$this->assertFalse( rtgodam_refusal_needs_plan( '' ) );
+	}
+
+	/**
+	 * Both of Central's wordings (the key check's and the job refusal's) read as the Site Allowlist.
+	 */
+	public function test_site_not_allowlisted_matches_both_central_wordings() {
+		$this->assertTrue( rtgodam_is_site_not_allowlisted( 'Site is not whitelisted' ) );
+		$this->assertTrue( rtgodam_is_site_not_allowlisted( 'frappe.exceptions.PermissionError: Site Whitelisting is enabled and this site is not whitelisted. Contact your administrator to whitelist this site.' ) );
+		$this->assertFalse( rtgodam_is_site_not_allowlisted( 'Storage limit exceeded' ) );
+		$this->assertFalse( rtgodam_is_site_not_allowlisted( '' ) );
+	}
+
+	/**
+	 * The allowlist help points at the Sites page in GoDAM Central and its guide.
+	 */
+	public function test_site_allowlist_help_links_the_sites_page_and_its_guide() {
+		$help = rtgodam_get_site_allowlist_help();
+
+		$this->assertSame( RTGODAM_API_BASE . '/web/sites', $help['sites_url'] );
+		$this->assertSame( 'https://godam.io/docs/central/sites-in-godam-central/#h-4-site-whitelisting', $help['doc_url'] );
+	}
+
+	/**
+	 * A refused job's next step for the allowlist links the Sites page.
+	 */
+	public function test_allowlist_next_step_links_the_sites_page() {
+		$step = rtgodam_get_transcoding_next_step( 'allowlist' );
+
+		$this->assertSame( 'Add this site to your Site Allowlist', $step['text'] );
+		$this->assertSame( RTGODAM_API_BASE . '/web/sites', $step['url'] );
 	}
 
 	/**

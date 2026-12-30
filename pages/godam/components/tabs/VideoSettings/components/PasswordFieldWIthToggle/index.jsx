@@ -24,10 +24,11 @@ import { API_KEY_STATUS } from '../../../../../../shared/enums';
  * @param {Function} param0.setAPIKey       - Function to update the API key value.
  * @param {string}   param0.apiKeyStatus    - The current status of the API key.
  * @param {string}   param0.validationError - Inline error message to show below the field.
+ * @param {Object}   param0.validationHelp  - Optional links that help fix the error: `sites_url`, `doc_url`.
  *
  * @return {JSX.Element} the rendered component.
  */
-const PasswordFieldWithToggle = ( { hasValidAPIKey, hasAPIKey, apiKey, setAPIKey, apiKeyStatus, validationError } ) => {
+const PasswordFieldWithToggle = ( { hasValidAPIKey, hasAPIKey, apiKey, setAPIKey, apiKeyStatus, validationError, validationHelp } ) => {
 	/**
 	 * Render the help text based on the API key state.
 	 *
@@ -45,11 +46,40 @@ const PasswordFieldWithToggle = ( { hasValidAPIKey, hasAPIKey, apiKey, setAPIKey
 			);
 		};
 
+		/**
+		 * Links that help fix the error, when the server sent any (this site isn't on the Site Allowlist).
+		 *
+		 * @return {JSX.Element|null} The links, or null.
+		 */
+		const renderHelpLinks = () => {
+			const links = [
+				{ href: validationHelp?.sites_url, text: __( 'Open Sites in GoDAM Central', 'godam' ), testId: 'godam-settings-api-key-link-sites' },
+				{ href: validationHelp?.doc_url, text: __( 'How the Site Allowlist works', 'godam' ), testId: 'godam-settings-api-key-link-allowlist-doc' },
+			].filter( ( item ) => typeof item.href === 'string' && /^https?:\/\//i.test( item.href ) );
+
+			if ( ! links.length ) {
+				return null;
+			}
+
+			return (
+				<span className="godam-api-key-msg__links">
+					{ links.map( ( item ) => (
+						<a key={ item.testId } href={ item.href } target="_blank" rel="noopener noreferrer" className="text-blue-500 underline" data-test-id={ item.testId }>
+							{ item.text }
+						</a>
+					) ) }
+				</span>
+			);
+		};
+
 		if ( validationError ) {
 			return (
 				<span className="invalid-api-key godam-api-key-msg">
 					<Icon icon={ warning } size={ 18 } />
-					<span>{ validationError }</span>
+					<span>
+						{ validationError }
+						{ renderHelpLinks() }
+					</span>
 				</span>
 			);
 		}

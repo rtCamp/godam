@@ -557,6 +557,42 @@ class ApiKeyVerificationResilienceTest extends TestCase {
 	}
 
 	/**
+	 * Central's "Site is not whitelisted" becomes a message that names this site and where to
+	 * add it, with links to the Sites page and its guide.
+	 */
+	public function test_site_not_allowlisted_says_where_to_add_the_site() {
+		$this->queue_response(
+			403,
+			array(
+				'error'             => 'Site is not whitelisted',
+				'connection_status' => 'trial',
+			)
+		);
+
+		$result = rtgodam_verify_api_key( 'new-key' );
+		$data   = $result->get_error_data();
+
+		$this->assertSame( 'invalid_api_key', $result->get_error_code() );
+		$this->assertStringContainsString( 'site.example', $result->get_error_message() );
+		$this->assertStringContainsString( 'Sites > Site Allowlist', $result->get_error_message() );
+		$this->assertSame( 400, $data['status'] );
+		$this->assertStringEndsWith( '/web/sites', $data['help']['sites_url'] );
+		$this->assertStringContainsString( 'sites-in-godam-central', $data['help']['doc_url'] );
+	}
+
+	/**
+	 * Other key errors keep Central's wording and carry no help links.
+	 */
+	public function test_other_key_errors_carry_no_help_links() {
+		$this->queue_response( 401, array( 'error' => 'Invalid API key' ) );
+
+		$result = rtgodam_verify_api_key( 'new-key' );
+
+		$this->assertSame( 'Invalid API key', $result->get_error_message() );
+		$this->assertArrayNotHasKey( 'help', $result->get_error_data() );
+	}
+
+	/**
 	 * Queue Central's answer to the next verify call.
 	 *
 	 * @param int   $code    HTTP status.

@@ -532,7 +532,7 @@ function rtgodam_add_status_columns_content( $column_name, $post_id ) {
  * @param array $failure From rtgodam_get_transcoding_failure_for_display().
  */
 function rtgodam_render_transcoding_next_step( $failure ) {
-	if ( empty( $failure['next_step'] ) && empty( $failure['support_url'] ) ) {
+	if ( empty( $failure['next_step'] ) && empty( $failure['support_url'] ) && empty( $failure['help_url'] ) ) {
 		return;
 	}
 	?>
@@ -541,6 +541,9 @@ function rtgodam_render_transcoding_next_step( $failure ) {
 			<a href="<?php echo esc_url( $failure['next_step_url'] ); ?>" target="_blank" rel="noopener noreferrer" data-test-id="godam-transcode-next-step-link"><?php echo esc_html( $failure['next_step'] ); ?></a>
 		<?php elseif ( ! empty( $failure['next_step'] ) ) : ?>
 			<?php echo esc_html( $failure['next_step'] ); ?>
+		<?php endif; ?>
+		<?php if ( ! empty( $failure['help_text'] ) && ! empty( $failure['help_url'] ) ) : ?>
+			<a href="<?php echo esc_url( $failure['help_url'] ); ?>" target="_blank" rel="noopener noreferrer" data-test-id="godam-transcode-help-link"><?php echo esc_html( $failure['help_text'] ); ?></a>
 		<?php endif; ?>
 		<?php if ( ! empty( $failure['support_url'] ) ) : ?>
 			<a href="<?php echo esc_url( $failure['support_url'] ); ?>" target="_blank" rel="noopener noreferrer" data-test-id="godam-transcode-support-link"><?php esc_html_e( 'Contact support', 'godam' ); ?></a>
@@ -704,6 +707,13 @@ function rtgodam_verify_api_key( $api_key, $save = false, $timeout = Api_Key::VE
 	// Central answers an invalid or inactive key with an `error` (HTTP 401/403, or 200 on older versions).
 	if ( isset( $body['message']['error'] ) ) {
 		$error_message = $body['message']['error'];
+		$error_data    = array( 'status' => 400 );
+
+		// Central's "Site is not whitelisted" doesn't say where to fix it: name the page, and link it.
+		if ( rtgodam_is_site_not_allowlisted( $error_message ) ) {
+			$error_message      = rtgodam_get_site_not_allowlisted_message();
+			$error_data['help'] = rtgodam_get_site_allowlist_help();
+		}
 
 		// Check if there was a previously valid key (existing key in DB).
 		$previous_status  = rtgodam_get_api_key_status();
@@ -719,11 +729,11 @@ function rtgodam_verify_api_key( $api_key, $save = false, $timeout = Api_Key::VE
 			// Previously saved key is expired - preserve it and mark as expired. This function will also check if it is already expired.
 			rtgodam_mark_api_key_expired();
 			// Key is already in DB, no need to save again.
-			return new \WP_Error( 'expired_api_key', $error_message, array( 'status' => 400 ) );
+			return new \WP_Error( 'expired_api_key', $error_message, $error_data );
 		}
 
 		// New invalid key - don't save it, just return error.
-		return new \WP_Error( 'invalid_api_key', $error_message, array( 'status' => 400 ) );
+		return new \WP_Error( 'invalid_api_key', $error_message, $error_data );
 	}
 
 	// Handle 200 Success - Save the API key.

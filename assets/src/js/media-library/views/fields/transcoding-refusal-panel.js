@@ -174,6 +174,11 @@ const renderTranscodingRefusalPanel = ( view ) => {
 		actions.append( button );
 	}
 
+	// A guide for failures a firewall can cause ("Is a firewall blocking GoDAM?").
+	if ( failure.help_text && isLinkable( failure.help_url ) ) {
+		actions.append( link( failure.help_url, failure.help_text, `${ PANEL_CLASS }__help`, `${ TEST_ID }-help-link` ) );
+	}
+
 	if ( isLinkable( failure.support_url ) ) {
 		actions.append( link( failure.support_url, __( 'Contact support', 'godam' ), `${ PANEL_CLASS }__support`, `${ TEST_ID }-support-link` ) );
 	}

@@ -112,6 +112,24 @@ class TranscodingFailureTest extends TestCase {
 		$this->assertStringNotContainsString( 'Watchdog', $failure['message'] );
 	}
 
+	/**
+	 * Central couldn't fetch the source file: a firewall that blocks its IPs is a likely
+	 * cause, so the failure links the IP allowlist guide. Other reasons don't.
+	 */
+	public function test_only_firewall_like_failures_link_the_ip_allowlist_guide() {
+		$this->failed( '', array( 'rtgodam_transcoding_failure_reason' => 'download' ) );
+		$display = rtgodam_get_transcoding_failure_for_display( self::ID );
+		$this->assertSame( 'Is a firewall blocking GoDAM?', $display['help_text'] );
+		$this->assertSame( 'https://godam.io/docs/central/ip-whitelisting/', $display['help_url'] );
+
+		foreach ( array( 'oom', 'timeout', 'transcode', 'unknown' ) as $reason ) {
+			$this->failed( '', array( 'rtgodam_transcoding_failure_reason' => $reason ) );
+			$display = rtgodam_get_transcoding_failure_for_display( self::ID );
+			$this->assertSame( '', $display['help_url'], $reason );
+			$this->assertSame( '', $display['help_text'], $reason );
+		}
+	}
+
 	public function test_only_unknown_failures_point_to_support() {
 		$this->failed( '', array( 'rtgodam_transcoding_failure_reason' => 'unknown' ) );
 		$this->assertSame( 'https://app.godam.io/helpdesk/my-tickets', rtgodam_get_transcoding_failure_for_display( self::ID )['support_url'] );
@@ -168,6 +186,26 @@ class TranscodingFailureTest extends TestCase {
 
 		$GLOBALS['rtgodam_stub']['caps'] = array();
 		$this->assertSame( 'This file can\'t be transcoded.', rtgodam_get_transcoding_failure_for_display( self::ID )['message'] );
+	}
+
+	/**
+	 * A job refused because the site isn't on the Site Allowlist is refused again until it's
+	 * added, so its next step links the Sites page in GoDAM Central.
+	 */
+	public function test_a_refusal_for_the_site_allowlist_links_the_sites_page() {
+		$this->failed(
+			'job_refused',
+			array(
+				'rtgodam_transcoding_error_msg'    => 'site.example isn\'t on your GoDAM Site Allowlist.',
+				'rtgodam_transcoding_error_detail' => 'frappe.exceptions.PermissionError: Site Whitelisting is enabled and this site is not whitelisted.',
+			)
+		);
+
+		$failure = rtgodam_get_transcoding_failure_for_display( self::ID );
+
+		$this->assertSame( 'allowlist', $failure['action'] );
+		$this->assertSame( 'Add this site to your Site Allowlist', $failure['next_step'] );
+		$this->assertStringEndsWith( '/web/sites', $failure['next_step_url'] );
 	}
 
 	/**
@@ -253,6 +291,8 @@ class TranscodingFailureTest extends TestCase {
 		$this->assertSame( 'stalled', $failure['kind'] );
 		$this->assertSame( 'This is taking longer than expected.', $failure['message'] );
 		$this->assertNotSame( '', $failure['support_url'] );
+		$this->assertSame( 'Is a firewall blocking GoDAM?', $failure['help_text'] );
+		$this->assertSame( 'https://godam.io/docs/central/ip-whitelisting/', $failure['help_url'] );
 	}
 
 	public function test_a_recent_job_is_not_stuck() {

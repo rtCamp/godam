@@ -58,7 +58,9 @@ export const link = ( href, text, className = '', testId = '' ) => {
 export const renderNextStep = ( container, failure ) => {
 	container.querySelectorAll( `.${ NEXT_STEP_CLASS }` ).forEach( ( node ) => node.remove() );
 
-	if ( ! failure || ( ! failure.next_step && ! isLinkable( failure.support_url ) ) ) {
+	const hasHelp = !! failure?.help_text && isLinkable( failure?.help_url );
+
+	if ( ! failure || ( ! failure.next_step && ! isLinkable( failure.support_url ) && ! hasHelp ) ) {
 		return;
 	}
 
@@ -70,6 +72,14 @@ export const renderNextStep = ( container, failure ) => {
 		line.append( link( failure.next_step_url, failure.next_step, '', 'godam-transcode-next-step-link' ) );
 	} else if ( failure.next_step ) {
 		line.append( document.createTextNode( failure.next_step ) );
+	}
+
+	// A guide for failures a firewall can cause ("Is a firewall blocking GoDAM?").
+	if ( hasHelp ) {
+		if ( line.childNodes.length ) {
+			line.append( document.createTextNode( ' ' ) );
+		}
+		line.append( link( failure.help_url, failure.help_text, '', 'godam-transcode-help-link' ) );
 	}
 
 	if ( isLinkable( failure.support_url ) ) {

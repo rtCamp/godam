@@ -36,3 +36,20 @@
 .godam-password-field-wrapper.no-label .godam-password-toggle {
 	top: 8px;
 }
+
+// An error that wraps, with links under it: keep the icon on its first line.
+#godam-settings .godam-input__api-key .godam-api-key-msg:has(.godam-api-key-msg__links) {
+	align-items: flex-start;
+
+	svg {
+		margin-top: 1px;
+	}
+}
+
+// Links that help fix the error, e.g. the Site Allowlist page in GoDAM Central.
+#godam-settings .godam-api-key-msg__links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 16px;
+	margin-top: 4px;
+}

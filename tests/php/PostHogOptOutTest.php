@@ -48,7 +48,11 @@ class PostHogOptOutTest extends TestCase {
 		// phpcs:disable Squiz.PHP.Eval.Discouraged -- test-only stubs, isolated process.
 		eval( 'function update_option( $key, $value ) { $GLOBALS["rtgodam_stub"]["options"][ $key ] = $value; return true; }' );
 		eval( 'function delete_option( $key ) { unset( $GLOBALS["rtgodam_stub"]["options"][ $key ] ); return true; }' );
-		eval( 'function get_site_url() { return "https://example.test"; }' );
+		// The bootstrap stubs get_site_url() too; it reads this URL.
+		$GLOBALS['rtgodam_stub']['site_url'] = 'https://example.test';
+		if ( ! function_exists( 'get_site_url' ) ) {
+			eval( 'function get_site_url() { return "https://example.test"; }' );
+		}
 		eval( 'function get_bloginfo( $show = "" ) { return "Example site"; }' );
 
 		// Stands in for GoDAM Central: every request is recorded and answered with the canned response.
