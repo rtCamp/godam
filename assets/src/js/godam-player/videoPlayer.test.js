@@ -15,29 +15,14 @@ import videojs from 'video.js';
  */
 import GodamVideoPlayer from './videoPlayer.js';
 
-// Uses top-level await, which Jest cannot parse. Nothing here needs it.
+// The settings menu is not part of these tests.
 jest.mock( './masterSettings.js', () => ( { __esModule: true, default: class {} } ) );
 
 /**
- * Observers created by the code under test, newest last.
+ * `networkState()` values of a media element.
  */
-let observers = [];
-
-/**
- * Minimal IntersectionObserver whose entries the test delivers by hand.
- */
-class FakeIntersectionObserver {
-	constructor( callback ) {
-		this.callback = callback;
-		this.observe = jest.fn();
-		this.disconnect = jest.fn();
-		observers.push( this );
-	}
-
-	scrollIntoView( intersectionRatio = 0.1 ) {
-		this.callback( [ { intersectionRatio } ] );
-	}
-}
+const NETWORK_EMPTY = 0;
+const NETWORK_LOADING = 2;
 
 /**
  * Build a GodamVideoPlayer around a stubbed Video.js player.
@@ -56,6 +41,7 @@ function createPlayer( preload = 'none' ) {
 		trigger: ( ...args ) => events.trigger( ...args ),
 		paused: jest.fn( () => true ),
 		readyState: jest.fn( () => 0 ),
+		networkState: jest.fn( () => NETWORK_EMPTY ),
 		preload: jest.fn(),
 		load: jest.fn(),
 		controlBar: { getChild: () => true },
@@ -69,67 +55,22 @@ function createPlayer( preload = 'none' ) {
 }
 
 describe( 'GodamVideoPlayer load() calls', () => {
-	const originalIntersectionObserver = window.IntersectionObserver;
-
-	beforeEach( () => {
-		observers = [];
-		window.IntersectionObserver = FakeIntersectionObserver;
-	} );
-
 	afterEach( () => {
-		window.IntersectionObserver = originalIntersectionObserver;
 		document.body.innerHTML = '';
 	} );
 
-	describe( 'deferred metadata preload', () => {
-		it( 'loads metadata once when the player scrolls into view', () => {
-			const { instance, video, player } = createPlayer();
-			instance.setupDeferredMetadataPreload();
-			const [ observer ] = observers;
-
-			observer.scrollIntoView( 0.05 );
-			expect( player.load ).not.toHaveBeenCalled();
-
-			observer.scrollIntoView();
-			observer.scrollIntoView();
-
-			expect( player.preload ).toHaveBeenCalledWith( 'metadata' );
-			expect( video.getAttribute( 'preload' ) ).toBe( 'metadata' );
-			expect( player.load ).toHaveBeenCalledTimes( 1 );
-			expect( observer.disconnect ).toHaveBeenCalled();
-		} );
-
-		it( 'drops the observer as soon as playback starts', () => {
-			const { instance, player } = createPlayer();
-			instance.setupDeferredMetadataPreload();
-			const [ observer ] = observers;
-
-			player.trigger( 'play' );
-			expect( observer.disconnect ).toHaveBeenCalledTimes( 1 );
-
-			// An entry that was already queued when the observer was dropped.
-			observer.scrollIntoView();
-			expect( player.load ).not.toHaveBeenCalled();
-		} );
-
-		it( 'does not load when play() was called but its event has not fired yet', () => {
-			const { instance, player } = createPlayer();
-			instance.setupDeferredMetadataPreload();
-			const [ observer ] = observers;
-
-			player.paused.mockReturnValue( false );
-			observer.scrollIntoView();
-
-			expect( player.load ).not.toHaveBeenCalled();
-			expect( observer.disconnect ).toHaveBeenCalledTimes( 1 );
-		} );
-	} );
-
 	describe( 'quality selector setup', () => {
-		it( 'forces a load while the video is idle', () => {
+		it( 'forces a load while nothing is loading yet', () => {
 			const { instance, player } = createPlayer( 'metadata' );
 			instance.setupQualitySelector();
 			expect( player.load ).toHaveBeenCalledTimes( 1 );
+		} );
+
+		it( 'does not load again once the media is loading', () => {
+			const { instance, player } = createPlayer( 'metadata' );
+			player.networkState.mockReturnValue( NETWORK_LOADING );
+			instance.setupQualitySelector();
+			expect( player.load ).not.toHaveBeenCalled();
 		} );
 
 		it( 'does not load once playback was requested', () => {
@@ -139,15 +80,11 @@ describe( 'GodamVideoPlayer load() calls', () => {
 			expect( player.load ).not.toHaveBeenCalled();
 		} );
 
-		it( 'does not load when playback replaced the deferred preload', () => {
-			const { instance, player } = createPlayer();
-			instance.setupDeferredMetadataPreload();
-			player.paused.mockReturnValue( false );
-			player.trigger( 'play' );
-
+		it( 'never loads a Balanced video before play', () => {
+			const { instance, player } = createPlayer( 'none' );
 			instance.setupQualitySelector();
-
 			expect( player.load ).not.toHaveBeenCalled();
+			expect( player.preload ).not.toHaveBeenCalled();
 		} );
 	} );
 } );
