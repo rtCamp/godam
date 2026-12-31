@@ -140,15 +140,15 @@
 		display: flex;
 		align-items: center;
 		gap: 16px;
-		border: 1px solid #ddd;
+		border: 1px solid var(--godam-card-border, #ddd);
 		border-radius: 10px;
-		background: #fff;
+		background: var(--godam-card-bg, #fff);
 		text-decoration: none;
 		color: inherit;
 		transition: box-shadow 0.15s ease, border-color 0.15s ease;
 
 		&:hover {
-			border-color: #c0c0c0;
+			border-color: var(--godam-card-track, #c0c0c0);
 			box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 		}
 
@@ -172,14 +172,14 @@
 			display: flex;
 			align-items: center;
 			justify-content: center;
-			background: #e5e7eb;
+			background: var(--godam-card-soft, #e5e7eb);
 			border-radius: 4px;
 
 			.dashicons {
 				font-size: 32px;
 				width: 32px;
 				height: 32px;
-				color: #9ca3af;
+				color: var(--godam-card-muted, #9ca3af);
 			}
 		}
 
@@ -195,12 +195,12 @@
 			overflow: hidden;
 			text-overflow: ellipsis;
 			white-space: nowrap;
-			color: #1e1e1e;
+			color: var(--godam-card-text, #1e1e1e);
 		}
 
 		&__description {
 			font-size: 13px;
-			color: #555;
+			color: var(--godam-card-muted, #555);
 			margin: 0 0 8px;
 			display: -webkit-box;
 			-webkit-line-clamp: 2;
@@ -210,7 +210,7 @@
 
 		&__meta {
 			font-size: 12px;
-			color: #9ca3af;
+			color: var(--godam-card-muted, #9ca3af);
 			margin: 0;
 		}
 

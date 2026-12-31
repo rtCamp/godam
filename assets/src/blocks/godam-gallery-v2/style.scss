@@ -49,7 +49,7 @@ $godam-card-top-radius: var(--godam-gallery-radius-tl, 0.5rem) var(--godam-galle
 }
 
 .godam-gallery-v2__query-item {
-	background: #fff;
+	background: var(--godam-card-bg, #fff);
 	border-radius: $godam-card-radius;
 	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 	overflow: hidden;
@@ -179,7 +179,7 @@ $godam-card-top-radius: var(--godam-gallery-radius-tl, 0.5rem) var(--godam-galle
 	}
 
 	strong {
-		color: #1f2716;
+		color: var(--godam-card-text, #1f2716);
 		font-size: 14px;
 		line-height: 1.4;
 		overflow: hidden;
@@ -192,7 +192,7 @@ $godam-card-top-radius: var(--godam-gallery-radius-tl, 0.5rem) var(--godam-galle
 
 	span {
 		margin-top: 6px;
-		color: #66705d;
+		color: var(--godam-card-muted, #66705d);
 		font-size: 12px;
 	}
 }
@@ -231,7 +231,7 @@ $godam-card-top-radius: var(--godam-gallery-radius-tl, 0.5rem) var(--godam-galle
 	container-type: inline-size;
 	container-name: gallery-item;
 	min-width: 180px;
-	background: #fff;
+	background: var(--godam-card-bg, #fff);
 	border-radius: $godam-card-radius;
 	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 	overflow: hidden;
@@ -295,7 +295,7 @@ $godam-card-top-radius: var(--godam-gallery-radius-tl, 0.5rem) var(--godam-galle
 
 	&__meta {
 		padding: 14px;
-		border-top: 1px solid #f0f0f0;
+		border-top: 1px solid var(--godam-card-border, #f0f0f0);
 		display: flex;
 		flex-direction: column;
 		gap: 12px;
@@ -312,7 +312,7 @@ $godam-card-top-radius: var(--godam-gallery-radius-tl, 0.5rem) var(--godam-galle
 		strong {
 			font-size: 14px;
 			line-height: 1.4;
-			color: #1f2716;
+			color: var(--godam-card-text, #1f2716);
 			white-space: nowrap;
 			overflow: hidden;
 			text-overflow: ellipsis;
@@ -325,7 +325,7 @@ $godam-card-top-radius: var(--godam-gallery-radius-tl, 0.5rem) var(--godam-galle
 		span {
 			margin-top: 6px;
 			font-size: 12px;
-			color: #66705d;
+			color: var(--godam-card-muted, #66705d);
 		}
 	}
 }
@@ -404,7 +404,7 @@ $godam-card-top-radius: var(--godam-gallery-radius-tl, 0.5rem) var(--godam-galle
 		justify-content: center;
 		padding: 16px 18px;
 		border-top: 0;
-		border-left: 1px solid #f0f0f0;
+		border-left: 1px solid var(--godam-card-border, #f0f0f0);
 	}
 
 	.godam-gallery-v2-item__copy,
@@ -420,7 +420,7 @@ $godam-card-top-radius: var(--godam-gallery-radius-tl, 0.5rem) var(--godam-galle
 		min-width: 0;
 		padding: 20px;
 		border-radius: $godam-card-radius;
-		background: #fff;
+		background: var(--godam-card-bg, #fff);
 		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 	}
 }

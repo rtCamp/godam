@@ -20,6 +20,7 @@ use RTGODAM\Inc\Map_Tracker;
 use RTGODAM\Inc\Recorder_Upload_Nonce;
 use RTGODAM\Inc\Rewrite;
 use RTGODAM\Inc\BuddyPress;
+use RTGODAM\Inc\Theme_Compat;
 use RTGODAM\Inc\Video_Preview;
 use RTGODAM\Inc\Video_Embed;
 use RTGODAM\Inc\Video_Sitemap;
@@ -182,6 +183,9 @@ class Plugin {
 
 		// Load BuddyPress integration.
 		BuddyPress::get_instance();
+
+		// Fit GoDAM's blocks into the active theme.
+		Theme_Compat::get_instance();
 
 		// Register abilities for the WordPress Abilities API (WordPress 6.9+).
 		Abilities::get_instance();
