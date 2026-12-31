@@ -33,6 +33,7 @@ class EmbedGodamUrlTest extends TestCase {
 		require_once dirname( __DIR__, 2 ) . '/inc/classes/class-embed.php';
 
 		require_once dirname( __DIR__ ) . '/stubs/embed-functions.php';
+		require_once dirname( __DIR__ ) . '/stubs/class-wp-html-tag-processor.php';
 
 		$GLOBALS['rtgodam_hooks'] = array();
 		$GLOBALS['rtgodam_stub']  = array(
@@ -167,17 +168,40 @@ class EmbedGodamUrlTest extends TestCase {
 		$this->assertArrayHasKey( 'span', $GLOBALS['rtgodam_stub']['kses_calls'][0]['allowed'] );
 	}
 
-	/** The LifterLMS autoplay option still adds its class to the iframe that is kept. */
-	public function test_autoplay_option_is_applied_to_the_filtered_html() {
+	/** @return array<string, array{string, string, string}> Iframe attributes and their expected values. */
+	public function autoplay_iframe_attributes() {
+		return array(
+			'missing attributes'     => array( '', 'rtgodam-llms-autoplay', 'autoplay; encrypted-media' ),
+			'existing attributes'    => array( ' class="central-player" allow="autoplay; fullscreen; picture-in-picture"', 'central-player rtgodam-llms-autoplay', 'autoplay; fullscreen; picture-in-picture; encrypted-media' ),
+			'explicit autoplay rule' => array( ' class="rtgodam-llms-autoplay" allow="autoplay \'none\'"', 'rtgodam-llms-autoplay', 'autoplay \'none\'; encrypted-media' ),
+		);
+	}
+
+	/**
+	 * The autoplay option updates existing iframe attributes in place.
+	 *
+	 * @dataProvider autoplay_iframe_attributes
+	 * @param string $attributes     Initial iframe attributes.
+	 * @param string $expected_class Expected class value.
+	 * @param string $expected_allow Expected allow value.
+	 */
+	public function test_autoplay_option_is_applied_to_the_filtered_html( $attributes, $expected_class, $expected_allow ) {
 		$GLOBALS['rtgodam_stub']['options'][ Embed::LLMS_AV_PROG_AUTO_PLAY_OPTION ] = 'yes';
-		$GLOBALS['rtgodam_stub']['kses_result']                                     = '<iframe src="https://api.test/web/embed/abc"></iframe>';
+		$GLOBALS['rtgodam_stub']['kses_result']                                     = '<iframe src="https://api.test/web/embed/abc" allowfullscreen' . $attributes . '></iframe>';
 
 		$result = $this->embed()->pre_oembed_result( null, 'https://api.test/web/video/abc' );
 
-		$this->assertSame(
-			'<div class="llms-av-embed fitvidsignore"><iframe class="rtgodam-llms-autoplay" allow="autoplay;encrypted-media;" src="https://api.test/web/embed/abc"></iframe></div>',
-			$result
-		);
+		$this->assertSame( 1, preg_match_all( '/\sallow\s*=/', $result ) );
+		$this->assertSame( 2, preg_match_all( '/\sclass\s*=/', $result ), 'One class attribute each on the wrapper and iframe.' );
+
+		$document = new \DOMDocument();
+		$document->loadHTML( $result );
+		$iframe = $document->getElementsByTagName( 'iframe' )->item( 0 );
+
+		$this->assertSame( $expected_class, $iframe->getAttribute( 'class' ) );
+		$this->assertSame( $expected_allow, $iframe->getAttribute( 'allow' ) );
+		$this->assertSame( 'https://api.test/web/embed/abc', $iframe->getAttribute( 'src' ) );
+		$this->assertTrue( $iframe->hasAttribute( 'allowfullscreen' ) );
 	}
 
 	/** An answer that is not a usable oEmbed result, or whose HTML is not text, is not used. */

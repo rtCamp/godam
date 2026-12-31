@@ -128,8 +128,23 @@ class Embed {
 			$data['html'] = $this->filter_embed_html( $data['html'] );
 
 			if ( 'yes' === get_option( self::LLMS_AV_PROG_AUTO_PLAY_OPTION, 'no' ) ) {
+				$tags = new \WP_HTML_Tag_Processor( $data['html'] );
 
-				$data['html'] = str_replace( '<iframe', '<iframe class="rtgodam-llms-autoplay" allow="autoplay;encrypted-media;"', $data['html'] );
+				while ( $tags->next_tag( 'IFRAME' ) ) {
+					$tags->add_class( 'rtgodam-llms-autoplay' );
+					$allow       = $tags->get_attribute( 'allow' );
+					$permissions = is_string( $allow ) ? array_filter( array_map( 'trim', explode( ';', $allow ) ) ) : array();
+					$features    = array();
+
+					foreach ( $permissions as $permission ) {
+						$features[] = strtolower( strtok( $permission, " \t\n\r\f" ) );
+					}
+
+					$permissions = array_merge( $permissions, array_diff( array( 'autoplay', 'encrypted-media' ), $features ) );
+					$tags->set_attribute( 'allow', implode( '; ', $permissions ) );
+				}
+
+				$data['html'] = $tags->get_updated_html();
 			}
 
 			return '<div class="llms-av-embed fitvidsignore">' . $data['html'] . '</div>';
