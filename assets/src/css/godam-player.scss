@@ -1017,23 +1017,46 @@ body.godam-share-modal-open {
 			width: fit-content;
 			font-weight: 400;
 			line-height: normal;
+			color: variables.$godam-share-modal-text-color;
 
+			> span {
+				font-size: inherit;
+				color: inherit;
+			}
+
+			// Themes restyle these inputs in their own colours, some too pale to
+			// read on the white popup. Draw the browser's own checkbox instead.
 			.use-timestamp {
+				appearance: auto;
 				height: 20px;
 				width: 20px;
 				margin: 0;
+				box-shadow: none !important;
+
+				// Themes draw their own tick and click effect with these.
+				&::before,
+				&::after {
+					content: none !important;
+				}
 			}
 
 			.timestamp-input {
 				font-size: inherit;
 				width: 60px;
+				height: auto;
+				min-height: 0;
+				padding: 2px 0;
 				border: none;
 				border-bottom: 1px solid variables.$godam-share-modal-divider-color;
+				border-radius: 0;
 				margin: 0;
+				background: none;
+				box-shadow: none;
+				color: inherit;
 
 				&:read-only {
 					cursor: not-allowed;
-					opacity: 0.5;
+					opacity: 0.75;
 				}
 			}
 		}
@@ -1670,10 +1693,6 @@ body.godam-share-modal-open {
 
 	@container godam-player-default-skin (max-width: 480px) {
 
-		.vjs-big-play-button {
-			left: 55% !important;
-		}
-
 		.vjs-modal-dialog-content {
 			padding: 15px 15px 0 15px;
 
@@ -2187,9 +2206,35 @@ body.godam-share-modal-open {
 			z-index: 10;
 			width: 50px;
 			height: 50px;
-			left: 53%;
+			// Centre on the button's own size, which skins and custom images change.
+			// `translate` leaves `transform` free for the hover zoom.
+			top: 50%;
+			left: 50%;
+			margin: 0;
+			translate: var(--godam-play-x, -50%) var(--godam-play-y, -50%);
 			transition: transform 0.3s ease;
 			min-height: unset;
+
+			// The "Play Button Position" setting: keep the button clear of that edge.
+			&.left-align {
+				--godam-play-x: 0;
+
+				left: 1.5em !important;
+			}
+
+			&.right-align {
+				--godam-play-x: 0;
+			}
+
+			&.top-align {
+				--godam-play-y: 0;
+
+				top: 0.7em !important;
+			}
+
+			&.bottom-align {
+				--godam-play-y: 0;
+			}
 
 			span::before {
 				font-size: 28px;

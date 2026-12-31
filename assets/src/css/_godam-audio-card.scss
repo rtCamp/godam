@@ -19,13 +19,15 @@
  */
 @use "theme-button-reset";
 
+// The card is light by default. A theme with a dark mode can recolour it, and the
+// gallery and document cards, by setting the `--godam-card-*` properties on it.
 .godam-audio-card {
 	box-sizing: border-box;
 	width: 100%;
 	max-width: 720px;
 	margin: 0 auto;
-	background: #fff;
-	border: 1px solid #e0e0e0;
+	background: var(--godam-card-bg, #fff);
+	border: 1px solid var(--godam-card-border, #e0e0e0);
 	border-radius: 12px;
 	padding: 20px 24px;
 	// Makes the card queryable by its own width, so the narrow layout below can
@@ -51,7 +53,7 @@
 		width: 96px;
 		height: 96px;
 		border-radius: 8px;
-		background: #f3f1fe;
+		background: var(--godam-card-soft, #f3f1fe);
 		overflow: hidden;
 
 		img {
@@ -71,14 +73,14 @@
 		font-size: 18px;
 		font-weight: 600;
 		line-height: 1.3;
-		color: #1e1e1e;
+		color: var(--godam-card-text, #1e1e1e);
 	}
 
 	&__description {
 		margin: 0;
 		font-size: 14px;
 		line-height: 1.5;
-		color: #6b7280;
+		color: var(--godam-card-muted, #6b7280);
 		display: -webkit-box;
 		-webkit-line-clamp: 2;
 		line-clamp: 2;
@@ -114,7 +116,7 @@
 	button#{&}__play {
 
 		@include theme-button-reset.box;
-		@include theme-button-reset.focus-ring;
+		@include theme-button-reset.focus-ring( var(--godam-card-text, #1e1e1e) );
 
 		flex: 0 0 auto;
 		width: 24px;
@@ -124,7 +126,7 @@
 		border: none;
 		border-radius: 0;
 		background: transparent;
-		color: #1e1e1e;
+		color: var(--godam-card-text, #1e1e1e);
 		cursor: pointer;
 		display: flex;
 		align-items: center;
@@ -135,12 +137,12 @@
 
 		&:focus,
 		&:active {
-			color: #1e1e1e;
+			color: var(--godam-card-text, #1e1e1e);
 			background: transparent;
 		}
 
 		&:hover:not( :disabled ) {
-			color: #000;
+			color: var(--godam-card-text, #000);
 			background: transparent;
 		}
 
@@ -173,10 +175,10 @@
 		border-radius: 100px;
 		background: linear-gradient(
 			to right,
-			#1e1e1e 0%,
-			#1e1e1e var( --godam-audio-progress, 0% ),
-			#e0e0e0 var( --godam-audio-progress, 0% ),
-			#e0e0e0 100%
+			var(--godam-card-text, #1e1e1e) 0%,
+			var(--godam-card-text, #1e1e1e) var( --godam-audio-progress, 0% ),
+			var(--godam-card-track, #e0e0e0) var( --godam-audio-progress, 0% ),
+			var(--godam-card-track, #e0e0e0) 100%
 		);
 		cursor: pointer;
 
@@ -197,7 +199,7 @@
 	&__time {
 		flex: 0 0 auto;
 		font-size: 13px;
-		color: #4b5563;
+		color: var(--godam-card-muted, #4b5563);
 		font-variant-numeric: tabular-nums;
 	}
 }
@@ -210,7 +212,7 @@
 		align-items: center;
 		justify-content: space-between;
 		margin-top: 20px;
-		border-bottom: 1px solid #e5e7eb;
+		border-bottom: 1px solid var(--godam-card-border, #e5e7eb);
 	}
 
 	&__nav {
@@ -221,14 +223,14 @@
 	&__tab {
 
 		@include theme-button-reset.box;
-		@include theme-button-reset.focus-ring;
+		@include theme-button-reset.focus-ring( var(--godam-card-text, #1e1e1e) );
 
 		background: none;
 		border: none;
 		border-radius: 0;
 		padding: 14px 2px;
 		font-size: 15px;
-		color: #4b5563;
+		color: var(--godam-card-muted, #4b5563);
 		cursor: pointer;
 		border-bottom: 2px solid transparent;
 		margin-bottom: -1px;
@@ -238,11 +240,11 @@
 		&:active {
 			background: none;
 			border-color: transparent;
-			color: #4b5563;
+			color: var(--godam-card-muted, #4b5563);
 		}
 
 		&.is-active {
-			color: #1e1e1e;
+			color: var(--godam-card-text, #1e1e1e);
 			font-weight: 600;
 			border-bottom-color: #5046e5;
 		}
@@ -251,11 +253,11 @@
 	&__toggle {
 
 		@include theme-button-reset.box;
-		@include theme-button-reset.focus-ring;
+		@include theme-button-reset.focus-ring( var(--godam-card-text, #1e1e1e) );
 
 		padding: 0;
 		background: none;
-		border: 1px solid #e0e0e0;
+		border: 1px solid var(--godam-card-border, #e0e0e0);
 		border-radius: 4px;
 		width: 28px;
 		height: 28px;
@@ -263,14 +265,14 @@
 		align-items: center;
 		justify-content: center;
 		cursor: pointer;
-		color: #4b5563;
+		color: var(--godam-card-muted, #4b5563);
 
 		&:hover,
 		&:focus,
 		&:active {
 			background: none;
-			border-color: #e0e0e0;
-			color: #4b5563;
+			border-color: var(--godam-card-border, #e0e0e0);
+			color: var(--godam-card-muted, #4b5563);
 		}
 
 		.dashicons {
@@ -294,7 +296,7 @@
 
 	&__empty {
 		text-align: center;
-		color: #9ca3af;
+		color: var(--godam-card-muted, #9ca3af);
 		font-size: 14px;
 		padding: 28px 0;
 	}
@@ -302,7 +304,7 @@
 	&__row {
 
 		@include theme-button-reset.box;
-		@include theme-button-reset.focus-ring;
+		@include theme-button-reset.focus-ring( var(--godam-card-text, #1e1e1e) );
 
 		display: flex;
 		align-items: flex-start;
@@ -321,19 +323,19 @@
 		}
 
 		&:hover {
-			background: #f9fafb;
+			background: var(--godam-card-soft, #f9fafb);
 		}
 
 		&.is-active {
-			background: #f0f0f1;
+			background: var(--godam-card-soft, #f0f0f1);
 		}
 	}
 
 	&__stamp {
 		flex: 0 0 auto;
 		font-size: 13px;
-		color: #4b5563;
-		background: #f3f4f6;
+		color: var(--godam-card-muted, #4b5563);
+		background: var(--godam-card-soft, #f3f4f6);
 		border-radius: 4px;
 		padding: 2px 8px;
 		font-variant-numeric: tabular-nums;
@@ -341,7 +343,7 @@
 
 	&__row-text {
 		font-size: 14px;
-		color: #1e1e1e;
+		color: var(--godam-card-text, #1e1e1e);
 		line-height: 1.5;
 	}
 
@@ -372,25 +374,25 @@
 			font-size: 14px;
 			font-weight: 500;
 			line-height: 1.6;
-			color: #9ca3af;
+			color: var(--godam-card-muted, #9ca3af);
 		}
 
 		.godam-audio-tabs__row-text {
 			font-size: 15px;
 			line-height: 1.6;
-			color: #9ca3af;
+			color: var(--godam-card-muted, #9ca3af);
 		}
 
 		// Active cue: timestamp + text go dark (design).
 		.godam-audio-tabs__row.is-active {
 
 			.godam-audio-tabs__stamp {
-				color: #1e1e1e;
+				color: var(--godam-card-text, #1e1e1e);
 				font-weight: 700;
 			}
 
 			.godam-audio-tabs__row-text {
-				color: #1e1e1e;
+				color: var(--godam-card-text, #1e1e1e);
 			}
 		}
 	}
@@ -398,11 +400,11 @@
 	&__copy {
 
 		@include theme-button-reset.box;
-		@include theme-button-reset.focus-ring;
+		@include theme-button-reset.focus-ring( var(--godam-card-text, #1e1e1e) );
 
 		padding: 0;
 		background: none;
-		border: 1px solid #e0e0e0;
+		border: 1px solid var(--godam-card-border, #e0e0e0);
 		border-radius: 6px;
 		width: 36px;
 		height: 36px;
@@ -410,7 +412,7 @@
 		align-items: center;
 		justify-content: center;
 		cursor: pointer;
-		color: #4b5563;
+		color: var(--godam-card-muted, #4b5563);
 		margin-bottom: 12px;
 
 		svg {
@@ -422,14 +424,14 @@
 		&:focus,
 		&:active {
 			background: none;
-			border-color: #e0e0e0;
-			color: #4b5563;
+			border-color: var(--godam-card-border, #e0e0e0);
+			color: var(--godam-card-muted, #4b5563);
 		}
 
 		&:hover {
-			background: #f9fafb;
-			border-color: #e0e0e0;
-			color: #1e1e1e;
+			background: var(--godam-card-soft, #f9fafb);
+			border-color: var(--godam-card-border, #e0e0e0);
+			color: var(--godam-card-text, #1e1e1e);
 		}
 
 		&.is-copied {
