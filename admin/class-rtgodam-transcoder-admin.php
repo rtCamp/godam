@@ -45,6 +45,7 @@ class RTGODAM_Transcoder_Admin {
 			add_action( 'admin_notices', array( $this, 'subscription_ended_notice' ) );
 			add_action( 'wp_ajax_godam_dismiss_subscription_ended_notice', array( $this, 'dismiss_subscription_ended_notice' ) );
 			add_action( 'admin_notices', array( $this, 'preflight_notices' ) );
+			add_action( 'wp_ajax_godam_dismiss_preflight_notice', array( $this, 'dismiss_preflight_notice' ) );
 			add_action( 'admin_notices', array( $this, 'woo_integration_promo_notice' ) );
 			add_action( 'admin_init', array( $this, 'handle_posthog_tracking_action' ) );
 			add_action( 'admin_init', array( $this, 'handle_clear_godam_cache' ) );
@@ -885,12 +886,16 @@ class RTGODAM_Transcoder_Admin {
 	 *
 	 * The four callback checks share a cause (something between Central and this site
 	 * is blocking the requests), so they make one notice. Any other failing or warning
-	 * check gets a notice of its own. Notices can't be dismissed: they go away once
-	 * Central's next check passes, which can take hours (Central caches the result), so
-	 * like the API key status notice they show only on the Dashboard and Media screens.
+	 * check gets a notice of its own. They go away once Central's next check passes, which
+	 * can take hours (Central caches the result), so like the API key status notice they
+	 * show only on the Dashboard and Media screens.
+	 *
+	 * An administrator can close each one. That hides it for them for a week, or until the
+	 * check passes, because a real failure leaves new videos at "Processing"
+	 * (\RTGODAM\Inc\Helpers\Preflight_Notices).
 	 *
 	 * GoDAM's own screens strip admin notices; the settings page shows the same
-	 * checks itself.
+	 * checks itself, and there they can't be closed.
 	 *
 	 * @since 2.3.2
 	 *
@@ -912,25 +917,28 @@ class RTGODAM_Transcoder_Admin {
 			return;
 		}
 
-		$callback_issues = array_filter(
-			$issues,
-			function ( $check ) {
-				return 0 === strpos( $check['id'] ?? '', 'check_callback_' );
+		foreach ( \RTGODAM\Inc\Helpers\Preflight_Notices::get_problems( $issues ) as $problem ) {
+			if ( \RTGODAM\Inc\Helpers\Preflight_Notices::is_dismissed( $problem['key'] ) ) {
+				continue;
 			}
-		);
 
-		if ( ! empty( $callback_issues ) ) {
-			$this->display_preflight_notice(
-				in_array( 'fail', wp_list_pluck( $callback_issues, 'status' ), true ) ? 'error' : 'warning',
-				__( 'Your site can\'t receive transcoding updates', 'godam' ),
-				__( 'New videos may stay at "Processing" because transcoding updates can\'t reach this site. A firewall, security plugin or Cloudflare rule is usually blocking it.', 'godam' ),
-				'site-not-reachable'
-			);
-		}
+			$type  = 'fail' === $problem['status'] ? 'error' : 'warning';
+			$check = $problem['check'];
 
-		foreach ( array_diff_key( $issues, $callback_issues ) as $check ) {
+			if ( null === $check ) {
+				$this->display_preflight_notice(
+					$problem['key'],
+					$type,
+					__( 'Your site can\'t receive transcoding updates', 'godam' ),
+					__( 'New videos may stay at "Processing" because transcoding updates can\'t reach this site. A firewall, security plugin or Cloudflare rule is usually blocking it.', 'godam' ),
+					'site-not-reachable'
+				);
+				continue;
+			}
+
 			$this->display_preflight_notice(
-				'fail' === $check['status'] ? 'error' : 'warning',
+				$problem['key'],
+				$type,
 				$check['label'] ?? __( 'Setup check', 'godam' ),
 				// Central's fix text is written for site owners; its raw diagnostic isn't, so a
 				// check without one gets plain copy instead.
@@ -942,21 +950,42 @@ class RTGODAM_Transcoder_Admin {
 	}
 
 	/**
+	 * Save that the current user closed a preflight notice.
+	 *
+	 * @since n.e.x.t
+	 *
+	 * @return void
+	 */
+	public function dismiss_preflight_notice() {
+		check_ajax_referer( 'godam_dismiss_preflight_notice', 'nonce' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( array( 'message' => __( 'You are not allowed to dismiss this notice.', 'godam' ) ), 403 );
+		}
+
+		$problem = isset( $_POST['problem'] ) ? sanitize_key( wp_unslash( $_POST['problem'] ) ) : '';
+
+		// False when the check passed since the page loaded: there is nothing left to hide.
+		wp_send_json_success( array( 'saved' => \RTGODAM\Inc\Helpers\Preflight_Notices::dismiss( $problem ) ) );
+	}
+
+	/**
 	 * Display a single preflight notice.
 	 *
 	 * Uses the same header layout as the usage-limit notices: the troubleshooting guide
 	 * is the call to action, with Contact Support as a secondary link.
 	 *
+	 * @param string $problem Key of the problem, saved when the notice is closed.
 	 * @param string $type    Notice type: `error` or `warning`.
 	 * @param string $title   Notice title.
 	 * @param string $message One or two sentences for the site owner.
 	 * @param string $section Section of the troubleshooting guide that covers this problem.
 	 */
-	private function display_preflight_notice( $type, $title, $message, $section = '' ) {
+	private function display_preflight_notice( $problem, $type, $title, $message, $section = '' ) {
 		$logo_url  = plugins_url( 'assets/src/images/godam-logo.svg', __DIR__ );
 		$guide_url = 'https://godam.io/docs/troubleshooting/?utm_source=wordpress-plugin&utm_medium=admin-notice&utm_campaign=preflight-check&utm_content=troubleshooting-button' . ( '' !== $section ? '#' . $section : '' );
 		?>
-		<div class="notice notice-<?php echo esc_attr( $type ); ?> godam-preflight-notice">
+		<div class="notice notice-<?php echo esc_attr( $type ); ?> is-dismissible godam-preflight-notice" data-problem="<?php echo esc_attr( $problem ); ?>" data-nonce="<?php echo esc_attr( wp_create_nonce( 'godam_dismiss_preflight_notice' ) ); ?>">
 			<div class="godam-notice-header">
 				<img src="<?php echo esc_url( $logo_url ); ?>" alt="GoDAM Logo" class="godam-logo">
 				<div>

@@ -274,11 +274,33 @@ function initSubscriptionEndedNotice() {
 	} );
 }
 
+/**
+ * Setup-check notices ("Your site can't receive transcoding updates"): save which one the
+ * administrator closed, so it stays hidden for them for a while.
+ */
+function initPreflightNotices() {
+	document.addEventListener( 'click', ( event ) => {
+		const notice = event.target.closest?.( '.godam-preflight-notice' );
+
+		if ( ! notice || ! event.target.closest( '.notice-dismiss' ) || ! window.ajaxurl ) {
+			return;
+		}
+
+		const body = new window.FormData();
+		body.append( 'action', 'godam_dismiss_preflight_notice' );
+		body.append( 'nonce', notice.dataset.nonce || '' );
+		body.append( 'problem', notice.dataset.problem || '' );
+		// keepalive lets the request finish even if the admin leaves the page right away.
+		window.fetch( window.ajaxurl, { method: 'POST', credentials: 'same-origin', keepalive: true, body } );
+	} );
+}
+
 function initAdminUI() {
 	initTogglePostboxes();
 	handleBannerClose();
 	initOfferNotice();
 	initSubscriptionEndedNotice();
+	initPreflightNotices();
 	new ParticleEffect();
 	initHandleInsightsDataNotice();
 }

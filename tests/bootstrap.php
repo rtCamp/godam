@@ -601,6 +601,7 @@ require_once dirname( __DIR__ ) . '/inc/helpers/custom-functions.php';
 // The connection status helper, which the API key verification in admin/godam-transcoder-functions.php records into.
 require_once dirname( __DIR__ ) . '/inc/classes/enums/class-connection-status.php';
 require_once dirname( __DIR__ ) . '/inc/helpers/class-connection.php';
+require_once dirname( __DIR__ ) . '/inc/helpers/class-preflight-notices.php';
 
 // Loaded for MapTrackerValidationTest: the static request-shape checks shared by
 // Map_Tracker and the map-events REST route. Requiring the file only declares the

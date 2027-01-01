@@ -540,6 +540,12 @@ function rtgodam_get_user_data( $use_for_localize_array = false, $timeout = HOUR
 
 		// Save the userData in wp_options.
 		update_option( 'rtgodam_user_data', $rtgodam_user_data );
+
+		// A setup check that passes now and fails again later shows its notice again, even
+		// to an administrator who closed it. An answer without checks (an expired key) isn't a pass.
+		if ( $valid_api_key && ! empty( $user_data['preflight']['checks'] ) ) {
+			\RTGODAM\Inc\Helpers\Preflight_Notices::forget_solved( rtgodam_get_preflight_issues( $rtgodam_user_data ) );
+		}
 	}
 
 	if ( $should_verify ) {
@@ -687,10 +693,14 @@ add_action( 'rtgodam_refresh_user_data', 'rtgodam_get_user_data', 10, 0 );
  *
  * @see https://github.com/rtCamp/godam-core/issues/856
  *
+ * @param array|null $user_data The cached user data, when the caller already has it.
+ *
  * @return array[] Checks with a `warn` or `fail` status, in the order Central sent them.
  */
-function rtgodam_get_preflight_issues() {
-	$user_data = rtgodam_get_user_data();
+function rtgodam_get_preflight_issues( $user_data = null ) {
+	if ( null === $user_data ) {
+		$user_data = rtgodam_get_user_data();
+	}
 
 	if ( empty( $user_data['valid_api_key'] ) || empty( $user_data['user_data']['preflight']['checks'] ) ) {
 		return array();
